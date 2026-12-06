@@ -37,7 +37,7 @@ está hecha.
     σt > 0 y d > 0; la ondulación de 5° suma σn · tan 5° (regla 7) y no cambia τ en σn = 0; la
     pendiente de la potencial con σn + d = 0 da ∞, a y 0 para b < 1, = 1 y > 1; ninguna τ < 0.
 
-- [ ] **T3** Fórmula de Barton-Bandis con sus límites (`_criteria.py`): θ, JRC = 0, σn ≥ JCS,
+- [x] **T3** Fórmula de Barton-Bandis con sus límites (`_criteria.py`): θ, JRC = 0, σn ≥ JCS,
   marcas de 70° y JCS, `max_angle`, 90° → 70° y pendiente (Hoek 2007, ec. 11). — RF-2, RF-9,
   RF-10
   - Hecho cuando están en verde: σn = JCS y JRC = 0 dan σn · tan φr; σn = 2 · JCS da σn · tan φr y

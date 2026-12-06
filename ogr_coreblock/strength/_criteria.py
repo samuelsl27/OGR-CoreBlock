@@ -11,7 +11,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from .models import StrengthModel
+from .models import HOEK_MAX_ANGLE, StrengthModel
+
+#: The factor of the slope of Barton-Bandis: d(JRC · log₁₀(JCS/σn))/dσn in degrees is
+#: −JRC / (σn ln 10), and the degrees turn into radians (Hoek 2007, eq. 11).
+_DEGREES_PER_DECADE = np.pi / (180.0 * np.log(10.0))
 
 
 def _tan(degrees: np.ndarray) -> np.ndarray:
@@ -41,9 +45,35 @@ def power_curve(sigma: np.ndarray, params: np.ndarray):
     return tau, np.where(a == 0.0, 0.0, slope)
 
 
+def barton_bandis(sigma: np.ndarray, params: np.ndarray, max_angle: np.ndarray):
+    """τ = σn · tan θ with θ = JRC · log₁₀(JCS/σn) + φr (Barton and Choubey 1977; Barton and Bandis
+    1990; Hoek 2007, eq. 6), its slope (Hoek 2007, eq. 11) and its marks, for σn ≥ 0.
+
+    Spec 005: with JRC = 0, θ = φr (RF-2); with σn ≥ JCS the roughness term is 0 and the case is
+    marked (RF-10); θ above 70° is marked and, without a maximum angle, only limited (to 70°) from
+    90° on, past the pole of tan(); with a maximum angle, θ is at most that (RF-9). Where θ does
+    not vary with σn (limited, σn ≥ JCS, JRC = 0) the slope is tan θ: the right-hand derivative."""
+
+    jrc, jcs, phi_r = params[:, 0], params[:, 1], params[:, 2]
+    rough = jrc > 0.0
+    with np.errstate(divide="ignore", invalid="ignore"):
+        decades = np.where(sigma > 0.0, np.log10(jcs / sigma), np.inf)  # σn = 0: an infinite θ
+        beyond_jcs = sigma >= jcs
+        decades = np.maximum(decades, 0.0)
+        raw = phi_r + np.where(rough, jrc * decades, 0.0)  # JRC = 0 never meets 0 · ∞
+    beyond_angle = raw > HOEK_MAX_ANGLE
+    limit = np.where(np.isnan(max_angle), np.where(raw >= 90.0, HOEK_MAX_ANGLE, np.inf), max_angle)
+    theta = np.minimum(raw, limit)
+    fixed = (theta < raw) | (decades == 0.0) | ~rough
+    t = _tan(theta)
+    slope = np.where(fixed, t, t - jrc * _DEGREES_PER_DECADE * (1.0 + t * t))
+    return sigma * t, slope, beyond_angle, beyond_jcs
+
+
 #: The formula of each model: (σn, params) → (τ, slope), and for Barton-Bandis also its marks.
 _FORMULAS = {
     StrengthModel.MOHR_COULOMB: mohr_coulomb,
+    StrengthModel.BARTON_BANDIS: barton_bandis,
     StrengthModel.POWER_CURVE: power_curve,
 }
 

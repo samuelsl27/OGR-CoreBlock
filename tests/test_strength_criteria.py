@@ -90,3 +90,87 @@ def test_the_strength_is_never_negative():
     params[model == MC, 1] = rng.uniform(0.0, 89.0, (model == MC).sum())
     tau, *_ = _evaluate(model, params, rng.uniform(0.0, 30.0, n), rng.uniform(-100.0, 1000.0, n))
     assert (tau >= 0.0).all()
+
+
+# ------------------------------------------------------------ T3: Barton-Bandis and its limits
+
+BARTON = [10.0, 30000.0, 30.0, 0.0]  # JRC, JCS (kPa), φr: the defaults
+
+
+def _sigma_at(angle, jrc=10.0, jcs=30000.0, phi_r=30.0):
+    """The σn at which JRC · log₁₀(JCS/σn) + φr is ``angle``."""
+
+    return jcs * 10.0 ** (-(angle - phi_r) / jrc)
+
+
+def test_barton_bandis_is_sigma_tan_of_the_roughness_plus_phi_r():
+    """Spec 005, RF-2 (Barton and Choubey 1977; Hoek 2007, eq. 6)."""
+
+    sigma = np.array([10.0, 100.0, 1000.0])
+    tau, _, beyond_angle, beyond_jcs = _evaluate(BB, BARTON, 0.0, sigma)
+    assert np.allclose(tau, sigma * _tan(10.0 * np.log10(30000.0 / sigma) + 30.0), rtol=1e-14)
+    assert not beyond_angle.any() and not beyond_jcs.any()
+
+
+def test_at_jcs_and_without_roughness_it_is_sigma_tan_phi_r():
+    """Spec 005, «Validación numérica»: closed cases σn = JCS and JRC = 0."""
+
+    tau, slope, _, beyond_jcs = _evaluate(BB, [[10.0, 500.0, 30.0, 0.0], [0.0, 500.0, 30.0, 0.0]], 0.0, 500.0)
+    assert np.allclose(tau, 500.0 * _tan(30.0), rtol=1e-14)
+    assert np.allclose(slope, _tan(30.0), rtol=1e-14)
+    assert list(beyond_jcs) == [True, True]
+    tau, slope, beyond_angle, beyond_jcs = _evaluate(BB, [0.0, 500.0, 30.0, 0.0], 0.0, [0.0, 1e-300, 50.0])
+    assert np.allclose(tau, [0.0, 1e-300 * _tan(30.0), 50.0 * _tan(30.0)], rtol=1e-14, atol=0.0)
+    assert np.allclose(slope, _tan(30.0)) and not beyond_angle.any() and not beyond_jcs.any()
+
+
+def test_above_jcs_the_roughness_term_is_zero_and_the_case_is_marked():
+    """Spec 005, RF-10: σn ≥ JCS gives σn · tan φr, never less (φr is the residual angle)."""
+
+    tau, slope, beyond_angle, beyond_jcs = _evaluate(BB, BARTON, 0.0, 60000.0)
+    assert np.allclose(tau, 60000.0 * _tan(30.0), rtol=1e-14) and np.allclose(slope, _tan(30.0))
+    assert beyond_jcs.all() and not beyond_angle.any()
+
+
+def test_above_70_degrees_it_is_marked_and_not_limited_unless_asked():
+    """Spec 005, RF-9 and rule 7 for the maximum angle: at 75° the formula as it is (as the
+    reference programs), marked; with a maximum of 70° (Hoek 2007), σn · tan 70°."""
+
+    sigma = _sigma_at(75.0)
+    tau, _, beyond_angle, _ = _evaluate(BB, BARTON, 0.0, sigma)
+    assert np.allclose(tau, sigma * _tan(75.0), rtol=1e-12) and beyond_angle.all()
+    tau, slope, beyond_angle, _ = _evaluate(BB, BARTON, 0.0, sigma, 70.0)
+    assert np.allclose(tau, sigma * _tan(70.0), rtol=1e-12) and beyond_angle.all()
+    assert np.allclose(slope, _tan(70.0), rtol=1e-12)
+    tau, _, beyond_angle, _ = _evaluate(BB, BARTON, 0.0, _sigma_at(69.0), 70.0)
+    assert np.allclose(tau, _sigma_at(69.0) * _tan(69.0), rtol=1e-12) and not beyond_angle.any()
+
+
+def test_from_90_degrees_without_a_maximum_it_takes_70():
+    """Spec 005, RF-9: past the pole of tan() the angle is 70°, marked; with a maximum, the maximum."""
+
+    sigma = _sigma_at(100.0)
+    tau, slope, beyond_angle, _ = _evaluate(BB, BARTON, 0.0, [sigma, _sigma_at(90.001)])
+    assert np.allclose(tau, [sigma * _tan(70.0), _sigma_at(90.001) * _tan(70.0)], rtol=1e-12)
+    assert np.allclose(slope, _tan(70.0)) and beyond_angle.all()
+    tau, *_ = _evaluate(BB, BARTON, 0.0, sigma, 80.0)
+    assert np.allclose(tau, sigma * _tan(80.0), rtol=1e-12)
+
+
+def test_at_zero_normal_stress_it_gives_zero_without_warnings():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        tau, slope, beyond_angle, beyond_jcs = _evaluate(BB, BARTON, 5.0, 0.0, [NONE, 60.0])
+    assert (tau == 0.0).all() and beyond_angle.all() and not beyond_jcs.any()
+    assert np.allclose(slope, [_tan(70.0) + _tan(5.0), _tan(60.0) + _tan(5.0)], rtol=1e-14)
+
+
+def test_the_slope_is_the_derivative_of_the_curve():
+    """Hoek (2007), eq. 11, against a centred numerical derivative, away from the kinks."""
+
+    sigma = np.array([3.0, 10.0, 300.0, 9000.0, 29000.0])
+    h = sigma * 1e-6
+    _, slope, *_ = _evaluate(BB, BARTON, 3.0, sigma)
+    up, *_ = _evaluate(BB, BARTON, 3.0, sigma + h)
+    down, *_ = _evaluate(BB, BARTON, 3.0, sigma - h)
+    assert np.allclose(slope, (up - down) / (2.0 * h), rtol=1e-6)
