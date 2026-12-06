@@ -173,3 +173,38 @@ def test_the_force_of_the_worked_example_of_the_tunnel_theory_manual():
 
     result = shear_force(MC, [0.0, 35.0, 0.0, 0.0], 0.0, 6.4434, 5.5114, True)
     assert abs(result.shear[0] - 4.5118) < 1e-4
+
+
+# ------------------------------------------------------------ Hoek (2007), figure 9
+
+
+#: Hoek (2007), Practical Rock Engineering, ch. 4, figure 9 («Barton shear failure criterion»):
+#: φr = 29°, JRC = 16.9, JCS = 96 MPa; each σn the double of the one before from
+#: σn min = 10^(log₁₀ JCS − (70 − φr)/JRC). Columns: σn, τ, dτ/dσn, φᵢ, cᵢ (MPa and degrees).
+HOEK_FIGURE_9 = (
+    (0.360, 0.989, 1.652, 58.82, 0.394),
+    (0.720, 1.538, 1.423, 54.91, 0.513),
+    (1.440, 2.476, 1.213, 50.49, 0.730),
+    (2.880, 4.073, 1.030, 45.85, 1.107),
+    (5.759, 6.779, 0.872, 41.07, 1.760),
+    (11.518, 11.344, 0.733, 36.22, 2.907),
+    (23.036, 18.973, 0.609, 31.33, 4.953),
+    (46.073, 31.533, 0.496, 26.40, 8.666),
+)
+
+
+def test_the_instantaneous_cohesion_and_friction_of_hoek_figure_9():
+    """Hoek (2007), ch. 4, eq. 10–12 and figure 9, to the printed digits: ±0.0005 MPa for σn, τ
+    and cᵢ, ±0.0005 for dτ/dσn and ±0.005° for φᵢ."""
+
+    from ogr_coreblock.strength import instantaneous
+
+    table = np.array(HOEK_FIGURE_9)
+    sigma = 10.0 ** (np.log10(96.0) - (70.0 - 29.0) / 16.9) * 2.0 ** np.arange(8)
+    assert np.abs(sigma - table[:, 0]).max() < 5e-4
+    result = instantaneous(BB, [16.9, 96.0, 29.0, 0.0], 0.0, sigma)
+    assert result.valid.all()
+    assert np.abs(result.tau - table[:, 1]).max() < 5e-4
+    assert np.abs(result.slope - table[:, 2]).max() < 5e-4
+    assert np.abs(result.friction_angle - table[:, 3]).max() < 5e-3
+    assert np.abs(result.cohesion - table[:, 4]).max() < 5e-4

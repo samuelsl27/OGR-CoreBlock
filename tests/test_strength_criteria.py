@@ -289,3 +289,80 @@ def test_a_face_of_no_area_gives_zero_without_dividing():
     assert list(result.code) == [Code.OK, Code.AREA_INVALID, Code.AREA_INVALID, Code.NORMAL_FORCE_NOT_FINITE]
     assert result.shear[0] == result.tensile[0] == result.normal_stress[0] == 0.0
     assert np.isnan(result.shear[1:]).all() and np.isnan(result.normal_stress[1:]).all()
+
+
+# ------------------------------------------------------------ T6: instantaneous and the curve
+
+
+def test_with_mohr_coulomb_the_instantaneous_parameters_are_c_and_phi():
+    """Spec 005, RF-14 and «Validación numérica»: without waviness, cᵢ = c and φᵢ = φ."""
+
+    from ogr_coreblock.strength import instantaneous
+
+    result = instantaneous(MC, [12.0, 35.0, 0.0, 0.0], 0.0, [0.0, 50.0, 400.0])
+    assert np.allclose(result.cohesion, 12.0, rtol=1e-12) and np.allclose(result.friction_angle, 35.0, rtol=1e-12)
+    wavy = instantaneous(MC, [12.0, 35.0, 0.0, 0.0], 5.0, 50.0)
+    assert np.isclose(wavy.friction_angle[0], np.degrees(np.arctan(_tan(35.0) + _tan(5.0))), rtol=1e-12)
+    assert np.isclose(wavy.cohesion[0], 12.0, rtol=1e-12)
+
+
+def test_the_instantaneous_parameters_follow_the_numerical_tangent():
+    """Spec 005, RF-14 (Hoek 2007, eq. 10–12): φᵢ = arctan(dτ/dσn), cᵢ = τ − σn · tan φᵢ, against
+    a centred numerical derivative, for the three models with waviness."""
+
+    from ogr_coreblock.strength import instantaneous, shear_strength
+
+    model = [MC, BB, PC, BB]
+    params = [[5.0, 30.0, 0.0, 0.0], BARTON, [0.7, 0.8, 3.0, 5.0], [16.9, 96000.0, 29.0, 0.0]]
+    sigma = np.array([80.0, 120.0, 40.0, 2000.0])
+    h = sigma * 1e-6
+    result = instantaneous(model, params, 4.0, sigma)
+    up = shear_strength(model, params, 4.0, sigma + h).tau
+    down = shear_strength(model, params, 4.0, sigma - h).tau
+    slope = (up - down) / (2.0 * h)
+    assert np.allclose(result.slope, slope, rtol=1e-6)
+    assert np.allclose(result.friction_angle, np.degrees(np.arctan(slope)), rtol=1e-6)
+    assert np.allclose(result.cohesion, result.tau - sigma * slope, rtol=1e-5)
+
+
+def test_an_infinite_slope_gives_90_degrees_and_tension_gives_zero():
+    """Spec 005, RF-14: the power curve with b < 1 at σn + d = 0 has φᵢ = 90° and cᵢ = τ; σn < 0
+    gives φᵢ = 0 and cᵢ = 0."""
+
+    import warnings
+
+    from ogr_coreblock.strength import instantaneous
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = instantaneous(PC, [0.7, 0.5, 3.0, 0.0], 0.0, [0.0, -10.0])
+    assert list(result.friction_angle) == [90.0, 0.0] and list(result.cohesion) == [3.0, 0.0]
+    assert result.slope[0] == np.inf
+
+
+def test_the_curve_has_the_points_asked_and_is_the_strength():
+    """Spec 005, RF-15, and rule 7 for ``points``."""
+
+    from ogr_coreblock.strength import shear_strength, strength_curve
+
+    curve = strength_curve([MC, BB], [[5.0, 30.0, 0.0, 0.0], BARTON], 2.0, -10.0, 500.0)
+    assert curve.normal_stress.shape == curve.tau.shape == (2, 101) and curve.valid.all()
+    assert np.allclose(curve.normal_stress[0], np.linspace(-10.0, 500.0, 101))
+    for i, (m, p) in enumerate(zip([MC, BB], [[5.0, 30.0, 0.0, 0.0], BARTON])):
+        assert np.array_equal(curve.tau[i], shear_strength(m, p, 2.0, curve.normal_stress[i]).tau)
+    assert strength_curve(MC, [5.0, 30.0, 0.0, 0.0], 0.0, 0.0, 1.0, points=7).tau.shape == (1, 7)
+
+
+def test_a_range_of_stresses_that_goes_backwards_is_bad_data():
+    from ogr_coreblock.orientation import Code
+    from ogr_coreblock.strength import strength_curve
+
+    curve = strength_curve(MC, [5.0, 30.0, 0.0, 0.0], 0.0, [0.0, 10.0, np.nan, 0.0], [10.0, 0.0, 1.0, 0.0])
+    assert list(curve.code) == [Code.OK, Code.STRESS_RANGE_INVALID, Code.STRESS_RANGE_INVALID, Code.OK]
+    assert np.isnan(curve.tau[1:3]).all() and np.isnan(curve.normal_stress[1:3]).all()
+    try:
+        strength_curve(MC, [5.0, 30.0, 0.0, 0.0], 0.0, 0.0, 1.0, points=1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a curve of one point is the caller's mistake")

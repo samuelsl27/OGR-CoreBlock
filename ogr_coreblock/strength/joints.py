@@ -18,13 +18,15 @@ from ogr_coreblock.orientation.codes import Code
 
 from . import _criteria
 from .models import StrengthModel, check_joints
-from .results import ForceResult, StrengthResult
+from .results import ForceResult, InstantaneousResult, StrengthCurveResult, StrengthResult
 
 
-def _prepare(model, params, waviness, others, max_angle):
+def _prepare(model, params, waviness, others, max_angle, together=None):
     """The batches of a call and its codes: the joint, then ``others``, then the maximum angle;
     the first bad datum wins (RF-18). Each of ``others`` is ``(value, core, code, bad)``: a NaN or
-    infinite value gets ``code``, and so does a value where ``bad`` (a function, or None) is True."""
+    infinite value gets ``code``, and so does a value where ``bad`` (a function, or None) is True.
+    ``together`` (a function of the arrays of ``others``, or None) gives ``(mask, code)`` for what
+    is wrong between them, checked before the maximum angle."""
 
     max_angle = np.nan if max_angle is None else max_angle
     items = [(value, core) for value, core, _, _ in others]
@@ -36,6 +38,9 @@ def _prepare(model, params, waviness, others, max_angle):
         if bad is not None:
             with np.errstate(invalid="ignore"):
                 codes.flag(bad(array), code)
+    if together is not None:
+        with np.errstate(invalid="ignore"):
+            codes.flag(*together(*arrays[3:-1]))
     limit = arrays[-1]
     with np.errstate(invalid="ignore"):
         codes.flag(~np.isnan(limit) & ~((limit > 0.0) & (limit < 90.0)), Code.MAX_ANGLE_INVALID)
@@ -107,3 +112,53 @@ def shear_force(model, params, waviness, normal_force, area, in_contact, *, max_
     return ForceResult(codes.nan(shear), codes.nan(tensile), codes.nan(sigma),
                        codes.false(beyond_angle & acting), codes.false(beyond_jcs & acting),
                        codes.valid, codes.code)
+
+
+def instantaneous(model, params, waviness, normal_stress, *, max_angle=None) -> InstantaneousResult:
+    """The instantaneous cohesion and friction of joints at a normal stress σn (kPa): the tangent
+    to the curve the calculation uses, waviness included (spec 005, RF-14; Hoek 2007, ch. 4,
+    eq. 10–12).
+
+    ``slope`` dτ/dσn (Barton-Bandis: Hoek 2007, eq. 11), ``friction_angle`` φᵢ = arctan(dτ/dσn) and
+    ``cohesion`` cᵢ = τ − σn · tan φᵢ. Where the curve has a kink (70°, JCS, the maximum angle) the
+    slope is the right-hand one; where it is infinite (the power curve with b < 1 at σn + d = 0)
+    φᵢ = 90° and cᵢ = τ; with σn < 0, τ = 0 and φᵢ = cᵢ = 0. See :func:`shear_strength` for the
+    models and ``max_angle``."""
+
+    arrays, codes = _prepare(model, params, waviness, [(normal_stress, 0, Code.NORMAL_STRESS_NOT_FINITE, None)],
+                             max_angle)
+    sigma = arrays[3]
+    tau, slope, _, _ = _evaluate(arrays, codes, sigma)
+    friction = np.degrees(np.arctan(slope))
+    with np.errstate(invalid="ignore"):  # σn = 0 with an infinite slope: cᵢ = τ
+        cohesion = np.where(sigma == 0.0, tau, tau - sigma * slope)
+    return InstantaneousResult(codes.nan(tau), codes.nan(slope), codes.nan(friction), codes.nan(cohesion),
+                               codes.valid, codes.code)
+
+
+def strength_curve(model, params, waviness, stress_min, stress_max, *, points: int = 101,
+                   max_angle=None) -> StrengthCurveResult:
+    """The curve τ(σn) of joints at ``points`` equally spaced stresses from ``stress_min`` to
+    ``stress_max`` (kPa), for drawing it (spec 005, RF-15): the same τ as :func:`shear_strength`,
+    with its limits and τ = 0 for σn < 0. A range that is not finite or goes backwards is bad data;
+    fewer than two points is the caller's mistake (``ValueError``)."""
+
+    points = int(points)
+    if points < 2:
+        raise ValueError(f"a curve needs at least two points, got {points}")
+    arrays, codes = _prepare(model, params, waviness, [
+        (stress_min, 0, Code.STRESS_RANGE_INVALID, None),
+        (stress_max, 0, Code.STRESS_RANGE_INVALID, None),
+    ], max_angle, together=lambda low, high: (high < low, Code.STRESS_RANGE_INVALID))
+    model, params, waviness, low, high, limit = arrays
+    n = len(model)
+    ok = codes.valid
+    fraction = np.linspace(0.0, 1.0, points)
+    sigma = np.zeros((n, points))
+    sigma[ok] = low[ok, None] + (high[ok] - low[ok])[:, None] * fraction
+    tau = np.zeros((n, points))
+    if ok.any():
+        spread = [np.repeat(a[ok], points, axis=0) for a in (model, params, waviness, limit)]
+        values = _criteria.evaluate(spread[0], spread[1], spread[2], sigma[ok].ravel(), spread[3])[0]
+        tau[ok] = values.reshape(-1, points)
+    return StrengthCurveResult(codes.nan(sigma), codes.nan(tau), codes.valid, codes.code)

@@ -13,7 +13,7 @@ Every calculation works in batches and returns a named tuple of arrays with ``va
 
 from __future__ import annotations
 
-from .joints import shear_force, shear_strength
+from .joints import instantaneous, shear_force, shear_strength, strength_curve
 from .models import (
     HOEK_MAX_ANGLE,
     MODELS,
@@ -28,15 +28,19 @@ from .results import ForceResult, InstantaneousResult, StrengthCurveResult, Stre
 
 __all__ = [
     "HOEK_MAX_ANGLE",
-    "ForceResult",
     "MODELS",
     "PARAMETER_SLOTS",
     "WAVINESS",
     "WAVINESS_FORMULA",
+    "ForceResult",
+    "InstantaneousResult",
     "ModelInfo",
     "ParameterInfo",
+    "StrengthCurveResult",
     "StrengthModel",
     "StrengthResult",
+    "instantaneous",
     "shear_force",
     "shear_strength",
+    "strength_curve",
 ]

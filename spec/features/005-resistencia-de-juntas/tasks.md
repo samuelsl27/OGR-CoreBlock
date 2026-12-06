@@ -60,7 +60,7 @@ está hecha.
     **validación**: caso de partida de túneles (773, 383, 485, 208, 247 kN a ±1 kN; J1 de la cuña
     6 sin contacto, 0) y S = 4,5118 t del §7.
 
-- [ ] **T6** `InstantaneousResult`, `instantaneous(...)`, `StrengthCurveResult` y
+- [x] **T6** `InstantaneousResult`, `instantaneous(...)`, `StrengthCurveResult` y
   `strength_curve(..., points=101)`. — RF-14, RF-15
   - Hecho cuando están en verde: Mohr-Coulomb sin ondulación da cᵢ = c y φᵢ = φ; pendiente
     infinita da φᵢ = 90° y cᵢ = τ; σn < 0 da 0 y 0; la curva tiene `points` puntos (regla 7) y
