@@ -105,14 +105,17 @@ def test_a_block_far_from_the_origin_keeps_its_measures():
     normals, ds = _tetrahedra_with_two_cuts(rng, 200)
     base = block(normals, ds)
     ok = base.valid
-    # 10⁶ m away (spec 004): the error left is that of writing each d to 16 digits, d ~ 10⁶ m, which
-    # moves the planes by ~1e-10 m; the reference point adds nothing to it
+    # 10⁶ m away (spec 004, changed on 2026-12-06): 1e-8 of the size L of the block, about 10 times
+    # the error that writing each d ~ 10⁶ m to 16 digits brings by itself (half an ulp moves the
+    # planes by ~1e-10 m); the reference point adds nothing to it
     shift = np.array([6.0e5, 8.0e5, 0.0])
     far = block(normals, ds + normals @ shift)
     assert (far.valid == ok).all()
-    assert np.allclose(far.volume[ok], base.volume[ok], rtol=1e-9, atol=0)
-    assert np.allclose(far.face_area[ok], base.face_area[ok], rtol=1e-9, atol=1e-9)
-    assert np.allclose(far.centroid[ok] - shift, base.centroid[ok], rtol=0, atol=1e-9 * 10)
+    size = np.cbrt(base.volume[ok])
+    assert (np.abs(far.volume[ok] - base.volume[ok]) <= 1e-8 * size ** 3).all()
+    assert (np.abs(far.face_area[ok] - base.face_area[ok]) <= 1e-8 * size[:, None] ** 2).all()
+    assert (np.abs(far.persistence[ok] - base.persistence[ok]) <= 1e-8 * size[:, None]).all()
+    assert (np.abs(far.centroid[ok] - shift - base.centroid[ok]) <= 1e-8 * size[:, None]).all()
 
 
 # ------------------------------------------------------------ performance (spec 004, «Rendimiento»)

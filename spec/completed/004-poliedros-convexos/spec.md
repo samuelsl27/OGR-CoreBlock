@@ -194,7 +194,7 @@ Añadidos de la reevaluación (2026-12-06):
   | RF-11, RF-13 | Brady y Brown (2004), §9.2: dígitos 0 superior y 1 inferior por orden de junta; ejemplo de techo con juntas 30/90, 60/45, 20/330: solo la JP 101 es removible | exacto |
   | RF-11 | Manual de teoría de túneles, §7.2: la normal hacia dentro de la cuña ULL es +n de la junta 1 y −n de las juntas 2 y 3 (ya contrastado en la spec 002) | 1e-4 |
   | RF-15 | Invariancia a giros y a traslaciones de hasta 10 veces el tamaño del bloque | 1e-12 relativo |
-  | RF-15 | Invariancia a una traslación de 10⁶ m (coordenadas UTM; el error que queda es el de escribir cada d a 16 cifras) | 1e-9 relativo |
+  | RF-15 | Invariancia a una traslación de 10⁶ m (coordenadas UTM): volumen, áreas y longitudes a 1e-8 relativo al tamaño L del bloque (L³, L², L), unas 10 veces el error que ya trae escribir cada d ≈ 10⁶ m a 16 cifras (cambio de la spec del 2026-12-06, tras la CI en macOS) | 1e-8 relativo a L |
 
 - **Rendimiento**: 10⁴ tetraedros recortados por dos planos (grieta y berma) con todas sus medidas
   en menos de 1 s en el PC de desarrollo (aceptado el 2026-12-06; un prototipo da 0,24 s); 10⁴ × 20
@@ -283,6 +283,10 @@ códigos.
   verificación de cuñas (primarios) y el ejemplo de Brady y Brown. Los valores de ORWA son los de su
   informe (que no se muestran en pantalla), calculados con sus fórmulas por la propietaria.
 - **Rendimiento**: 1 s para 10⁴ tetraedros con dos recortes, aceptado.
+- **Tolerancia a 10⁶ m** (cambio del 2026-12-06, propietaria, tras fallar la CI en macOS): 1e-9
+  estaba por debajo de la precisión de los datos: solo redondear cada d ≈ 10⁶ m a 16 cifras ya mueve
+  las áreas hasta 1,09 veces esa tolerancia, sin el algoritmo. Pasa a 1e-8 relativo al tamaño L del
+  bloque (volumen / L³, áreas / L², longitudes / L).
 
 - **Cuñas de encaje** (RF-22, era duda abierta; la propietaria pidió una decisión razonada,
   2026-12-06): se retira de esta spec y pasa a la spec 013 (RF-11). Motivos:

@@ -101,7 +101,7 @@ docstring y sin nombrar el programa de referencia (regla 9):
 | RF-5, RF-6, RF-7, RF-20 | Manual de verificación de cuñas, problemas 5, 6 y 7 | una unidad de la última cifra |
 | RF-11, RF-13 | Brady y Brown (2004), §9.2: convenio de dígitos y ejemplo de techo (solo 101 removible) | exacto |
 | RF-11 | Manual de teoría de túneles, §7.2: normales de la cuña ULL | 1e-4 |
-| RF-15 | Invariancia a giros y traslaciones (≤ 10 veces el tamaño: 1e-12; 10⁶ m: 1e-9) | relativo |
+| RF-15 | Invariancia a giros y traslaciones (≤ 10 veces el tamaño: 1e-12; 10⁶ m: 1e-8 del tamaño L, cambio del 2026-12-06) | relativo |
 
 Más los tests propios: el volumen coincide con `scipy.spatial.ConvexHull` de los vértices en 10³
 bloques aleatorios (comprobación cruzada, no referencia), V = ⅓ Σ A_f h_f desde cualquier punto
@@ -162,3 +162,6 @@ Núcleo sin Qt; no hay ventana, idioma ni tema.
   ≈ 5e-9.
 - **Rendimiento medido**: 10⁴ tetraedros con dos recortes y sus medidas, 0,32 s; 2·10⁵ cruces de
   segmento, 0,17 s.
+- **Tolerancia a 10⁶ m, de 1e-9 a 1e-8 del tamaño** (cambio de la spec, 2026-12-06): en la CI de
+  macOS las áreas se pasaban de 1e-9. Medido: redondear solo los d de entrada (medio ulp de
+  d ≈ 10⁶ m) ya da errores de 1,09 veces la tolerancia de antes; el algoritmo no añade nada.

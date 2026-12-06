@@ -132,7 +132,7 @@ está hecha.
   inválido en medio para todas las funciones públicas de `ogr_coreblock.geometry`, número de
   funciones fijado) y las medidas de la spec (la mejor de tres). — RF-15, RF-18, RNF
   - Hecho cuando están en verde: giros y traslaciones de hasta 10 veces el tamaño a 1e-12 relativo
-    y de 10⁶ m a 1e-9; 10⁴ tetraedros con dos recortes y todas sus medidas en menos de 1 s; 10⁴ × 20
+    y de 10⁶ m a 1e-8 del tamaño (cambio del 2026-12-06); 10⁴ tetraedros con dos recortes y todas sus medidas en menos de 1 s; 10⁴ × 20
     cruces en menos de 0,5 s.
 
 - [x] **T16** ~~Reducción de cuñas de encaje~~ — RF-22, **retirado a la spec 013** el 2026-12-06
