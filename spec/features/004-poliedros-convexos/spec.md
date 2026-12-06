@@ -1,6 +1,7 @@
 # Spec 004 — Poliedros convexos y teoría de bloques
 
-> Estado: borrador (2026-12-06)
+> Estado: aprobada (2026-12-06), junto con su plan y sus tareas. Las decisiones de la
+> reevaluación están al final.
 
 ## Dependencias
 
@@ -22,8 +23,12 @@ repositorio; no se versiona).
 
 La necesitan (dependencia dura): C-006, C-007, C-008, C-013, C-015, I-005, I-006, S-004.
 
-Última reevaluación: ninguna todavía (se hace con `/sdd-clarify` antes del plan,
-y otra vez si cambia alguna dependencia).
+Última reevaluación: 2026-12-06 (`/sdd-clarify` contra las specs 002 y 003 terminadas y su código,
+las specs de este repositorio que la usan (006, 007, 008, 013, 015), las de OGR SupraBlock (S-004,
+S-015) y OGR InfraBlock (I-005, I-006, I-010), el roadmap de Block y la documentación de
+`../Referencias/`, `../../SupraBlock/Referencias/` y `../../InfraBlock/Referencias/`; las dudas,
+resueltas por la propietaria el mismo día: ver «Decisiones de la reevaluación»). C-002 estaba hecha
+ese día (PR #2).
 
 ## Contexto y objetivo
 
@@ -35,22 +40,26 @@ copiar (su análisis: «la berma y la grieta se resuelven con casos especiales e
 general de poliedros»).
 
 Esta spec da al núcleo un **poliedro convexo definido como intersección de semiespacios**, su
-recorte por planos y todas las medidas que piden los resultados de los dos programas (volumen,
-área de cada cara, longitudes de traza, persistencia, altura de vértice, centro de gravedad), con
-tolerancias explícitas y bloques degenerados tratados como tales; y los **códigos de semiespacios**
-de la teoría de bloques con las pruebas de finitud y removibilidad. Lo que es propio de un programa
-(la sección del túnel extruida, la geometría del talud con grieta y berma) construye sus
-semiespacios y llama aquí.
+recorte por planos, la **unión de partes convexas** que necesitan las cuñas de túnel y las bermas,
+y todas las medidas que piden los resultados de los dos programas (volumen, área de cada cara,
+longitudes de traza, persistencia, altura de vértice, centro de gravedad, ángulos entre trazas,
+cruce de un segmento), con tolerancias explícitas y bloques degenerados tratados como tales; y los
+**códigos de semiespacios** de la teoría de bloques con las pruebas de finitud y removibilidad. Lo
+que es propio de un programa (la sección del túnel extruida y su partición en partes convexas, la
+geometría del talud con grieta y berma, el bloque máximo de cada código) construye sus semiespacios
+y llama aquí.
 
-Fuentes: Goodman y Shi (1985), *Block Theory and Its Application to Rock Engineering*, cap. 5–9;
-Warburton (1981) para el bloque como poliedro; Hoek y Bray (1981) para la cuña tetraédrica.
+Fuentes: Goodman y Shi (1985), *Block Theory and Its Application to Rock Engineering*, cap. 5–9 (no
+está en `../Referencias/`: sus teoremas se contrastan con Brady y Brown 2004, §9.2, que los
+resume); Warburton (1981) para el bloque como poliedro (solo citado); Hoek y Bray (1981) para la
+cuña tetraédrica, a través de Wyllie y Mah (2004).
 
 ## Usuarios / actores
 
 - OGR SupraBlock (cuña tetraédrica y pentaédrica, junta basal, grieta de tracción, berma) y OGR
   InfraBlock (cuñas de perímetro y de frente, truncadas por la longitud del túnel o por superficies).
 - Las specs 006 (equilibrio), 007 (agua sobre cada cara), 008 (longitud de bulón dentro del bloque),
-  013 (escalado) y 015 (vista 3D).
+  013 (escalado y bloque máximo) y 015 (vista 3D).
 
 ## Historias de usuario
 
@@ -63,129 +72,219 @@ Warburton (1981) para el bloque como poliedro; Hoek y Bray (1981) para la cuña 
 - H4: Como programa de túneles quiero, para cada código de semiespacios (000–111 con tres juntas),
   saber si el bloque es finito y removible antes de construirlo.
 - H5: Como programa quiero que un bloque nulo, plano o infinito se diga, no que rompa el cálculo.
+- H6: Como programa de túneles quiero dar una cuña que toca varios tramos de la sección como unión
+  de partes convexas y recibir sus medidas como las de un solo bloque.
+- H7: Como programa quiero saber por dónde entra y sale un bulón de un bloque, y el ángulo entre
+  las trazas de dos juntas sobre una cara.
 
 ## Requisitos funcionales (EARS)
 
 Construcción:
 
 - **RF-1** (ubicuo): EL SISTEMA representará un bloque como la intersección de semiespacios
-  {x : nᵢ · x ≤ dᵢ}, cada uno con una etiqueta de origen (junta k, cara libre, recorte) que
-  conservan sus caras.
-- **RF-2** (ubicuo): EL SISTEMA dará de un bloque acotado sus vértices, sus aristas y sus caras
-  como polígonos planos convexos con los vértices en sentido antihorario vistos desde fuera, cada
-  cara con su etiqueta de origen y su normal exterior.
+  {x : nᵢ · x ≤ dᵢ}, con nᵢ la normal exterior (de cualquier módulo no nulo) y dᵢ en metros, cada
+  uno con una etiqueta de origen que conservan sus caras: su **tipo** (junta, cara libre, recorte o
+  partición) y un **índice** que elige el programa (número de junta, tramo de la sección,
+  superficie que recorta).
+- **RF-2** (ubicuo): EL SISTEMA dará de un bloque acotado sus vértices, sus aristas (con las dos
+  caras que las forman) y sus caras como polígonos planos convexos con los vértices en sentido
+  antihorario vistos desde fuera, cada cara con su etiqueta de origen y su normal exterior unitaria.
+  Con m semiespacios, en arrays de tamaño fijo: como mucho 2m − 4 vértices, 3m − 6 aristas y m − 1
+  vértices por cara, con relleno (NaN en las coordenadas, −1 en los índices).
 - **RF-3** (ubicuo): EL SISTEMA recortará un bloque por un plano conservando el lado que se indique,
-  y el resultado será otro bloque con la cara nueva etiquetada.
-- **RF-4** (ubicuo): EL SISTEMA descartará los semiespacios redundantes (que no aportan cara) y los
-  indicará, sin perder su etiqueta.
+  y el resultado será otro bloque con la cara nueva etiquetada (tipo «recorte» si no se dice otro).
+- **RF-4** (ubicuo): EL SISTEMA marcará los semiespacios redundantes (los que no aportan cara de
+  área no nula, también los que solo tocan el bloque en una arista o un vértice), sin perder su
+  etiqueta.
 
 Medidas:
 
 - **RF-5** (ubicuo): EL SISTEMA dará el volumen, el centro de gravedad (de volumen) y, por cara, el
   área, el centroide y la normal exterior.
-- **RF-6** (ubicuo): EL SISTEMA dará la longitud de traza de una cara sobre otra: la longitud de su
-  arista común (cero si no comparten arista), y la suma sobre un conjunto de caras (p. ej. todas las
-  caras libres).
+- **RF-6** (ubicuo): EL SISTEMA dará la longitud de traza de cada cara sobre cada otra: la longitud
+  de su arista común (cero si no comparten arista); y, para un conjunto de caras dado, la **suma**
+  de las trazas de cada cara sobre ese conjunto (la traza a lo largo de la excavación del programa
+  de túneles) y la **mayor** de ellas (la mayor entre la cara del talud y la superior del programa
+  de taludes).
 - **RF-7** (ubicuo): EL SISTEMA dará la persistencia máxima de una cara: la mayor distancia entre
-  dos de sus puntos (entre dos de sus vértices).
-- **RF-8** (ubicuo): EL SISTEMA dará la altura de vértice respecto a un conjunto de caras: la mayor
-  distancia de un vértice del bloque a los planos de esas caras, con el vértice que la da.
-- **RF-9** (ubicuo): EL SISTEMA dará la longitud del bloque en una dirección dada (extensión de su
-  proyección sobre esa dirección), para la «longitud fuera del plano» de una cuña de túnel.
-- **RF-10** (ubicuo): EL SISTEMA dará el ángulo de vértice de un bloque tetraédrico en el vértice
-  que se indique [NECESITA ACLARACIÓN: definición].
+  dos de sus puntos (entre dos de sus vértices), definición común a los dos programas de
+  referencia.
+- **RF-8** (ubicuo): EL SISTEMA dará la altura de vértice respecto a un conjunto de planos (los de
+  las caras libres que elija el programa): H = máx sobre los vértices v del bloque de
+  (mín sobre los planos j de |nⱼ · v − dⱼ|), con el vértice que la da. Con una cara libre plana es
+  la altura de la pirámide sobre ella. La altura de vértice del programa de túneles (la menor
+  distancia, en el plano de la sección, del vértice al contorno de la excavación) es de I-005.
+- **RF-9** (ubicuo): EL SISTEMA dará la extensión de un conjunto de puntos (los vértices del bloque
+  o los de las caras que se elijan) en una dirección dada: máx − mín de su proyección sobre ella,
+  para la «longitud z» y la «longitud fuera del plano» de una cuña de túnel.
+- **RF-10** (retirado el 2026-12-06): el ángulo de vértice ya lo da la spec 002 (RF-16, ángulo entre
+  la intersección de dos juntas y la tercera, validado con el Tutorial 01 de túneles: 79,11°).
 
 Teoría de bloques:
 
 - **RF-11** (ubicuo): EL SISTEMA codificará la posición de un bloque respecto a n juntas con un
-  dígito por junta, 0 para el semiespacio superior (U) y 1 para el inferior (L), como el código
-  ULL = 011 del ejemplo del manual de teoría del programa de referencia de túneles, y enumerará los
-  2ⁿ códigos.
-- **RF-12** (ubicuo): EL SISTEMA dará, para un código, la pirámide de juntas (JP) y dirá si es vacía.
+  dígito por junta, la junta 1 la primera (el dígito más significativo), 0 para el semiespacio
+  superior (U: el lado hacia el que apunta la normal de la spec 002, RF-4, que en una junta
+  vertical es el de su dirección de buzamiento) y 1 para el inferior (L), como Brady y Brown (2004,
+  §9.2) y el ejemplo ULL = 011 del manual de teoría del programa de referencia de túneles;
+  enumerará los 2ⁿ códigos y dará los semiespacios de un código a partir de los planos de las
+  juntas.
+- **RF-12** (ubicuo): EL SISTEMA dará, para un código, la pirámide de juntas (JP) y dirá si es vacía
+  (solo el vértice), con una dirección contenida en ella si no lo es.
 - **RF-13** (ubicuo): EL SISTEMA dirá, para un código y una pirámide de excavación (EP) dada como
-  conjunto de semiespacios por el origen, si el bloque es finito y si es removible, con los teoremas
-  de finitud y removibilidad de Goodman y Shi (1985), y con un motivo por código cuando no lo es.
-- **RF-14** (ubicuo): EL SISTEMA dará el bloque máximo de un código frente a una superficie libre
-  dada por un conjunto finito de puntos: cada plano de junta en la posición extrema que aún toca esa
-  superficie (Goodman y Shi 1985, cap. 8), recortado por las caras libres que se den.
+  conjunto de semiespacios por el origen, si el bloque es finito (JP ∩ EP es solo el origen) y si
+  es removible (finito y con JP no vacía), con los teoremas de Goodman y Shi (1985) tal como los
+  da Brady y Brown (2004, §9.2), y con un motivo cuando no lo es: «pirámide de juntas vacía»
+  (bloque cónico, finito pero no removible) o «infinito».
+- **RF-14** (retirado el 2026-12-06): el bloque máximo de un código frente a la superficie libre lo
+  construye cada programa con las piezas de esta spec (I-005, RF-2; S-004, RF-2) y lo generaliza la
+  spec 013 (RF-1) cuando haya fuente: Goodman y Shi (1985, cap. 8) no está en `../Referencias/`, y
+  la regla «cada junta en la posición extrema que aún toca un conjunto finito de puntos» no sirve
+  para una excavación extruida.
 
 Robustez y lotes:
 
-- **RF-15** (ubicuo): EL SISTEMA usará una tolerancia relativa al tamaño del bloque para decidir si
-  un punto está sobre un plano, si dos vértices coinciden y si una cara o un volumen son nulos, y la
-  documentará.
+- **RF-15** (ubicuo): EL SISTEMA usará una tolerancia relativa al tamaño del bloque (10⁻⁹ por
+  defecto, como argumento) para decidir si un punto está sobre un plano, si dos vértices coinciden
+  y si una cara o un volumen son nulos, calculará en coordenadas relativas a un punto de referencia
+  del propio bloque, y lo documentará.
 - **RF-16** (no deseado): SI el bloque es vacío, de volumen nulo o plano, ENTONCES EL SISTEMA lo
-  marcará como «degenerado» con su motivo y dará volumen y áreas cero, sin excepción.
+  marcará como «degenerado» con su motivo (vacío o plano) y dará volumen y áreas cero, sin
+  excepción.
 - **RF-17** (no deseado): SI el conjunto de semiespacios no está acotado, ENTONCES EL SISTEMA lo
-  marcará como «infinito» y dará la dirección en que no lo está.
-- **RF-18** (ubicuo): EL SISTEMA aceptará lotes de N bloques con los mismos planos de origen y
-  distintos valores (las muestras del probabilístico) y devolverá por bloque las medidas escalares
-  como arrays de N, y la geometría completa solo de los que se pidan.
+  marcará como «infinito» y dará una dirección en que no lo está.
+- **RF-18** (ubicuo): EL SISTEMA aceptará lotes de N bloques con la misma etiqueta de origen por
+  semiespacio y distintos valores (las muestras del probabilístico: normales y d de cada bloque) y
+  devolverá las medidas escalares como arrays de N y la geometría completa en arrays de tamaño
+  fijo (RF-2), con el mismo resultado en el lote que bloque a bloque.
+
+Añadidos de la reevaluación (2026-12-06):
+
+- **RF-19** (ubicuo): EL SISTEMA admitirá un **bloque compuesto**: la unión de partes convexas
+  disjuntas que comparten la lista de semiespacios, cada parte con los que usa y su lado; las caras
+  de tipo «partición» no son caras del bloque. Sus medidas serán las del conjunto: volúmenes
+  sumados, centro de gravedad ponderado, áreas y trazas sumadas por semiespacio, persistencia,
+  altura y extensión sobre todos los vértices; una parte vacía no aporta nada, y el bloque es
+  degenerado solo si lo son todas.
+- **RF-20** (ubicuo): EL SISTEMA dará el ángulo interior de una cara entre sus trazas con otras dos
+  caras (en el vértice común), para los «ángulos entre trazas» de una cuña de talud (J1/J2,
+  J1/cresta, J2/cresta).
+- **RF-21** (ubicuo): EL SISTEMA dará, para un segmento y un bloque (también compuesto), si lo
+  cruza, los parámetros y los puntos de entrada y de salida, la longitud dentro del bloque y las
+  caras (semiespacios) por las que entra y sale, sin contar las de partición, para la longitud de
+  un bulón dentro y fuera del bloque (spec 008).
+- **RF-22** (opcional): DONDE un programa pida reducir un bloque hasta una recta (las cuñas de
+  encaje de S-004, RF-7), EL SISTEMA reducirá el bloque [NECESITA ACLARACIÓN: regla de reducción]
+  hasta que una de sus aristas corte la recta dada (la cresta), y dirá si no existe esa reducción.
 
 ## Requisitos no funcionales
 
-- **Validación numérica**:
-  - ORWA, caso por defecto (J1 45/105, J2 70/235, cara superior 12/195, talud 65/185, H = 33 m):
-    volumen 8262,8 m³ y áreas de J1 y J2 1018,1 y 1026,0 m², a ±0,05 en la última cifra mostrada
-    (`../../SupraBlock/Referencias/Bibliografia/Otros_programas/ORWA/`).
-  - Ejemplo del manual de teoría del programa de referencia de túneles (§7): túnel cuadrado de
-    3 m, juntas 45/0, 45/60 y 45/300: cuña de techo de código 011, volumen 3,375 m³ y área de cada
-    junta 5,5114 m², a 1e-4.
-  - Caso de partida del programa de referencia de túneles: con las caras libres de su sección (que
-    da OGR InfraBlock como semiespacios o polígonos), volúmenes, áreas por junta, longitudes,
-    alturas de vértice y códigos de la tabla del análisis (`../../InfraBlock/Referencias/`, `04`),
-    a la precisión mostrada. Es validación conjunta con InfraBlock.
-  - Manual de verificación de geometría de cuñas del programa de referencia de taludes
-    (`../../SupraBlock/Referencias/Ejemplos/`), problemas 1–7 en lo que toca a geometría; las
-    fórmulas de Kovari y Fritz (1976) que cita.
-  - Soluciones cerradas: cubo y tetraedro regular (volumen, áreas, centroide, persistencia);
-    tetraedro trirrectángulo; recorte de un cubo por un plano diagonal; invariantes de traslación y
-    rotación a 1e-12 relativo.
-- **Rendimiento**: 10⁴ tetraedros recortados por dos planos (grieta y berma) con sus medidas en
-  menos de 1 s en el PC de desarrollo [NECESITA ACLARACIÓN: objetivo aceptado].
+- **Validación numérica** (cada caso en `tests/test_geometry_validation.py` con su fuente):
+
+  | RF | Referencia | Tolerancia |
+  |---|---|---|
+  | RF-2, RF-5, RF-7 | Soluciones cerradas: cubo y tetraedro regular (volumen, áreas, centroide, persistencia); tetraedro trirrectángulo de aristas a, b, c (V = abc/6, centroide (a, b, c)/4, cara oblicua ½√(a²b² + b²c² + c²a²)) | 1e-12 relativo |
+  | RF-3 | Cubo unidad centrado recortado por x + y + z ≤ 0: V = 1/2, cara nueva hexágono regular de área 3√3/4 | 1e-12 relativo |
+  | RF-5, RF-8 | Manual de teoría del programa de referencia de túneles, §7: túnel cuadrado de 3 m, eje 000/00, juntas 45/000, 45/060, 45/300, cuña de techo de código 011 con los vértices que da el manual: volumen 3,375 m³, área de cada junta 5,5114 m², cara expuesta 3,90 m², altura de vértice 2,60 m | media unidad de la última cifra impresa |
+  | RF-5, RF-8 | Pirámide sobre una cara libre plana (I-005, «Analítica»): V = A·h/3 con A el área de la base y h la altura de RF-8; tres juntas de igual buzamiento β separadas 120°: base equilátera y h = r · tan β | 1e-12 relativo |
+  | RF-5 | ORWA, caso por defecto (J1 45/105, J2 70/235, cara superior 12/195, talud 65/185, H = 33 m: J1, J2 y el talud por el pie y la cara superior por el punto de J1 en la cresta a z = 33 m): volumen 8262,8 m³ y áreas de J1 y J2 1018,1 y 1026,0 m² (`../../SupraBlock/Referencias/Bibliografia/Otros_programas/ORWA/`, con las fórmulas de su informe) | ±0,05 |
+  | RF-5, RF-6, RF-7, RF-20 | Manual de verificación de cuñas del programa de referencia de taludes (`../../SupraBlock/Referencias/Ejemplos/`), problemas 5, 6 y 7: volumen, áreas de las cuatro caras, longitud de la línea de intersección (traza de J1 sobre J2), longitudes de traza (la mayor sobre talud y cara superior), persistencias y ángulos entre trazas | una unidad de la última cifra impresa |
+  | RF-11, RF-13 | Brady y Brown (2004), §9.2: dígitos 0 superior y 1 inferior por orden de junta; ejemplo de techo con juntas 30/90, 60/45, 20/330: solo la JP 101 es removible | exacto |
+  | RF-11 | Manual de teoría de túneles, §7.2: la normal hacia dentro de la cuña ULL es +n de la junta 1 y −n de las juntas 2 y 3 (ya contrastado en la spec 002) | 1e-4 |
+  | RF-15 | Invariancia a giros y a traslaciones de hasta 10 veces el tamaño del bloque | 1e-12 relativo |
+  | RF-15 | Invariancia a una traslación de 10⁶ m (coordenadas UTM) | 1e-9 relativo |
+
+- **Rendimiento**: 10⁴ tetraedros recortados por dos planos (grieta y berma) con todas sus medidas
+  en menos de 1 s en el PC de desarrollo (aceptado el 2026-12-06; un prototipo da 0,24 s); 10⁴ × 20
+  cruces de segmento en menos de 0,5 s (el objetivo de la spec 008).
 - Sin dependencias nuevas fuera de NumPy y SciPy.
 
 ## UX
 
-No toca la interfaz. Los códigos de motivo («degenerate», «unbounded», «not removable», «empty joint
-pyramid») los traduce la interfaz de cada programa.
+No toca la interfaz. Los motivos son códigos (`Code`, como en las specs 002 y 003) que traduce la
+interfaz de cada programa: bloque vacío, bloque plano, bloque infinito, pirámide de juntas vacía,
+código fuera de rango. Los tipos de cara (junta, cara libre, recorte, partición) también son
+códigos.
 
 ## Casos límite
 
-- Dos juntas de igual rumbo: cuña prismática, finita solo si otra cara la cierra (longitud del
-  túnel, cara lateral).
-- Un plano que pasa exactamente por un vértice o contiene una arista; recorte que no corta nada o
-  que lo deja vacío.
-- Bloques muy alargados (aristas de 1e-3 m y 1e3 m en el mismo bloque).
-- Juntas paralelas a una cara libre; caras libres no convexas (el túnel en herradura): el programa
-  las da como varios polígonos y el bloque es la unión de partes convexas o se recorta por cada una
-  [ver dudas].
-- Lotes con bloques válidos, degenerados e infinitos mezclados.
+- Dos juntas de igual rumbo: cuña prismática, infinita (RF-17, con la dirección del prisma) salvo
+  que otra cara la cierre (longitud del túnel, cara lateral).
+- Un plano que pasa exactamente por un vértice o contiene una arista (vértices de más de tres
+  caras, que se funden; cara de área nula, redundante); recorte que no corta nada o que lo deja
+  vacío.
+- Menos de cuatro semiespacios (siempre infinito); semiespacios repetidos; dos opuestos y paralelos
+  que dejan una lámina (plano) o nada (vacío).
+- Bloques muy alargados (aristas de 1e-3 m y 1e3 m en el mismo bloque) y bloques lejos del origen
+  (coordenadas UTM).
+- Juntas paralelas a una cara libre; caras libres no convexas (túnel en herradura, suelo
+  escalonado del Tutorial 01, berma): el programa da el bloque como unión de partes convexas
+  (RF-19).
+- Un conjunto vacío cuyo cono de recesión no es solo el origen: se marca infinito (RF-17).
+- Un segmento que solo toca el bloque en un punto o corre sobre una cara; un segmento nulo.
+- Códigos fuera de [0, 2ⁿ); juntas paralelas en el cálculo de pirámides.
+- Lotes vacíos y lotes con bloques válidos, degenerados e infinitos mezclados.
 
 ## Fuera de alcance
 
-- Construir la sección del túnel, la geometría del talud, la grieta de tracción y la berma: cada
-  programa construye sus semiespacios.
-- Bloques no convexos y redes de fracturas discretas.
+- Construir la sección del túnel y partirla en partes convexas, la geometría del talud, la grieta de
+  tracción y la berma: cada programa construye sus semiespacios.
+- El bloque máximo de un código (RF-14 retirado): los programas y la spec 013.
+- La altura de vértice en el plano de la sección del programa de túneles: I-005, RF-12.
+- La tabla del Tutorial 01 del programa de túneles: es validación de I-005 (necesita su sección y su
+  bloque máximo).
+- Bloques no convexos dados de otra forma que como unión de partes convexas, y redes de fracturas
+  discretas.
 - El equilibrio (spec 006) y el escalado (spec 013), que usan estas medidas.
 
 ## Criterios de finalización
 
 - [ ] Todos los RF con su test en verde y la suite entera en verde.
-- [ ] ORWA y el ejemplo del manual de teoría de túneles dentro de tolerancia, con la fuente citada.
+- [ ] El §7 del manual de teoría de túneles, ORWA, los problemas 5–7 del manual de verificación de
+  cuñas y el ejemplo de Brady y Brown dentro de tolerancia, con la fuente citada.
 - [ ] Tolerancias documentadas y probadas con bloques degenerados e infinitos.
+
+## Decisiones de la reevaluación
+
+[DECIDIDO 2026-12-06, propietaria, tras `/sdd-clarify`]
+
+- **Bloques no convexos** (era duda abierta): el núcleo admite la unión de partes convexas
+  disjuntas que da el programa (RF-19); la partición la hace cada programa (I-005, I-006, S-004).
+  Una cuña de túnel deja de ser convexa en cuanto su cara expuesta toca dos tramos de la sección,
+  también en secciones convexas.
+- **Bloque máximo** (RF-14): sale de esta spec. Goodman y Shi (1985) no está en `../Referencias/`
+  (ni su cap. 8 en otra fuente) y la regla escrita no reproduce el §7 del manual de túneles; sí lo
+  reproduce exactamente «la mayor cara expuesta que cabe en la cara libre» (3,375 m³, 5,5114 m²,
+  3,90 m², 2,60 m), que queda anotado para I-005 y la spec 013.
+- **Altura de vértice** (RF-8): la general (vértices respecto a planos) en el núcleo; la de túneles,
+  en I-005. Con techo plano coinciden (§7: 2,60 m).
+- **Ángulo de vértice** (RF-10, era duda abierta): ya está en la spec 002 (RF-16); se retira.
+- **Convenio U/L** (era duda abierta): 0 superior y 1 inferior, junta 1 primero. Lo confirman Brady
+  y Brown (2004, §9.2), la ayuda del programa de túneles («lower half-space = 1», techo 111, suelo
+  000, cuña n.º = código + 1) y el §7 de su manual. El manual dice «ULL (111)» en el §9.2: es una
+  errata (las tres normales van hacia abajo: LLL = 111).
+- **Persistencia** (era duda abierta): la misma en los dos programas («la mayor distancia entre dos
+  puntos de la cara»).
+- **Traza** (RF-6): el programa de túneles la suma a lo largo de la excavación y el de taludes toma
+  la mayor entre la cara del talud y la superior: el núcleo da la matriz de trazas por pares, la
+  suma y la mayor.
+- **Etiquetas** (RF-1): tipo e índice del programa, para I-005 (RF-18, tramo de la sección) e
+  I-006 (RF-12, RF-21, superficie que recorta).
+- **Añadidos**: ángulos entre trazas (RF-20, S-004 RF-10), cruce de un segmento (RF-21, para la spec
+  008) y reducción de cuñas de encaje (RF-22, S-004 RF-7).
+- **Normales exteriores**: el núcleo da la normal exterior (n · x ≤ d); la spec 006 habla de normal
+  hacia dentro y lo resolverá en su reevaluación (es −n).
+- **Geometría de tamaño fijo con relleno** (RF-2, RF-18), como las curvas de la spec 003: así todo
+  el resultado es un lote y pasa la comprobación de `tests/test_package.py`; con m semiespacios
+  caben 2m − 4 vértices.
+- **Validación**: el Tutorial 01 de túneles pasa a I-005; entran los problemas 5–7 del manual de
+  verificación de cuñas (primarios) y el ejemplo de Brady y Brown. Los valores de ORWA son los de su
+  informe (que no se muestran en pantalla), calculados con sus fórmulas por la propietaria.
+- **Rendimiento**: 1 s para 10⁴ tetraedros con dos recortes, aceptado.
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN: el convenio U = 0, L = 1 sale del ejemplo «ULL (011)» del manual de teoría
-  de túneles; ¿coincide con el de Goodman y Shi (1985) y con la numeración de las cuñas 1–8 del
-  programa de referencia (suelo 000, techo 111)?]
-- [NECESITA ACLARACIÓN: el «ángulo de vértice» del programa de túneles (79,11° en todas las cuñas
-  del caso de partida) no está definido en la ayuda: ¿ángulo sólido, menor ángulo entre aristas del
-  vértice, u otro?]
-- [NECESITA ACLARACIÓN: la cara libre de una cuña de túnel curvo es poligonal y no convexa en
-  conjunto; ¿el núcleo da un bloque como unión de partes convexas o el programa recorta con cada
-  tramo y suma?]
-- [NECESITA ACLARACIÓN: persistencia máxima como distancia máxima entre vértices de la cara (así la
-  define la ayuda del programa de taludes: «la mayor dimensión entre dos puntos medida sobre la
-  superficie de rotura»); confirmar que es la misma en el de túneles.]
+- [NECESITA ACLARACIÓN: regla de reducción de RF-22. La ayuda del programa de referencia de taludes
+  solo dice que, sin la opción de cuñas de encaje, la cuña «se reduce de tamaño hasta que una arista
+  corta la cresta». ¿Qué planos se mueven y cómo: las juntas hacia dentro con un mismo factor, como
+  el escalado de la spec 013 (RF-4), o otra regla? Bloquea solo la tarea de RF-22.]

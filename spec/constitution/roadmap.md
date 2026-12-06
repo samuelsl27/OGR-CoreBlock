@@ -19,7 +19,7 @@ cuanto existe la versión que marca la última columna.
 | 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | **Hecho** (2026-12-06) | 0.1.0 |
 | 002 | Orientaciones y planos | 001 | **Hecho** (2026-12-06) | 0.1.0 |
 | 003 | Proyección estereográfica (geometría) | 002 | **Hecho** (2026-12-06) | 0.1.0 |
-| 004 | Poliedros convexos y códigos de semiespacios | 002 | borrador | 0.1.0 |
+| 004 | Poliedros convexos y códigos de semiespacios | 002 | en curso (2026-12-06) | 0.1.0 |
 | 005 | Resistencia de juntas | 001 | borrador | 0.1.0 |
 | 006 | Equilibrio de bloque rígido | 004, 005 | borrador | 0.1.0 |
 | 012 | Unidades | 001 | borrador | 0.1.0 |
