@@ -186,4 +186,13 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.geometry.CrossingResult", "type"),
     Entry("ogr_coreblock.geometry.segment_crossing", "calculation",
           lambda rng: (*_random_tetrahedron(rng), rng.uniform(-3.0, 3.0, 3), rng.uniform(-3.0, 3.0, 3))),
+    # spec 005: the strength of joints
+    Entry("ogr_coreblock.strength.StrengthModel", "type"),
+    Entry("ogr_coreblock.strength.ParameterInfo", "type"),
+    Entry("ogr_coreblock.strength.ModelInfo", "type"),
+    Entry("ogr_coreblock.strength.MODELS", "constant"),
+    Entry("ogr_coreblock.strength.PARAMETER_SLOTS", "constant"),
+    Entry("ogr_coreblock.strength.WAVINESS", "constant"),
+    Entry("ogr_coreblock.strength.WAVINESS_FORMULA", "constant"),
+    Entry("ogr_coreblock.strength.HOEK_MAX_ANGLE", "constant"),
 )
