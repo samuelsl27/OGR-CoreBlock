@@ -174,3 +174,54 @@ def test_the_slope_is_the_derivative_of_the_curve():
     up, *_ = _evaluate(BB, BARTON, 3.0, sigma + h)
     down, *_ = _evaluate(BB, BARTON, 3.0, sigma - h)
     assert np.allclose(slope, (up - down) / (2.0 * h), rtol=1e-6)
+
+
+# ------------------------------------------------------------ T4: shear_strength
+
+
+def test_a_batch_of_the_three_models_gives_what_each_case_gives_alone():
+    """Spec 005, RF-17 and RF-19: one batch may mix models (the faces of a block)."""
+
+    from ogr_coreblock.strength import shear_strength
+
+    model = [MC, BB, PC, BB, MC]
+    params = [[5.0, 30.0, 0.0, np.nan], BARTON, [0.7, 0.8, 3.0, 5.0], [16.9, 96000.0, 29.0, 0.0],
+              [0.0, 40.0, 10.0, 0.0]]
+    waviness = [0.0, 3.0, 5.0, 0.0, 10.0]
+    sigma = [100.0, 1.0, 50.0, 360.0, -5.0]
+    batch = shear_strength(model, params, waviness, sigma)
+    assert batch.valid.all() and (batch.code == 0).all()
+    for i in range(5):
+        alone = shear_strength(model[i], params[i], waviness[i], sigma[i])
+        for field, a, b in zip(batch._fields, batch, alone):
+            assert np.array_equal(np.asarray(a)[i], np.asarray(b)[0]), (i, field)
+    assert batch.tau[4] == 0.0 and batch.tau[1] > 0.0
+
+
+def test_a_bad_datum_has_its_code_and_does_not_touch_the_others():
+    """Spec 005, RF-18: the case gets NaN, False and the code of its first bad datum."""
+
+    from ogr_coreblock.orientation import Code
+    from ogr_coreblock.strength import shear_strength
+
+    sigma = [100.0, np.nan, 100.0, 100.0, np.inf]
+    result = shear_strength(MC, [5.0, 30.0, 0.0, 0.0], 0.0, sigma, max_angle=[np.nan, np.nan, 0.0, 90.0, 70.0])
+    assert list(result.code) == [Code.OK, Code.NORMAL_STRESS_NOT_FINITE, Code.MAX_ANGLE_INVALID,
+                                 Code.MAX_ANGLE_INVALID, Code.NORMAL_STRESS_NOT_FINITE]
+    assert list(result.valid) == [True, False, False, False, False]
+    assert np.isnan(result.tau[1:]).all() and not result.beyond_angle_limit.any()
+    assert np.isclose(result.tau[0], 5.0 + 100.0 * _tan(30.0), rtol=1e-14)
+    bad = shear_strength([MC, 9], [[-1.0, 30.0, 0.0, 0.0], [5.0, 30.0, 0.0, 0.0]], [0.0, 0.0], 1.0)
+    assert list(bad.code) == [Code.COHESION_INVALID, Code.STRENGTH_MODEL_UNKNOWN]
+
+
+def test_the_maximum_angle_moves_the_number_through_the_public_function():
+    """Rule 7: ``max_angle`` limits Barton-Bandis above it and changes nothing in the other models."""
+
+    from ogr_coreblock.strength import shear_strength
+
+    sigma = _sigma_at(75.0)
+    free = shear_strength([BB, MC], [BARTON, [5.0, 30.0, 0.0, 0.0]], 0.0, sigma)
+    held = shear_strength([BB, MC], [BARTON, [5.0, 30.0, 0.0, 0.0]], 0.0, sigma, max_angle=70.0)
+    assert held.tau[0] < free.tau[0] and held.tau[1] == free.tau[1]
+    assert np.isclose(held.tau[0], sigma * _tan(70.0), rtol=1e-12)

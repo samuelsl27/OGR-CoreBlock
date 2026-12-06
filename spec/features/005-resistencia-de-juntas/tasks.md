@@ -45,7 +45,7 @@ está hecha.
     σn · tan 70° (regla 7); σn → 0⁺ con θ ≥ 90° da σn · tan 70°; σn = 0 da τ = 0 sin avisos de
     NumPy; la pendiente coincide con la derivada numérica a 1e-6 lejos de los quiebros.
 
-- [ ] **T4** `StrengthResult` y `shear_strength(model, params, waviness, normal_stress,
+- [x] **T4** `StrengthResult` y `shear_strength(model, params, waviness, normal_stress,
   max_angle=…)`: validación, reparto por modelo, marcas y su entrada en `public.py`. — RF-17,
   RF-18, RF-19
   - Hecho cuando están en verde: un lote con los tres modelos da lo mismo que cada caso suelto; un
