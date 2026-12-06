@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+#
+# Spec 001: the whole suite with the [gui] extra on the platforms the programs
+# ship on (RF-18), and the suite of the core without the extra, to show the core
+# installs and runs with no Qt and no VTK (RF-19). tests/test_ci.py reads this
+# file: change both together.
+name: tests
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  suite:
+    name: Suite (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 is the floor of pyproject.toml, 3.13 the ceiling the suite tests;
+        # macOS with one Python only, as OGR-GUI (its runners are scarce, and
+        # they cost the most minutes on a private repository).
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+        include:
+          - os: macos-15
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install system libraries for Qt
+        # OGR-GUI's list: PySide6 needs them even off screen.
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xinerama0 libxcb-cursor0
+
+      - name: Install the package with the [gui] extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[gui]"
+
+      - name: Run the test suite
+        # Parallel: the serial run every 100 commits is the development PC's
+        # (its record lives in a local clone, and here every clone is new).
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONFAULTHANDLER: "1"
+          PYTHONUNBUFFERED: "1"
+        run: python tests/_runner.py --parallel
+
+  core:
+    name: Core without the extra (Ubuntu, Python 3.11)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install the package alone, as a program would
+        # Not editable and without extras: the interface tests are skipped
+        # with their reason and tests/test_layers.py shows nothing of the
+        # interface is loaded.
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+
+      - name: Run the test suite
+        env:
+          PYTHONFAULTHANDLER: "1"
+          PYTHONUNBUFFERED: "1"
+        run: python tests/_runner.py --parallel
+
+      - name: The tag is the version of the package
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python -c "import os, sys, ogr_coreblock; tag = os.environ['GITHUB_REF_NAME']; want = 'v' + ogr_coreblock.__version__; sys.exit(0 if tag == want else f'the tag {tag} is not {want}')"

@@ -35,15 +35,36 @@ AGPL-3.0-or-later.
 
 ## Comandos
 
-Todo con el intérprete del `.venv` del repositorio (`.venv\Scripts\python`).
+Todo con el intérprete del `.venv` del repositorio (`.venv\Scripts\python`,
+Python 3.12 en el PC de desarrollo; la CI prueba 3.11–3.13).
 
 ```bash
-python -m pip install -e ".[gui]"                     # instalar en editable, una vez
-QT_QPA_PLATFORM=offscreen python tests/_runner.py     # toda la suite (la puerta de cada tarea)
+python -m pip install -e ".[gui]"        # instalar en editable, una vez (y tras tocar pyproject.toml)
+python tests/_runner.py                  # toda la suite: la puerta de cada tarea
+python tests/_runner.py --serial         # en serie, en un solo proceso
+python tests/_runner.py --parallel       # en paralelo aunque toque la serie
+python tests/_runner.py -j 8             # en paralelo con 8 procesos
 ```
 
-En PowerShell: `$env:QT_QPA_PLATFORM='offscreen'; .venv\Scripts\python tests\_runner.py`.
-Hasta que la spec 001 cree el runner, no hay suite.
+En PowerShell: `.venv\Scripts\python tests\_runner.py`.
+
+El runner (spec 001) corre **en paralelo** por defecto, un proceso por
+archivo de test, con la mitad de los procesadores lógicos reducida en lo que
+el procesador ya esté ocupado, y dice cuántos usa y por qué. Corre **en serie**
+él solo cuando han pasado 100 commits desde la última serie sin fallos de este
+clon (o no hay ninguna); lo recuerda en la carpeta de git, nunca en el árbol.
+Pone `QT_QPA_PLATFORM=offscreen` si no viene dado, lleva las preferencias de
+`ogr_ui` a una carpeta temporal por proceso, destruye las ventanas que deja
+cada test y hace fallar todo diálogo modal en vez de esperar. Los tests de
+interfaz son `tests/test_ui_*.py`: sin el extra `[gui]` se omiten con su
+motivo. Un proceso que muere a mitad es un fallo con su último test; uno que
+sale mal después de acabar, un aviso.
+
+Tiempos medidos el 2026-12-06 en el PC de desarrollo (61 tests, con el
+procesador ocupado al 60 % por otros trabajos): **27 s en serie** y **31 s en
+paralelo** (6 procesos). Hoy el paralelo no gana: casi todo el tiempo es
+`tests/test_runner.py`, un solo archivo que lanza el runner decenas de veces.
+Ganará cuando las specs de cálculo añadan archivos.
 
 ## Estructura
 
@@ -151,9 +172,12 @@ cambio incompatible sigue la regla 5 de «Un núcleo y dos programas».
 
 ```python
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 ```
 
-en todo archivo de código.
+como las dos primeras líneas de todo archivo Python y de todo YAML de la
+integración continua (`.github/`). Lo comprueba `tests/test_license.py`
+(spec 001, RF-23).
 
 ### 5. Los tests no filtran estado
 

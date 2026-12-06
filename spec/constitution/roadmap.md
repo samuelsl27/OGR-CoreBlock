@@ -16,7 +16,7 @@ cuanto existe la versión que marca la última columna.
 
 | Spec | Qué | Depende de | Estado | Versión |
 |---|---|---|---|---|
-| 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | borrador | 0.1.0 |
+| 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | en curso (spec, plan y tareas aprobados 2026-12-06) | 0.1.0 |
 | 002 | Orientaciones y planos | 001 | borrador | 0.1.0 |
 | 003 | Proyección estereográfica (geometría) | 002 | borrador | 0.1.0 |
 | 004 | Poliedros convexos y códigos de semiespacios | 002 | borrador | 0.1.0 |

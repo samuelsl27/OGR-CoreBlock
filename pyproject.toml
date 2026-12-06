@@ -1,14 +1,16 @@
 [build-system]
-requires = ["setuptools>=68"]
+# 77: the licence as an SPDX expression (the table form is deprecated, unsupported from 2027-02-18)
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ogr-coreblock"
-version = "0.0.0"
+# Written once, in ogr_coreblock/__init__.py (spec 001, RF-6).
+dynamic = ["version"]
 description = "Shared core of the OpenGeoRock rock-block programs: orientations, stereonets, block theory, joint strength, rigid-block limit equilibrium, support and probabilistic analysis"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "AGPL-3.0-or-later" }
+license = "AGPL-3.0-or-later"
 authors = [{ name = "Samuel Sáez López" }]
 keywords = ["rock mechanics", "block theory", "wedge", "stereonet", "rock slope", "tunnel", "limit equilibrium"]
 # The core never imports Qt or VTK (AGENTS.md): only numpy and scipy.
@@ -33,6 +35,9 @@ gui = [
     "pyvistaqt>=0.11",
     "matplotlib>=3.8",
 ]
+
+[tool.setuptools.dynamic]
+version = { attr = "ogr_coreblock.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["ogr_coreblock*"]
