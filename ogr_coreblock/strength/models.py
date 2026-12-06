@@ -119,12 +119,36 @@ _CODES: dict[tuple[StrengthModel, str], tuple[Code, Code]] = {
 }
 
 
-def _inside(info: ParameterInfo, value: np.ndarray) -> np.ndarray:
-    """Whether the finite ``value`` is inside the range of ``info``."""
+def _closed(info: ParameterInfo) -> tuple[float, float]:
+    """The range of ``info`` as a closed interval [low, high]: an open end moves to the next
+    float inside, so the check is two comparisons (``value > 0`` is ``value >= 5e-324``)."""
 
-    low = value >= info.minimum if info.include_minimum else value > info.minimum
-    high = value <= info.maximum if info.include_maximum else value < info.maximum
-    return low & high
+    low = info.minimum if info.include_minimum else float(np.nextafter(info.minimum, np.inf))
+    high = info.maximum if info.include_maximum else float(np.nextafter(info.maximum, -np.inf))
+    return low, high
+
+
+def _table():
+    """The ranges and codes of :data:`MODELS` per model as rows over the slots, so a batch is
+    checked with a few whole-array operations instead of parameter by parameter (spec 005,
+    «Rendimiento»). A slot a model does not use has the range (−∞, ∞) and is not checked."""
+
+    table = {}
+    for kind, info in MODELS.items():
+        used = np.zeros(PARAMETER_SLOTS, dtype=bool)
+        low, high = np.full(PARAMETER_SLOTS, -np.inf), np.full(PARAMETER_SLOTS, np.inf)
+        not_finite = np.zeros(PARAMETER_SLOTS, dtype=np.int64)
+        out_of_range = np.zeros(PARAMETER_SLOTS, dtype=np.int64)
+        for slot, p in enumerate(info.parameters):
+            used[slot] = True
+            low[slot], high[slot] = _closed(p)
+            not_finite[slot], out_of_range[slot] = _CODES[(kind, p.key)]
+        table[kind] = (used, low, high, not_finite, out_of_range)
+    return table
+
+
+_TABLE = _table()
+_WAVINESS_RANGE = _closed(WAVINESS)
 
 
 def check_joints(codes, model: np.ndarray, params: np.ndarray, waviness: np.ndarray) -> None:
@@ -135,14 +159,17 @@ def check_joints(codes, model: np.ndarray, params: np.ndarray, waviness: np.ndar
     (N, 4) and ``waviness`` (N,) are already batches of floats. The ranges are those of
     :data:`MODELS` and :data:`WAVINESS`."""
 
-    codes.flag(~np.isin(model, [int(m) for m in StrengthModel]), Code.STRENGTH_MODEL_UNKNOWN)
-    with np.errstate(invalid="ignore"):
-        for kind, info in MODELS.items():
-            of_model = model == kind
-            for slot, parameter in enumerate(info.parameters):
-                value = params[:, slot]
-                finite = np.isfinite(value)
-                not_finite, out_of_range = _CODES[(kind, parameter.key)]
-                codes.flag(of_model & ~finite, not_finite)
-                codes.flag(of_model & finite & ~_inside(parameter, value), out_of_range)
-        codes.flag(~(np.isfinite(waviness) & _inside(WAVINESS, waviness)), Code.WAVINESS_INVALID)
+    known = (model == 1) | (model == 2) | (model == 3)
+    codes.flag(~known, Code.STRENGTH_MODEL_UNKNOWN)
+    for kind, (used, low, high, not_finite, out_of_range) in _TABLE.items():
+        cases = np.flatnonzero(model == kind)  # a known model has no code yet
+        values = params[cases]
+        bad = used & ~((values >= low) & (values <= high))  # NaN is never inside
+        wrong = bad.any(axis=1)
+        if wrong.any():
+            slot = np.argmax(bad[wrong], axis=1)
+            finite = np.isfinite(values[wrong, slot])
+            codes.code[cases[wrong]] = np.where(finite, out_of_range[slot], not_finite[slot])
+    low, high = _WAVINESS_RANGE
+    good = (waviness >= low) & (waviness <= high)
+    codes.flag(~good, Code.WAVINESS_INVALID)

@@ -67,7 +67,7 @@ está hecha.
     coincide con `shear_strength`; `stress_min` > `stress_max` da `STRESS_RANGE_INVALID`;
     **validación**: las 8 filas de la figura 9 de Hoek (2007), cap. 4.
 
-- [ ] **T7** Lotes y rendimiento (`tests/test_strength_batches.py`). — RF-17, RF-18, RF-19,
+- [x] **T7** Lotes y rendimiento (`tests/test_strength_batches.py`). — RF-17, RF-18, RF-19,
   «Rendimiento»
   - Hecho cuando están en verde: cuatro cálculos públicos; lote vacío da resultados vacíos; un caso
     inválido en medio no cambia los demás y tiene NaN y False; 10⁶ evaluaciones mezcladas de

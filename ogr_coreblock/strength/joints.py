@@ -50,11 +50,13 @@ def _prepare(model, params, waviness, others, max_angle, together=None):
 def _evaluate(arrays, codes, sigma):
     """τ, slope and the two marks of the valid cases at ``sigma``; zeros elsewhere."""
 
-    model, params, waviness, limit = arrays[0], arrays[1], arrays[2], arrays[-1]
-    n = len(model)
-    out = [np.zeros(n), np.zeros(n), np.zeros(n, dtype=bool), np.zeros(n, dtype=bool)]
+    joint = (arrays[0], arrays[1], arrays[2], sigma, arrays[-1])
     ok = codes.valid
-    for target, value in zip(out, _criteria.evaluate(model[ok], params[ok], waviness[ok], sigma[ok], limit[ok])):
+    if ok.all():  # the usual batch: no copies
+        return list(_criteria.evaluate(*joint))
+    n = len(sigma)
+    out = [np.zeros(n), np.zeros(n), np.zeros(n, dtype=bool), np.zeros(n, dtype=bool)]
+    for target, value in zip(out, _criteria.evaluate(*(a[ok] for a in joint))):
         target[ok] = value
     return out
 

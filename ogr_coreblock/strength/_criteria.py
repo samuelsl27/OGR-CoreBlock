@@ -93,15 +93,19 @@ def evaluate(model, params, waviness, sigma, max_angle):
     beyond_jcs = np.zeros(n, dtype=bool)
     loaded = sigma >= 0.0
     for kind, formula in _FORMULAS.items():
-        mask = loaded & (model == kind)
-        if not mask.any():
+        # index arrays and take/put: several times faster than boolean masks on 10⁶ cases
+        cases = np.flatnonzero(loaded & (model == kind))
+        if not len(cases):
             continue
+        values, rows = sigma.take(cases), params.take(cases, axis=0)
         if kind == StrengthModel.BARTON_BANDIS:
-            t, s, angle, jcs = formula(sigma[mask], params[mask], max_angle[mask])
-            beyond_angle[mask], beyond_jcs[mask] = angle, jcs
+            t, s, angle, jcs = formula(values, rows, max_angle.take(cases))
+            beyond_angle.put(cases, angle)
+            beyond_jcs.put(cases, jcs)
         else:
-            t, s = formula(sigma[mask], params[mask])
-        tau[mask], slope[mask] = t, s
+            t, s = formula(values, rows)
+        tau.put(cases, t)
+        slope.put(cases, s)
     wave = np.where(loaded, _tan(waviness), 0.0)
     tau = np.maximum(tau + np.where(loaded, sigma, 0.0) * wave, 0.0)
     return tau, slope + wave, beyond_angle, beyond_jcs
