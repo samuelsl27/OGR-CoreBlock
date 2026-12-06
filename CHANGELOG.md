@@ -42,5 +42,13 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   (`strength_curve`) y la tabla de modelos, parámetros, rangos y valores por
   defecto (`MODELS`). Un lote puede mezclar modelos. Códigos nuevos al final de
   `Code` (32-46).
+- Spec 006: `ogr_coreblock.mechanics`, el equilibrio de un bloque rígido por
+  lotes con m caras de normales exteriores (las de la spec 004): modo y
+  dirección de movimiento (`sliding_direction`; cae, se levanta, desliza sobre
+  una cara o por la intersección de dos, estable), fuerzas normales, FS sin
+  sostenimiento, con sostenimiento y de caída, el mayor y cuál gobierna, sismo
+  en un vector o en la dirección de deslizamiento y presión de sostenimiento
+  necesaria (`block_equilibrium`), y filtro de modos (`mode_allowed`). El FS de
+  un bloque estable es infinito. Códigos nuevos al final de `Code` (47-54).
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).

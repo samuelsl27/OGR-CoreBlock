@@ -105,3 +105,21 @@ class Code(IntEnum):
     MAX_ANGLE_INVALID = 45
     #: a range of normal stresses that is not finite or goes backwards
     STRESS_RANGE_INVALID = 46
+
+    # spec 006: the equilibrium of a rigid block
+    #: a weight that is NaN, infinite or negative
+    WEIGHT_INVALID = 47
+    #: an active or passive force with a NaN or infinite component
+    FORCE_NOT_FINITE = 48
+    #: a seismic coefficient that is NaN, infinite or negative
+    SEISMIC_COEFFICIENT_INVALID = 49
+    #: the area times normal of an exposed face with a NaN or infinite component
+    EXPOSED_FACE_NOT_FINITE = 50
+    #: a design factor of safety that is not a finite positive number
+    DESIGN_FS_INVALID = 51
+    #: no support pressure reaches the design factor of safety (RF-18): a reason, not bad data
+    PRESSURE_UNREACHABLE = 52
+    #: no exposed face was given, so no support pressure was computed: a reason, not bad data
+    PRESSURE_NOT_REQUESTED = 53
+    #: a failure mode that is not one of FailureMode, or its faces out of range (RF-19)
+    FAILURE_MODE_UNKNOWN = 54
