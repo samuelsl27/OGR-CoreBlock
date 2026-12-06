@@ -21,7 +21,7 @@ cuanto existe la versión que marca la última columna.
 | 003 | Proyección estereográfica (geometría) | 002 | **Hecho** (2026-12-06) | 0.1.0 |
 | 004 | Poliedros convexos y códigos de semiespacios | 002 | **Hecho** (2026-12-06) | 0.1.0 |
 | 005 | Resistencia de juntas | 001 | **Hecho** (2026-12-07) | 0.1.0 |
-| 006 | Equilibrio de bloque rígido | 004, 005 | borrador | 0.1.0 |
+| 006 | Equilibrio de bloque rígido | 004, 005 | **Hecho** (2026-12-07) | 0.1.0 |
 | 012 | Unidades | 001 | borrador | 0.1.0 |
 | 007 | Presiones de agua sobre una junta | 004 | borrador | 0.2.0 |
 | 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | borrador | 0.2.0 |
@@ -73,3 +73,13 @@ cuanto existe la versión que marca la última columna.
   el caso de partida y el §7 del manual de teoría de túneles, la figura 9 de Hoek (2007, cap. 4) y
   los 96 casos de Miller (1988) de los manuales de verificación. Desbloquea C-006 (con C-004, ya
   hecha) y C-016a; los programas la reciben con la `v0.1.0`.
+- **006** Equilibrio de bloque rígido — 2026-12-07
+  (`spec/completed/006-equilibrio-de-bloque-rigido/`): `ogr_coreblock.mechanics` (modo y dirección
+  de movimiento de Goodman y Shi para m caras, fuerzas normales de Hoek y Bray, FS sin
+  sostenimiento, con sostenimiento y de caída, el mayor y cuál gobierna, sismo en un vector o en la
+  dirección de deslizamiento, presión de sostenimiento necesaria como pasiva y filtro de modos),
+  validada contra ORWA, el caso de partida y el §7 del manual de teoría de túneles, los problemas
+  1–7 del manual de verificación de cuñas en taludes (Kovari y Fritz 1976, Kumsar et al. 2000,
+  Priest 1993) y su bulón simple, y el caso por defecto de taludes. Desbloquea C-008 y C-009 y, en
+  los programas, S-004, S-005, S-007, S-008, S-009, S-015, I-005, I-007 e I-008; la reciben con la
+  `v0.1.0`.

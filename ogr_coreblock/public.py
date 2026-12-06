@@ -65,6 +65,24 @@ def _random_joint(rng):
     return model, np.array(params), rng.uniform(0.0, 20.0)
 
 
+def _random_forces(rng):
+    """One case of the faces and forces of a block (spec 006): three outward normals at random, a
+    weight and another active force."""
+
+    return rng.normal(size=(3, 3)), rng.uniform(0.0, 2000.0), rng.normal(scale=300.0, size=3)
+
+
+def _random_block(rng):
+    """One case of the equilibrium of a block (spec 006): three faces with their areas and joint
+    properties, a weight and the active and passive forces."""
+
+    normals, weight, active = _random_forces(rng)
+    joints = [_random_joint(rng) for _ in range(3)]
+    model, params, waviness = (np.array([joint[i] for joint in joints]) for i in range(3))
+    return (normals, rng.uniform(0.0, 50.0, 3), model, params, waviness, weight, active,
+            rng.normal(scale=100.0, size=3))
+
+
 #: The public interface, by spec.
 PUBLIC: tuple[Entry, ...] = (
     # spec 002: orientations of planes and lines
@@ -221,4 +239,14 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.strength.StrengthCurveResult", "type"),
     Entry("ogr_coreblock.strength.strength_curve", "calculation",
           lambda rng: (*_random_joint(rng), rng.uniform(-50.0, 0.0), rng.uniform(1.0, 500.0))),
+    # spec 006: the equilibrium of a rigid block
+    Entry("ogr_coreblock.mechanics.FailureMode", "type"),
+    Entry("ogr_coreblock.mechanics.FsDefinition", "type"),
+    Entry("ogr_coreblock.mechanics.ModeResult", "type"),
+    Entry("ogr_coreblock.mechanics.EquilibriumResult", "type"),
+    Entry("ogr_coreblock.mechanics.FilterResult", "type"),
+    Entry("ogr_coreblock.mechanics.sliding_direction", "calculation", _random_forces),
+    Entry("ogr_coreblock.mechanics.block_equilibrium", "calculation", _random_block),
+    Entry("ogr_coreblock.mechanics.mode_allowed", "calculation",
+          lambda rng: (rng.integers(1, 6), rng.integers(0, 3, size=2))),
 )
