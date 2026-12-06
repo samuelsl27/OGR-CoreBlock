@@ -20,7 +20,7 @@ cuanto existe la versión que marca la última columna.
 | 002 | Orientaciones y planos | 001 | **Hecho** (2026-12-06) | 0.1.0 |
 | 003 | Proyección estereográfica (geometría) | 002 | **Hecho** (2026-12-06) | 0.1.0 |
 | 004 | Poliedros convexos y códigos de semiespacios | 002 | **Hecho** (2026-12-06) | 0.1.0 |
-| 005 | Resistencia de juntas | 001 | en curso (spec, plan y tareas aprobados) | 0.1.0 |
+| 005 | Resistencia de juntas | 001 | **Hecho** (2026-12-07) | 0.1.0 |
 | 006 | Equilibrio de bloque rígido | 004, 005 | borrador | 0.1.0 |
 | 012 | Unidades | 001 | borrador | 0.1.0 |
 | 007 | Presiones de agua sobre una junta | 004 | borrador | 0.2.0 |
@@ -66,3 +66,10 @@ cuanto existe la versión que marca la última columna.
   (RF-14) pasó a los programas y a la 013, y la reducción de cuñas de encaje (RF-22) a la 013
   (RF-11). Desbloquea C-007, C-013, C-015 y, con C-005, C-006; los programas la reciben con la
   `v0.1.0`.
+- **005** Resistencia de juntas — 2026-12-07
+  (`spec/completed/005-resistencia-de-juntas/`): `ogr_coreblock.strength` (Mohr-Coulomb,
+  Barton-Bandis y curva potencial con ondulación; τ, fuerza por cara con contacto y tracción,
+  cohesión y fricción instantáneas, curva τ–σn y la tabla de modelos y parámetros), validada contra
+  el caso de partida y el §7 del manual de teoría de túneles, la figura 9 de Hoek (2007, cap. 4) y
+  los 96 casos de Miller (1988) de los manuales de verificación. Desbloquea C-006 (con C-004, ya
+  hecha) y C-016a; los programas la reciben con la `v0.1.0`.

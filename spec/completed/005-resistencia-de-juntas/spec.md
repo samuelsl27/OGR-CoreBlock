@@ -1,7 +1,8 @@
 # Spec 005 — Resistencia de juntas
 
-> Estado: aprobada (2026-12-06), junto con su plan y sus tareas. Reevaluada con `/sdd-clarify` el
-> mismo día; las dudas, resueltas por la propietaria: ver «Decisiones de la reevaluación» al final.
+> Estado: **completada** (2026-12-07). Aprobada el 2026-12-06, junto con su plan y sus tareas, tras
+> reevaluarla con `/sdd-clarify`; las dudas, resueltas por la propietaria: ver «Decisiones de la
+> reevaluación» al final.
 
 ## Dependencias
 
@@ -207,8 +208,8 @@ da identificadores, no textos (regla 2 de `AGENTS.md`).
 
 ## Criterios de finalización
 
-- [ ] Todos los RF con su test en verde y la suite entera en verde.
-- [ ] Los casos de «Validación numérica» con su fuente en el test.
+- [x] Todos los RF con su test en verde y la suite entera en verde.
+- [x] Los casos de «Validación numérica» con su fuente en el test.
 - [x] Las dudas de RF-7 y RF-9 resueltas antes del plan.
 
 ## Decisiones de la reevaluación
@@ -217,8 +218,8 @@ da identificadores, no textos (regla 2 de `AGENTS.md`).
 
 - **Ondulación** (RF-4, era duda abierta): se suma σn · tan i a la τ de cualquier modelo, como dicen
   las ayudas de los dos programas de referencia (el mismo incremento sea cual sea el criterio de
-  resistencia). Lo confirman los 72 casos con ondulación de Miller
-  (1988) del manual de verificación, que salen a ±0,0005 con la suma. La forma de Patton queda
+  resistencia). Lo confirman los 72 casos con ondulación de Miller (1988) del manual de
+  verificación, que salen con la suma a la última cifra impresa (±0,001). La forma de Patton queda
   fuera de alcance.
 - **σn < 0 en contacto** (RF-7, era duda abierta): τ = 0 en los tres modelos. Los manuales de
   teoría de los programas de referencia usan σt (y d) solo como fuerza de tracción σt · A · sen θ
@@ -226,8 +227,8 @@ da identificadores, no textos (regla 2 de `AGENTS.md`).
   una cara que desliza; solo puede llegar de las tensiones in situ (I-008) o de una llamada
   directa.
 - **Límite de 70°** (RF-9, era duda abierta): los programas de referencia no lo aplican: los 24
-  casos Barton-Bandis de Miller (1988) salen a ±0,0005 sin límite (llegan a 77,7°) y tres saldrían
-  mal con él. Por defecto no se limita, se marca; un ángulo máximo opcional (los 70° de Hoek) lo
+  casos Barton-Bandis de Miller (1988) salen a la última cifra sin límite (llegan a 77,7°) y tres
+  saldrían mal con él. Por defecto no se limita, se marca; un ángulo máximo opcional (los 70° de Hoek) lo
   limita; y sin él, a partir de 90° se usan 70° para no evaluar tan() pasado su polo.
 - **Ondulación con el ángulo limitado** (era duda abierta): como la ondulación es un término aparte,
   se suma siempre, también cuando el ángulo del modelo está limitado.
