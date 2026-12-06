@@ -225,3 +225,67 @@ def test_the_maximum_angle_moves_the_number_through_the_public_function():
     held = shear_strength([BB, MC], [BARTON, [5.0, 30.0, 0.0, 0.0]], 0.0, sigma, max_angle=70.0)
     assert held.tau[0] < free.tau[0] and held.tau[1] == free.tau[1]
     assert np.isclose(held.tau[0], sigma * _tan(70.0), rtol=1e-12)
+
+
+# ------------------------------------------------------------ T5: shear_force
+
+
+def test_the_force_of_a_face_in_contact_is_tau_at_n_over_a_times_a():
+    """Spec 005, RF-11: with Mohr-Coulomb S = c · A + N · tan φ (+ N · tan i)."""
+
+    from ogr_coreblock.strength import shear_force
+
+    result = shear_force([MC, BB], [[10.0, 35.0, 0.0, 0.0], BARTON], [5.0, 0.0], 600.0, [30.0, 30.0], True)
+    assert result.valid.all()
+    assert np.isclose(result.shear[0], 10.0 * 30.0 + 600.0 * (_tan(35.0) + _tan(5.0)), rtol=1e-14)
+    sigma = 20.0
+    assert np.allclose(result.normal_stress, [sigma, sigma])
+    assert np.isclose(result.shear[1], 30.0 * sigma * _tan(10.0 * np.log10(30000.0 / sigma) + 30.0), rtol=1e-14)
+
+
+def test_a_face_without_contact_resists_nothing_even_with_cohesion():
+    """Spec 005, RF-6, and rule 7 for ``in_contact``; the tensile force is still given (RF-12)."""
+
+    from ogr_coreblock.strength import shear_force
+
+    joint = [10.0, 35.0, 50.0, 0.0]
+    touching = shear_force(MC, joint, 0.0, 0.0, 30.0, True)
+    apart = shear_force(MC, joint, 0.0, 0.0, 30.0, False)
+    assert touching.shear[0] == 300.0 and apart.shear[0] == 0.0
+    assert touching.tensile[0] == apart.tensile[0] == 1500.0
+
+
+def test_the_tensile_force_is_sigma_t_or_d_times_the_area():
+    """Spec 005, RF-12: σt · A with Mohr-Coulomb, d · A with the power curve, 0 with Barton-Bandis."""
+
+    from ogr_coreblock.strength import shear_force
+
+    result = shear_force([MC, PC, BB], [[0.0, 35.0, 40.0, 0.0], [0.7, 1.0, 3.0, 25.0], BARTON], 0.0,
+                         100.0, 4.0, False)
+    assert list(result.tensile) == [160.0, 100.0, 0.0]
+
+
+def test_a_face_pulled_apart_in_contact_resists_nothing():
+    """Spec 005, RF-7: N < 0 gives σn < 0 and S = 0."""
+
+    from ogr_coreblock.strength import shear_force
+
+    result = shear_force(MC, [10.0, 35.0, 50.0, 0.0], 0.0, -10.0, 5.0, True)
+    assert result.shear[0] == 0.0 and result.normal_stress[0] == -2.0
+
+
+def test_a_face_of_no_area_gives_zero_without_dividing():
+    """Spec 005, RF-13: A = 0 gives S = 0, tension 0 and σn = 0; A < 0 is bad data."""
+
+    import warnings
+
+    from ogr_coreblock.orientation import Code
+    from ogr_coreblock.strength import shear_force
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = shear_force(MC, [10.0, 35.0, 50.0, 0.0], 0.0, [100.0, 100.0, 100.0, np.nan],
+                             [0.0, -1.0, np.inf, 1.0], True)
+    assert list(result.code) == [Code.OK, Code.AREA_INVALID, Code.AREA_INVALID, Code.NORMAL_FORCE_NOT_FINITE]
+    assert result.shear[0] == result.tensile[0] == result.normal_stress[0] == 0.0
+    assert np.isnan(result.shear[1:]).all() and np.isnan(result.normal_stress[1:]).all()

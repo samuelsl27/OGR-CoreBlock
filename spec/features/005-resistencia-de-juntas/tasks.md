@@ -53,7 +53,7 @@ está hecha.
     `MAX_ANGLE_INVALID`; **validación**: §7 del manual de teoría de túneles (τ = 0,8186 t/m²), los
     96 FS de Miller (1988) a ±0,001 y τ = 15,1448 t/m² a 1e-4.
 
-- [ ] **T5** `ForceResult` y `shear_force(model, params, waviness, normal_force, area,
+- [x] **T5** `ForceResult` y `shear_force(model, params, waviness, normal_force, area,
   in_contact, max_angle=…)`. — RF-6, RF-11, RF-12, RF-13
   - Hecho cuando están en verde: sin contacto S = 0 con c > 0 (regla 7 para `in_contact`); A = 0
     da S = 0, tracción 0 y σn = 0; A < 0 da `AREA_INVALID`; tracción σt · A, d · A y 0;

@@ -17,21 +17,25 @@ from ogr_coreblock import _batch
 from ogr_coreblock.orientation.codes import Code
 
 from . import _criteria
-from .models import check_joints
-from .results import StrengthResult
+from .models import StrengthModel, check_joints
+from .results import ForceResult, StrengthResult
 
 
 def _prepare(model, params, waviness, others, max_angle):
-    """The batches of a call and its codes: the joint, then ``others`` (``(value, core)`` items,
-    each with the code of a NaN), then the maximum angle; the first bad datum wins (RF-18)."""
+    """The batches of a call and its codes: the joint, then ``others``, then the maximum angle;
+    the first bad datum wins (RF-18). Each of ``others`` is ``(value, core, code, bad)``: a NaN or
+    infinite value gets ``code``, and so does a value where ``bad`` (a function, or None) is True."""
 
     max_angle = np.nan if max_angle is None else max_angle
-    items = [(value, core) for value, core, _ in others]
+    items = [(value, core) for value, core, _, _ in others]
     arrays, n = _batch.to_batch((model, 0), (params, (4,)), (waviness, 0), *items, (max_angle, 0))
     codes = _batch.Codes(n)
     check_joints(codes, *arrays[:3])
-    for array, (_, _, code) in zip(arrays[3:-1], others):
+    for array, (_, _, code, bad) in zip(arrays[3:-1], others):
         codes.not_finite(array, code)
+        if bad is not None:
+            with np.errstate(invalid="ignore"):
+                codes.flag(bad(array), code)
     limit = arrays[-1]
     with np.errstate(invalid="ignore"):
         codes.flag(~np.isnan(limit) & ~((limit > 0.0) & (limit < 90.0)), Code.MAX_ANGLE_INVALID)
@@ -64,8 +68,42 @@ def shear_strength(model, params, waviness, normal_stress, *, max_angle=None) ->
     Any model adds the waviness σn · tan i (Miller 1988). σn < 0 gives τ = 0 (Brady and Brown
     2004, §9.1); τ is never negative. A batch may mix models."""
 
-    arrays, codes = _prepare(model, params, waviness, [(normal_stress, 0, Code.NORMAL_STRESS_NOT_FINITE)],
+    arrays, codes = _prepare(model, params, waviness, [(normal_stress, 0, Code.NORMAL_STRESS_NOT_FINITE, None)],
                              max_angle)
     tau, _, beyond_angle, beyond_jcs = _evaluate(arrays, codes, arrays[3])
     return StrengthResult(codes.nan(tau), codes.false(beyond_angle), codes.false(beyond_jcs),
                           codes.valid, codes.code)
+
+
+def shear_force(model, params, waviness, normal_force, area, in_contact, *, max_angle=None) -> ForceResult:
+    """The forces of joint faces from their normal force N (kN) and area A (m²) (spec 005,
+    RF-6, RF-11–RF-13).
+
+    ``shear`` S = τ(σn) · A with σn = N / A, the way the theory manuals of wedges of the reference
+    programs evaluate each face (with Mohr-Coulomb S = c · A + N · tan φ, Hoek and Bray 1981);
+    zero when the face is not ``in_contact`` (a truthy value per case: the block has left the
+    joint, cohesion included) and when A = 0, without dividing. ``tensile`` is the tensile force
+    the face can give, σt · A with Mohr-Coulomb, d · A with the power curve and 0 with
+    Barton-Bandis, with or without contact: spec 006 projects it on the faces the block leaves.
+    ``normal_stress`` is N / A (0 when A = 0). A negative area is bad data; see
+    :func:`shear_strength` for the models, the marks and ``max_angle``."""
+
+    contact = np.asarray(in_contact, dtype=bool)
+    arrays, codes = _prepare(model, params, waviness, [
+        (normal_force, 0, Code.NORMAL_FORCE_NOT_FINITE, None),
+        (area, 0, Code.AREA_INVALID, lambda a: a < 0.0),
+        (contact, 0, Code.OK, None),
+    ], max_angle)
+    model, params, force, area, contact = arrays[0], arrays[1], arrays[3], arrays[4], arrays[5] != 0.0
+    has_area = codes.valid & (area > 0.0)
+    sigma = np.zeros(len(area))
+    sigma[has_area] = force[has_area] / area[has_area]
+    tau, _, beyond_angle, beyond_jcs = _evaluate(arrays, codes, sigma)
+    acting = has_area & contact
+    shear = np.zeros(len(area))
+    shear[acting] = tau[acting] * area[acting]
+    tensile = np.select([model == StrengthModel.MOHR_COULOMB, model == StrengthModel.POWER_CURVE],
+                        [params[:, 2], params[:, 3]], 0.0) * np.where(codes.valid, area, 0.0)
+    return ForceResult(codes.nan(shear), codes.nan(tensile), codes.nan(sigma),
+                       codes.false(beyond_angle & acting), codes.false(beyond_jcs & acting),
+                       codes.valid, codes.code)

@@ -211,4 +211,8 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.strength.StrengthResult", "type"),
     Entry("ogr_coreblock.strength.shear_strength", "calculation",
           lambda rng: (*_random_joint(rng), rng.uniform(-50.0, 500.0))),
+    Entry("ogr_coreblock.strength.ForceResult", "type"),
+    Entry("ogr_coreblock.strength.shear_force", "calculation",
+          lambda rng: (*_random_joint(rng), rng.uniform(-500.0, 5000.0), rng.uniform(0.0, 50.0),
+                       rng.integers(0, 2))),
 )

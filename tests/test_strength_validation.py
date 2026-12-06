@@ -133,3 +133,43 @@ def test_the_intermediate_values_of_the_first_planar_case_of_miller():
     sigma = weight * np.cos(np.radians(35.0)) / length
     result = shear_strength(BB, [3.0, 10000.0, 32.0, 0.0], 0.0, sigma)
     assert abs(sigma - 17.895) < 5e-4 and abs(result.tau[0] - 15.1448) < 1e-4
+
+
+# ------------------------------------------------------------ the forces of the faces
+
+
+def test_the_hand_check_of_the_starting_case_for_tunnels():
+    """The starting case of the reference program for tunnels (its first tutorial, checked by hand
+    in the analysis of its interface, «Primera comprobación a mano»): J1 φ = 35°, c = 10 kPa; J2
+    and J3 φ = 20°, c = 0. S per face, ±1 kN (the table rounds to 1 kN):
+    wedge 9, J1 (N = 594 kN, A = 35.71 m²) 773; wedge 6, J2 (N = 1052 kN, A = 52.28 m²) 383 and
+    J1 (A = 14.06 m², no contact) 0; wedge 3, J1 (N = 570 kN, A = 8.52 m²) 485 and J3 (N = 570 kN,
+    A = 23.29 m²) 208; wedge 10, J2 and J3 (N = 679 kN, A = 9.57 and 26.14 m²) 247."""
+
+    from ogr_coreblock.strength import shear_force
+
+    rough, smooth = [10.0, 35.0, 0.0, 0.0], [0.0, 20.0, 0.0, 0.0]
+    faces = [  # (joint, N, A, in contact, S)
+        (rough, 594.0, 35.71, True, 773.0),
+        (smooth, 1052.0, 52.28, True, 383.0),
+        (rough, 0.0, 14.06, False, 0.0),
+        (rough, 570.0, 8.52, True, 485.0),
+        (smooth, 570.0, 23.29, True, 208.0),
+        (smooth, 679.0, 9.57, True, 247.0),
+        (smooth, 679.0, 26.14, True, 247.0),
+    ]
+    result = shear_force(MC, [f[0] for f in faces], 0.0, [f[1] for f in faces], [f[2] for f in faces],
+                         [f[3] for f in faces])
+    assert result.valid.all()
+    assert np.abs(result.shear - [f[4] for f in faces]).max() <= 1.0
+
+
+def test_the_force_of_the_worked_example_of_the_tunnel_theory_manual():
+    """Theory manual of the reference program for tunnels, §7 (step 5): N = 6.4434 t, A = 5.5114
+    m², φ = 35° → S = 4.5118 t. (The manual writes «0.8823 · 5.5114»: a misprint; 4.5118 is
+    0.8186 · 5.5114.)"""
+
+    from ogr_coreblock.strength import shear_force
+
+    result = shear_force(MC, [0.0, 35.0, 0.0, 0.0], 0.0, 6.4434, 5.5114, True)
+    assert abs(result.shear[0] - 4.5118) < 1e-4
