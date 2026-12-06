@@ -52,6 +52,19 @@ def _random_axes(rng):
     return local_axes(rng.uniform(0.0, 360.0), rng.uniform(0.0, 90.0)).axes[0]
 
 
+def _random_joint(rng):
+    """One case of a joint property (spec 005): a model, its four parameters within range and a
+    waviness angle."""
+
+    model = int(rng.integers(1, 4))
+    params = {
+        1: [rng.uniform(0.0, 50.0), rng.uniform(0.0, 60.0), rng.uniform(0.0, 50.0), 0.0],
+        2: [rng.uniform(0.0, 20.0), rng.uniform(1e3, 1e5), rng.uniform(15.0, 40.0), 0.0],
+        3: [rng.uniform(0.0, 2.0), rng.uniform(0.3, 1.5), rng.uniform(0.0, 10.0), rng.uniform(0.0, 20.0)],
+    }[model]
+    return model, np.array(params), rng.uniform(0.0, 20.0)
+
+
 #: The public interface, by spec.
 PUBLIC: tuple[Entry, ...] = (
     # spec 002: orientations of planes and lines
@@ -186,4 +199,26 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.geometry.CrossingResult", "type"),
     Entry("ogr_coreblock.geometry.segment_crossing", "calculation",
           lambda rng: (*_random_tetrahedron(rng), rng.uniform(-3.0, 3.0, 3), rng.uniform(-3.0, 3.0, 3))),
+    # spec 005: the strength of joints
+    Entry("ogr_coreblock.strength.StrengthModel", "type"),
+    Entry("ogr_coreblock.strength.ParameterInfo", "type"),
+    Entry("ogr_coreblock.strength.ModelInfo", "type"),
+    Entry("ogr_coreblock.strength.MODELS", "constant"),
+    Entry("ogr_coreblock.strength.PARAMETER_SLOTS", "constant"),
+    Entry("ogr_coreblock.strength.WAVINESS", "constant"),
+    Entry("ogr_coreblock.strength.WAVINESS_FORMULA", "constant"),
+    Entry("ogr_coreblock.strength.HOEK_MAX_ANGLE", "constant"),
+    Entry("ogr_coreblock.strength.StrengthResult", "type"),
+    Entry("ogr_coreblock.strength.shear_strength", "calculation",
+          lambda rng: (*_random_joint(rng), rng.uniform(-50.0, 500.0))),
+    Entry("ogr_coreblock.strength.ForceResult", "type"),
+    Entry("ogr_coreblock.strength.shear_force", "calculation",
+          lambda rng: (*_random_joint(rng), rng.uniform(-500.0, 5000.0), rng.uniform(0.0, 50.0),
+                       rng.integers(0, 2))),
+    Entry("ogr_coreblock.strength.InstantaneousResult", "type"),
+    Entry("ogr_coreblock.strength.instantaneous", "calculation",
+          lambda rng: (*_random_joint(rng), rng.uniform(-50.0, 500.0))),
+    Entry("ogr_coreblock.strength.StrengthCurveResult", "type"),
+    Entry("ogr_coreblock.strength.strength_curve", "calculation",
+          lambda rng: (*_random_joint(rng), rng.uniform(-50.0, 0.0), rng.uniform(1.0, 500.0))),
 )

@@ -33,5 +33,14 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   tramos, circunferencias exactas en igual ángulo, redes de eje cualquiera
   (polar, ecuatorial, personalizada), puntos del borde y trazos radiales.
   Códigos nuevos al final de `Code` (20-24).
+- Spec 005: `ogr_coreblock.strength`, la resistencia al corte de las juntas por
+  lotes: Mohr-Coulomb, Barton-Bandis (sin límite de ángulo salvo que se pida,
+  marcado por encima de 70° y con σn ≥ JCS) y curva potencial, con la
+  ondulación sumada a cualquiera de ellos; τ (`shear_strength`), fuerza
+  resistente y de tracción de una cara con su contacto (`shear_force`),
+  cohesión y fricción instantáneas (`instantaneous`), la curva τ–σn
+  (`strength_curve`) y la tabla de modelos, parámetros, rangos y valores por
+  defecto (`MODELS`). Un lote puede mezclar modelos. Códigos nuevos al final de
+  `Code` (32-46).
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).

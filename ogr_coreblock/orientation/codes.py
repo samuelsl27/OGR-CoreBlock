@@ -56,7 +56,7 @@ class Code(IntEnum):
     #: the semi-angle of a cone is outside [0°, 180°]
     SEMI_ANGLE_OUT_OF_RANGE = 21
     FRICTION_ANGLE_NOT_FINITE = 22
-    #: a friction angle outside [0°, 90°]
+    #: a friction angle outside [0°, 90°] (in spec 005, outside [0°, 90°): tan 90° is infinite)
     FRICTION_ANGLE_OUT_OF_RANGE = 23
     #: a point of an equal-area net farther than √2 from the centre: no line projects there
     BEYOND_PROJECTION = 24
@@ -76,3 +76,32 @@ class Code(IntEnum):
     BLOCK_CODE_OUT_OF_RANGE = 30
     #: a length that is NaN or infinite: the edges of a block that has none (RF-6)
     LENGTH_NOT_FINITE = 31
+
+    # spec 005: the strength of joints. "Invalid" is NaN, infinite or outside the range of the
+    # parameter in ogr_coreblock.strength.MODELS.
+    #: a strength model that is not one of StrengthModel (RF-18)
+    STRENGTH_MODEL_UNKNOWN = 32
+    #: the cohesion c of Mohr-Coulomb or of the power curve
+    COHESION_INVALID = 33
+    #: the tensile strength σt of Mohr-Coulomb
+    TENSILE_STRENGTH_INVALID = 34
+    JRC_INVALID = 35
+    #: a JCS that is not positive
+    JCS_INVALID = 36
+    #: the residual friction angle φr of Barton-Bandis, outside [0°, 90°)
+    RESIDUAL_FRICTION_ANGLE_INVALID = 37
+    POWER_A_INVALID = 38
+    #: the exponent b of the power curve, which must be positive
+    POWER_B_INVALID = 39
+    #: the parameter d (tensile strength) of the power curve
+    POWER_D_INVALID = 40
+    #: a waviness angle outside [0°, 90°)
+    WAVINESS_INVALID = 41
+    NORMAL_STRESS_NOT_FINITE = 42
+    NORMAL_FORCE_NOT_FINITE = 43
+    #: an area that is NaN, infinite or negative
+    AREA_INVALID = 44
+    #: a maximum angle of Barton-Bandis outside (0°, 90°)
+    MAX_ANGLE_INVALID = 45
+    #: a range of normal stresses that is not finite or goes backwards
+    STRESS_RANGE_INVALID = 46
