@@ -31,7 +31,7 @@ está hecha.
     malo (modelo 0 o 4, c < 0, φ = 90°, JCS = 0, b = 0, d < 0, i = 90°, NaN en cada casilla usada)
     y deja pasar NaN en la casilla que el modelo no usa; `tests/test_layers.py` sigue en verde.
 
-- [ ] **T2** Fórmulas de Mohr-Coulomb y de la curva potencial (`_criteria.py`, privado): τ y
+- [x] **T2** Fórmulas de Mohr-Coulomb y de la curva potencial (`_criteria.py`, privado): τ y
   pendiente con la regla de signos y la ondulación. — RF-1, RF-3, RF-4, RF-7, RF-8
   - Hecho cuando están en verde: τ = c + σn tan φ; σn = 0 da c y c + a · d^b; σn < 0 da 0 con
     σt > 0 y d > 0; la ondulación de 5° suma σn · tan 5° (regla 7) y no cambia τ en σn = 0; la
