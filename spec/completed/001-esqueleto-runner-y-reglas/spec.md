@@ -1,6 +1,7 @@
 # Spec 001 — Esqueleto del paquete, runner de tests y reglas del repositorio
 
-> Estado: borrador (2026-12-06)
+> Estado: hecha (2026-12-06), validada con la suite y la CI de la PR #1. La
+> instalación por etiqueta se comprueba con la `v0.1.0`.
 
 ## Dependencias
 
@@ -22,8 +23,10 @@ repositorio; no se versiona).
 
 La necesitan (dependencia dura): C-002, C-005, C-010, C-012, I-001, S-001.
 
-Última reevaluación: ninguna todavía (se hace con `/sdd-clarify` antes del plan,
-y otra vez si cambia alguna dependencia).
+Última reevaluación: 2026-12-06, con `/sdd-clarify`. Sin dependencias; contrastada con el código
+de hoy (solo `ogr_coreblock/__init__.py` y `pyproject.toml`), con OGR Data (runner de su spec 035)
+y con OGR-GUI `v0.2.0` (público; su runner viene de `ogr_core`, que aquí no se puede usar).
+Decisiones de la propietaria del mismo día en «Dudas abiertas» (S-1 a S-10 del plan).
 
 ## Contexto y objetivo
 
@@ -67,13 +70,17 @@ Paquete y capas:
 - **RF-1** (ubicuo): EL SISTEMA se distribuirá como `ogr-coreblock`, con el paquete importable
   `ogr_coreblock`, instalable desde su repositorio git por etiqueta.
 - **RF-2** (ubicuo): EL SISTEMA, instalado sin extras, no requerirá ni importará PySide6, VTK,
-  pyvista, pyvistaqt ni `ogr_ui`.
-- **RF-3** (opcional): DONDE se instale el extra `[gui]`, EL SISTEMA añadirá el subpaquete
-  `ogr_coreblock.ui` con sus dependencias de interfaz (PySide6, pyvista, pyvistaqt, ogr-gui).
+  pyvista, pyvistaqt, `ogr_ui`, matplotlib ni qtawesome (las dos últimas solo llegan con el extra
+  `[gui]`; decisión S-5 del 2026-12-06).
+- **RF-3** (opcional): DONDE se instale el extra `[gui]`, EL SISTEMA hará utilizable el subpaquete
+  `ogr_coreblock.ui` instalando sus dependencias de interfaz (PySide6, pyvista, pyvistaqt, ogr-gui).
+  El subpaquete viaja siempre en el paquete; sin el extra, importarlo falla con un mensaje que dice
+  cómo instalarlo (decisión S-4 del 2026-12-06).
 - **RF-4** (no deseado): SI un módulo fuera de `ogr_coreblock.ui` importa Qt, VTK u `ogr_ui`,
   ENTONCES un test de capas fallará nombrando el módulo y la importación.
-- **RF-5** (no deseado): SI algún archivo del paquete o sus dependencias declaradas nombran
-  `ogr-core` u `ogr_core`, ENTONCES un test fallará (decisión de independencia del 2026-12-06).
+- **RF-5** (no deseado): SI algún archivo del paquete o sus dependencias declaradas (las del núcleo
+  y las de cada extra) nombran `ogr-core` u `ogr_core` como palabra entera, ENTONCES un test fallará
+  (decisión de independencia del 2026-12-06). `ogr_coreblock` no cuenta: el nombre sigue.
 - **RF-6** (ubicuo): EL SISTEMA expondrá su versión como `ogr_coreblock.__version__`, igual a la de
   sus metadatos de paquete, y un test lo comprobará.
 - **RF-7** (ubicuo): EL SISTEMA declarará su interfaz pública en un único lugar, y un test
@@ -100,6 +107,9 @@ Runner de tests:
   cada fallo, el modo, la duración, y el código de salida 0 sin fallos y 1 con alguno.
 - **RF-14** (no deseado): SI un proceso termina antes de acabar sus tests, ENTONCES EL SISTEMA lo
   contará como fallo y dirá el archivo, el último test que empezó y su salida de error.
+- **RF-27** (no deseado): SI un proceso acaba todos sus tests y sale después con un código anómalo,
+  ENTONCES EL SISTEMA lo dirá como aviso, con el archivo y su salida de error, sin contarlo como fallo (decisión S-7 del
+  2026-12-06).
 - **RF-15** (evento): CUANDO termine un test de interfaz, pase o falle, EL SISTEMA cerrará y
   destruirá las ventanas que haya dejado abiertas antes del siguiente.
 - **RF-16** (no deseado): SI el extra `[gui]` no está instalado, ENTONCES EL SISTEMA marcará los
@@ -129,20 +139,24 @@ Regla 9:
   que el propio test no los contenga y no necesite excepciones.
 - **RF-22** (no deseado): SI un archivo versionado es binario (imagen, PDF), ENTONCES EL SISTEMA
   comprobará su nombre y ruta y, si es una imagen o un PDF, también sus metadatos de texto.
+- **RF-28** (no deseado): SI un PDF guarda sus metadatos con una compresión que el test no sabe
+  leer, ENTONCES EL SISTEMA lo dirá como aviso con el archivo, no lo dará por bueno en silencio (decisión S-9 del 2026-12-06).
 
 Licencia y versiones:
 
-- **RF-23** (ubicuo): EL SISTEMA empezará cada archivo Python versionado con
-  `# SPDX-License-Identifier: AGPL-3.0-or-later` y la línea de copyright de la suite, y un test lo
-  comprobará.
+- **RF-23** (ubicuo): EL SISTEMA empezará cada archivo Python versionado, y cada archivo YAML de la
+  integración continua, con estas dos líneas, y un test lo comprobará (decisión S-3 del 2026-12-06;
+  la regla 4 de `AGENTS.md` se corrige para mostrarlas):
+  `# SPDX-License-Identifier: AGPL-3.0-or-later`
+  `# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena`
 - **RF-24** (ubicuo): EL SISTEMA publicará cada versión como una etiqueta `vX.Y.Z` con su entrada
-  en el registro de cambios, que dirá si rompe la interfaz pública (mientras X sea 0, un cambio que
+  en el registro de cambios (`CHANGELOG.md`), que dirá si rompe la interfaz pública (mientras X sea 0, un cambio que
   rompe sube Y; uno que no rompe sube Z).
 - **RF-25** (ubicuo): EL SISTEMA mantendrá `docs/consumidores.md` (ya creado con los dos
   programas) con las columnas Programa | Repositorio | Fija | Desde | Suite, como la de OGR-GUI, y
   dirá cómo se pide y se adopta un cambio (`AGENTS.md`, «Un núcleo y dos programas»).
 - **RF-26** (evento): CUANDO se vaya a etiquetar una versión y exista algún programa que fije el
-  núcleo, EL SISTEMA exigirá, como paso de la lista de publicación, la suite entera de cada programa
+  núcleo, EL SISTEMA exigirá, como paso de la lista de publicación (`docs/publicar.md`), la suite entera de cada programa
   en verde contra el commit que se etiqueta.
 
 ## Requisitos no funcionales
@@ -161,8 +175,8 @@ Licencia y versiones:
 No toca la interfaz de usuario. Los mensajes del runner y de los tests de reglas dicen qué falló,
 dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md`, «Mensaje»):
 
-- [ ] Cada fallo nombra el archivo y la línea, o el test y el proceso.
-- [ ] El modo de corrida y su motivo se dicen una vez, al empezar.
+- [x] Cada fallo nombra el archivo y la línea, o el test y el proceso.
+- [x] El modo de corrida y su motivo se dicen una vez, al empezar.
 
 ## Casos límite
 
@@ -173,6 +187,9 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
   autores (p. ej. con mayúscula interior).
 - Archivos con codificación distinta de UTF-8 y finales de línea de Windows.
 - Ningún test descubierto: la suite falla, no pasa en vacío.
+- El paquete sin instalar: el test de la versión (RF-6) falla diciendo cómo instalarlo.
+- macOS, donde el runner no mide la ocupación del procesador: usa la mitad de los lógicos y lo dice.
+- La interfaz pública todavía vacía (RF-7): el mecanismo se demuestra con una tabla de prueba.
 - Equipo con un solo procesador lógico, o ya ocupado al 100 %.
 
 ## Fuera de alcance
@@ -180,15 +197,16 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
 - Cualquier cálculo (specs 002–013) y cualquier pieza de interfaz (014–016).
 - Publicar en PyPI y construir ruedas binarias; un núcleo en otro lenguaje (ADR-0001: solo se
   reabre con medidas).
-- La historia de git anterior a la regla.
+- La historia de git anterior a la regla, y los mensajes de commit (decisión S-10 del 2026-12-06).
+- La vista 3D en la integración continua: se decide en la spec 015 (decisión S-2 del 2026-12-06).
 
 ## Criterios de finalización
 
 - [ ] `pip install` por etiqueta funciona sin extras y con `[gui]`, en un entorno limpio.
-- [ ] Todos los RF con su test en verde; la suite entera en verde en los dos modos.
-- [ ] El test de la regla 9 falla ante un archivo de prueba con un nombre prohibido y pasa sin él.
-- [ ] La integración continua en verde en las combinaciones de RF-18 y RF-19.
-- [ ] `docs/consumidores.md` con la columna «Desde» y el procedimiento de cambio; `AGENTS.md`
+- [x] Todos los RF con su test en verde; la suite entera en verde en los dos modos.
+- [x] El test de la regla 9 falla ante un archivo de prueba con un nombre prohibido y pasa sin él.
+- [x] La integración continua en verde en las combinaciones de RF-18 y RF-19 (PR #1).
+- [x] `docs/consumidores.md` con la columna «Desde» y el procedimiento de cambio; `AGENTS.md`
       con los dos modos de la suite y los tiempos medidos.
 - [ ] Primera etiqueta `v0.1.0` cuando lo pida el roadmap (no con esta spec sola).
 
@@ -196,7 +214,13 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
 
 - [DECIDIDO 2026-12-06, propietaria: opción A. La apariencia común viene de OGR-GUI por etiqueta y lo propio de Block vive en `ogr_coreblock.ui`, sin repositorio aparte. La etiqueta de OGR-GUI la fija **solo** OGR-CoreBlock, en su extra `[gui]`; los programas la reciben por él y no la fijan (pip no admite dos referencias git a la misma distribución). Subir esa etiqueta es un cambio de OGR-CoreBlock, con su versión.]
 - [DECIDIDO 2026-12-06, propietaria: «dip(s)», «slide(s)», «sliding» y demás palabras ordinarias de la geotecnia están permitidas en cualquier forma; la regla 9 prohíbe los nombres de la empresa y de sus programas como nombres propios y sus extensiones de fichero. El test de la regla 9 no busca esas palabras sueltas: busca los nombres compuestos (p. ej. con versión o prefijo de la marca) y las extensiones.]
-- [NECESITA ACLARACIÓN: ¿la lista de extensiones prohibidas se cierra con las del brief o se amplía
-  con todas las extensiones propias del fabricante (proyectos, resultados y vistas de cada programa)?]
-- [NECESITA ACLARACIÓN: ¿la integración continua necesita renderizado 3D por software para los tests
-  de la vista 3D (spec 015), o esos tests se omiten en ella y se corren solo en el PC?]
+- [DECIDIDO 2026-12-06, propietaria (S-1): la regla 9 prohíbe el nombre de la empresa, los de los
+  dos programas de referencia (taludes y túneles) y **todas** sus extensiones propias de fichero
+  (proyectos, resultados y vistas). La lista no se escribe en ningún archivo versionado: solo existe
+  armada a partir de fragmentos dentro del test.]
+- [DECIDIDO 2026-12-06, propietaria (S-2): la 001 solo deja el mecanismo para omitir un test con su
+  motivo; si la vista 3D necesita renderizado por software en la integración continua se decide en
+  la spec 015.]
+- [DECIDIDO 2026-12-06, propietaria: los supuestos S-3 a S-10 del plan, recogidos en RF-2, RF-3,
+  RF-5, RF-23, RF-27, RF-28, «Casos límite» y «Fuera de alcance». S-8: la integración continua corre
+  la matriz entera de RF-18 aunque el repositorio sea privado.]
