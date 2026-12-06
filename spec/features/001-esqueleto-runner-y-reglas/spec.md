@@ -2,6 +2,29 @@
 
 > Estado: borrador (2026-12-06)
 
+## Dependencias
+
+> **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
+> plan, tareas, implementación), como dice la regla 10 de `AGENTS.md`. Si una
+> dependencia **dura** no está hecha, no se empieza: se avisa a la propietaria
+> con la lista de lo que falta. Una **blanda** no bloquea: la spec se hace sin
+> ella y la conecta cuando llega (el plan dice cómo). Antes del plan, además, la
+> spec se **reevalúa** contra el estado actual del código y de las specs de las
+> que depende (`/sdd-clarify`): el software avanza y lo escrito hoy puede haber
+> quedado atrás.
+
+Fase 1 del roadmap de Block (`../../00_ROADMAP.md` desde la carpeta del
+repositorio; no se versiona).
+
+| Dependencia | Dónde | Tipo | Hecha cuando |
+|---|---|---|---|
+| — | — | — | Ninguna: es la primera de su repositorio |
+
+La necesitan (dependencia dura): C-002, C-005, C-010, C-012, I-001, S-001.
+
+Última reevaluación: ninguna todavía (se hace con `/sdd-clarify` antes del plan,
+y otra vez si cambia alguna dependencia).
+
 ## Contexto y objetivo
 
 OGR-CoreBlock es el núcleo que comparten los dos programas de bloques rígidos de la suite: OGR

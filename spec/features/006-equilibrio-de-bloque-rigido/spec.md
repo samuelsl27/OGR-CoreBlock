@@ -2,6 +2,33 @@
 
 > Estado: borrador (2026-12-06)
 
+## Dependencias
+
+> **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
+> plan, tareas, implementación), como dice la regla 10 de `AGENTS.md`. Si una
+> dependencia **dura** no está hecha, no se empieza: se avisa a la propietaria
+> con la lista de lo que falta. Una **blanda** no bloquea: la spec se hace sin
+> ella y la conecta cuando llega (el plan dice cómo). Antes del plan, además, la
+> spec se **reevalúa** contra el estado actual del código y de las specs de las
+> que depende (`/sdd-clarify`): el software avanza y lo escrito hoy puede haber
+> quedado atrás.
+
+Fase 2 del roadmap de Block (`../../00_ROADMAP.md` desde la carpeta del
+repositorio; no se versiona).
+
+| Dependencia | Dónde | Tipo | Hecha cuando |
+|---|---|---|---|
+| C-004 Poliedros convexos y teoría de bloques | este repositorio | **dura** | `004-poliedros-convexos` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-005 Resistencia de juntas | este repositorio | **dura** | `005-resistencia-de-juntas` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-007 Presiones de agua sobre una junta | este repositorio | blanda | `007-presiones-de-agua` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-008 Sostenimiento: bulones, gunita y presión | este repositorio | blanda | `008-sostenimiento` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-009 Normas de diseño y coeficientes parciales | este repositorio | blanda | `009-normas-de-diseno` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+
+La necesitan (dependencia dura): C-008, C-009, I-005, I-007, I-008, S-004, S-005, S-007, S-008, S-009, S-015.
+
+Última reevaluación: ninguna todavía (se hace con `/sdd-clarify` antes del plan,
+y otra vez si cambia alguna dependencia).
+
 ## Contexto y objetivo
 
 El corazón común de los dos programas: dado un bloque (spec 004) que apoya en unas juntas, con unas

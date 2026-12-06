@@ -188,6 +188,37 @@ forma (decisión de la propietaria del 2026-12-06): la regla prohíbe los
 nombres de la empresa y de sus programas como nombres propios y sus
 extensiones de fichero.
 
+### 10. Las dependencias de una spec se comprueban antes de cada fase
+
+Regla de la propietaria (2026-12-06). Cada spec tiene una sección
+«Dependencias» con las specs que necesita, si cada una es **dura** o
+**blanda** y cuándo cuenta como hecha. Antes de **cualquier** fase del flujo
+SDD de esa spec (clarificación, plan, tareas, implementación, validación):
+
+1. Se comprueba cada dependencia **dura**:
+   - su carpeta está en `spec/completed/` y `spec/constitution/roadmap.md`
+     la marca «Hecho» (las partes a, b y c de la 016 cuentan por separado);
+   - si es una pieza de `ui` que necesita algo nuevo de OGR-GUI, la etiqueta de
+     `ogr-gui` que fija el extra `[gui]` ya lo incluye.
+2. Si falta alguna dura, **no se empieza**: se avisa a la propietaria con la
+   lista de lo que falta (spec, repositorio y qué le falta para contar como
+   hecha). Solo ella puede decidir seguir igualmente; si lo decide, se apunta
+   en la sección «Dependencias» con la fecha.
+3. Una **blanda** no bloquea: se sigue sin ella y el plan dice cómo se
+   conecta cuando llegue.
+4. **Antes del plan, la spec se reevalúa** con `/sdd-clarify` contra el código
+   y las specs de las que depende tal como están ese día: el software avanza y
+   lo que se escribió en borrador puede haber quedado atrás (nombres,
+   unidades, interfaces, decisiones nuevas). La fecha queda en la línea
+   «Última reevaluación» de su sección «Dependencias». Si después cambia
+   alguna dependencia (se termina, se modifica o sale una etiqueta nueva del
+   núcleo), se reevalúa otra vez antes de seguir.
+
+El mapa de todas las dependencias está en el roadmap de Block
+(`../../00_ROADMAP.md` desde la carpeta del repositorio; no se versiona). Si
+no coincide con la sección «Dependencias» de una spec, se avisa antes de
+seguir.
+
 ---
 
 ## Forma de trabajar
