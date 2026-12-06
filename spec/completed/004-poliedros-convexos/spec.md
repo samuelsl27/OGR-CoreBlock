@@ -21,7 +21,8 @@ repositorio; no se versiona).
 |---|---|---|---|
 | C-002 Orientaciones y planos | este repositorio | **dura** | `002-orientaciones-y-planos` está en `spec/completed/` y marcada en el roadmap («Hecho») |
 
-La necesitan (dependencia dura): C-006, C-007, C-008, C-013, C-015, I-005, I-006, S-004.
+La necesitan (dependencia dura): C-006, C-007, C-008, C-013, C-015, I-005, I-006, S-004 y, desde el
+2026-12-06 (roadmap de Block), S-005.
 
 Última reevaluación: 2026-12-06 (`/sdd-clarify` contra las specs 002 y 003 terminadas y su código,
 las specs de este repositorio que la usan (006, 007, 008, 013, 015), las de OGR SupraBlock (S-004,
