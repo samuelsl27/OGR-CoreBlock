@@ -1,7 +1,7 @@
 # Spec 002 — Orientaciones y planos
 
-> Estado: aprobada (2026-12-06), con el cambio del mismo día (casos de Wyllie y Mah 2004 en
-> «Validación numérica» y RF-12 con un plano vertical en su rumbo) también aprobado.
+> Estado: **completada** (2026-12-06). Aprobada el mismo día, con el cambio posterior (casos de
+> Wyllie y Mah 2004 en «Validación numérica» y RF-12 con un plano vertical en su rumbo).
 
 ## Dependencias
 

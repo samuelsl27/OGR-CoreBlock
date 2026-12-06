@@ -17,7 +17,7 @@ cuanto existe la versión que marca la última columna.
 | Spec | Qué | Depende de | Estado | Versión |
 |---|---|---|---|---|
 | 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | **Hecho** (2026-12-06) | 0.1.0 |
-| 002 | Orientaciones y planos | 001 | en curso: tareas hechas y validada, pendiente de cierre (2026-12-06) | 0.1.0 |
+| 002 | Orientaciones y planos | 001 | **Hecho** (2026-12-06) | 0.1.0 |
 | 003 | Proyección estereográfica (geometría) | 002 | borrador | 0.1.0 |
 | 004 | Poliedros convexos y códigos de semiespacios | 002 | borrador | 0.1.0 |
 | 005 | Resistencia de juntas | 001 | borrador | 0.1.0 |
@@ -48,3 +48,8 @@ cuanto existe la versión que marca la última columna.
 - **001** Esqueleto, runner de tests y reglas — 2026-12-06, PR #1
   (`spec/completed/001-esqueleto-runner-y-reglas/`). Pendiente de la `v0.1.0`:
   comprobar `pip install` por etiqueta, sin extras y con `[gui]`.
+- **002** Orientaciones y planos — 2026-12-06
+  (`spec/completed/002-orientaciones-y-planos/`): `ogr_coreblock.orientation`,
+  validada contra Wyllie y Mah (2004) y los manuales y tutoriales de los
+  programas de referencia. Desbloquea C-003, C-004, C-010, C-011 y C-016a; los
+  programas la reciben con la `v0.1.0`.

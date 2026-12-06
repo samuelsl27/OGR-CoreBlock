@@ -221,6 +221,10 @@ Todos los RF de la spec están en alguna tarea.
 
 ## Validación (2026-12-06)
 
+Cerrada el 2026-12-06 por decisión de la propietaria: todas las tareas hechas y ninguna fuente
+pendiente. Lo que queda fuera de esta spec es la etiqueta `v0.1.0`, con la que los programas la
+reciben.
+
 Suite entera: `Passed: 161  Failed: 0  Skipped: 0`, en paralelo y en serie. Los archivos son
 `tests/test_orientation_*.py`: `conventions` (C), `planes` (P), `frames` (F), `batches` (B) y
 `validation` (V, los casos externos).
