@@ -19,6 +19,7 @@ repositorio; no se versiona).
 | Dependencia | Dónde | Tipo | Hecha cuando |
 |---|---|---|---|
 | C-001 Esqueleto del paquete, runner de tests y reglas del repositorio | este repositorio | **dura** | `001-esqueleto-runner-y-reglas` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-002 Orientaciones y planos | este repositorio | **dura** | `002-orientaciones-y-planos` está en `spec/completed/` y marcada en el roadmap («Hecho») |
 
 La necesitan (dependencia dura): C-011, I-012, S-012, S-014.
 

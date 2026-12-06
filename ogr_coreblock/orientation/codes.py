@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Why a case of a batch has no result (spec 002, RF-7, RF-12, RF-14, RF-15, RF-21).
+
+The core has no interface texts (AGENTS.md, rule 2): it gives these codes and the interface
+translates them. A code names the datum that failed; its position in the ``code`` array of a
+result is the index of the case in the batch. When several data of a case fail, the code is the
+one of the first in the order of the arguments.
+
+The values are public interface: they are only ever appended, never renumbered.
+"""
+
+from __future__ import annotations
+
+from enum import IntEnum
+
+
+class Code(IntEnum):
+    """The code of a case: ``OK`` (0) when it has a result."""
+
+    OK = 0
+    #: a dip that is NaN or infinite
+    DIP_NOT_FINITE = 1
+    #: a dip outside [0°, 90°] (a negative dip is not read as the opposite plane)
+    DIP_OUT_OF_RANGE = 2
+    DIP_DIRECTION_NOT_FINITE = 3
+    STRIKE_NOT_FINITE = 4
+    TREND_NOT_FINITE = 5
+    PLUNGE_NOT_FINITE = 6
+    #: a plunge outside [−90°, 90°]
+    PLUNGE_OUT_OF_RANGE = 7
+    #: any other azimuth (an apparent-dip direction, the azimuths of a difference)
+    AZIMUTH_NOT_FINITE = 8
+    DECLINATION_NOT_FINITE = 9
+    VECTOR_NOT_FINITE = 10
+    #: a vector of length zero where a direction is needed
+    VECTOR_ZERO = 11
+    POINT_NOT_FINITE = 12
+    #: the constant d of a plane n · x = d
+    DISTANCE_NOT_FINITE = 13
+    TENSOR_NOT_FINITE = 14
+    #: a matrix of local axes with a NaN or infinite component
+    AXES_NOT_FINITE = 15
+    #: two planes parallel within the angular tolerance: no line of intersection (RF-14)
+    PARALLEL = 16
+    #: three planes with no single common point within the tolerance (RF-15)
+    NO_UNIQUE_POINT = 17
+    #: a point on the plane, so the normal cannot be turned towards it (RF-21)
+    POINT_ON_PLANE = 18
+    #: a vertical plane looked at along its strike (RF-12)
+    APPARENT_DIP_UNDEFINED = 19

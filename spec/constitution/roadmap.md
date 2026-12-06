@@ -17,7 +17,7 @@ cuanto existe la versión que marca la última columna.
 | Spec | Qué | Depende de | Estado | Versión |
 |---|---|---|---|---|
 | 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | **Hecho** (2026-12-06) | 0.1.0 |
-| 002 | Orientaciones y planos | 001 | borrador | 0.1.0 |
+| 002 | Orientaciones y planos | 001 | en curso: tareas hechas y validada, pendiente de cierre (2026-12-06) | 0.1.0 |
 | 003 | Proyección estereográfica (geometría) | 002 | borrador | 0.1.0 |
 | 004 | Poliedros convexos y códigos de semiespacios | 002 | borrador | 0.1.0 |
 | 005 | Resistencia de juntas | 001 | borrador | 0.1.0 |
@@ -28,11 +28,11 @@ cuanto existe la versión que marca la última columna.
 | 013 | Escalado de bloques | 004 | borrador | 0.2.0 |
 | 014 | Widget de estereográfica | 003 | borrador | 0.2.0 |
 | 015 | Vista 3D de bloques | 004 | borrador | 0.2.0 |
-| 016a | Editores comunes: orientaciones y propiedades de junta | 005 | borrador | 0.2.0 |
+| 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005 | borrador | 0.2.0 |
 | 016b | Editores comunes: bulones y gunita | 008 | borrador | 0.2.0 |
 | 016c | Editores comunes: distribuciones y normas | 009, 010 | borrador | 0.3.0 |
 | 009 | Normas de diseño y coeficientes parciales | 006 | borrador | 0.3.0 |
-| 010 | Distribuciones y muestreo | 001 | borrador | 0.3.0 |
+| 010 | Distribuciones y muestreo | 001, 002 | borrador | 0.3.0 |
 | 011 | Importación de juntas | 002, 010 | borrador | 0.3.0 |
 
 ## Hitos

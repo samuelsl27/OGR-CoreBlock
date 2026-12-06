@@ -18,6 +18,7 @@ repositorio; no se versiona).
 
 | Dependencia | Dónde | Tipo | Hecha cuando |
 |---|---|---|---|
+| C-002 Orientaciones y planos | este repositorio | **dura** | `002-orientaciones-y-planos` está en `spec/completed/` y marcada en el roadmap («Hecho») |
 | C-005 Resistencia de juntas | este repositorio | **dura** | `005-resistencia-de-juntas` está en `spec/completed/` y marcada en el roadmap («Hecho») |
 | C-008 Sostenimiento: bulones, gunita y presión | este repositorio | blanda | `008-sostenimiento` está en `spec/completed/` y marcada en el roadmap («Hecho») |
 | C-009 Normas de diseño y coeficientes parciales | este repositorio | blanda | `009-normas-de-diseno` está en `spec/completed/` y marcada en el roadmap («Hecho») |
@@ -25,7 +26,7 @@ repositorio; no se versiona).
 
 Externa: OGR-GUI (`ogr-gui`) en la etiqueta que fija el extra `[gui]` de OGR-CoreBlock.
 
-Se entrega en tres partes, cada una en su fase: **a** (orientaciones y propiedades de junta) necesita C-005; **b** (bulones y gunita) necesita C-008; **c** (distribuciones y normas) necesita C-009 y C-010. Una parte se puede empezar cuando están hechas sus dependencias, aunque falten las de las otras partes.
+Se entrega en tres partes, cada una en su fase: **a** (orientaciones y propiedades de junta) necesita C-002 y C-005; **b** (bulones y gunita) necesita C-008; **c** (distribuciones y normas) necesita C-009 y C-010. Una parte se puede empezar cuando están hechas sus dependencias, aunque falten las de las otras partes.
 
 La necesitan (dependencia dura): I-004, I-009, I-012, S-003, S-009, S-012.
 
