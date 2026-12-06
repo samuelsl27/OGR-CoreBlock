@@ -3,6 +3,13 @@
 > Borrador (2026-12-06). Las specs están en «borrador»: cada una necesita la
 > aprobación de la propietaria antes de su plan.
 
+La spec 016 es una sola con tres entregas (a, b, c), porque los programas
+necesitan sus editores en momentos distintos.
+
+El orden por fases de los tres repositorios, y qué necesita cada spec de los
+otros, está en el roadmap de Block (`../../00_ROADMAP.md` desde la carpeta del
+repositorio; no se versiona). Este es el mismo orden visto desde aquí.
+
 El orden sigue las dependencias: cada fila necesita las anteriores que cita.
 Los programas (OGR SupraBlock y OGR InfraBlock) empiezan a usar el núcleo en
 cuanto existe la versión que marca la última columna.
@@ -21,7 +28,9 @@ cuanto existe la versión que marca la última columna.
 | 013 | Escalado de bloques | 004 | borrador | 0.2.0 |
 | 014 | Widget de estereográfica | 003 | borrador | 0.2.0 |
 | 015 | Vista 3D de bloques | 004 | borrador | 0.2.0 |
-| 016 | Editores comunes (juntas, bulones, distribuciones, normas) | 005, 008, 010 | borrador | 0.3.0 |
+| 016a | Editores comunes: orientaciones y propiedades de junta | 005 | borrador | 0.2.0 |
+| 016b | Editores comunes: bulones y gunita | 008 | borrador | 0.2.0 |
+| 016c | Editores comunes: distribuciones y normas | 009, 010 | borrador | 0.3.0 |
 | 009 | Normas de diseño y coeficientes parciales | 006 | borrador | 0.3.0 |
 | 010 | Distribuciones y muestreo | 001 | borrador | 0.3.0 |
 | 011 | Importación de juntas | 002, 010 | borrador | 0.3.0 |

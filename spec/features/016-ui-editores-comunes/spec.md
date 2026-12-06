@@ -164,8 +164,7 @@ Lista por pieza (al validar, para cada editor):
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN: ¿las gráficas de los editores se hacen con matplotlib (propuesta de
-  `tech-stack.md`) o con la gráfica XY de OGR-GUI?]
+- [DECIDIDO 2026-12-06, propietaria: las gráficas se hacen con matplotlib embebido, como en OGR Data.]
 - [NECESITA ACLARACIÓN: ¿el diálogo de gunita incluye la ayuda para estimar la resistencia a corte
   a partir de la resistencia a compresión (spec 008, CSA), o solo el valor?]
 - [NECESITA ACLARACIÓN: ¿el editor de distribución es un diálogo emergente junto al campo (como en

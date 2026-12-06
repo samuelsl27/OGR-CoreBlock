@@ -54,8 +54,7 @@ Coeficientes:
   DA1-C2 (A2+M2+R1), DA2 (A1+M1+R2) y DA3 (A2+M2+R3, con las acciones del terreno como
   geotécnicas), con los valores recomendados del anejo A de EN 1997-1:2004: A1 γG 1,35/1,00 y γQ
   1,50/0; A2 γG 1,00/1,00 y γQ 1,30/0; M1 todos 1,00; M2 γc′ 1,25, γφ′ 1,25, γcu 1,40, γγ 1,00; R
-  de taludes γRe 1,0 (R1), 1,1 (R2), 1,0 (R3) [NECESITA ACLARACIÓN: comprobar cada valor y los de
-  anclajes contra la norma y contra la vista de cada norma en el programa de referencia].
+  de taludes γRe 1,0 (R1), 1,1 (R2), 1,0 (R3) [COMPROBADO 2026-12-06 contra Frank et al. (2004), *Designers' Guide to EN 1997-1*, pp. 31–33 y 192: A1 γG 1,35/1,00 y γQ 1,50/0; A2 γG 1,00/1,00 y γQ 1,30/0; M2 γφ′ = γc′ = 1,25 y γcu = 1,40; γRe 1,00 en DA1 y DA3 y 1,10 en DA2. Quedan por comprobar γγ de M2, los γa de anclajes y BS 8006.].
 - **RF-4** (ubicuo): EL SISTEMA tendrá predefinida BS 8006:1995 sección 7 (taludes reforzados)
   [NECESITA ACLARACIÓN: coeficientes].
 - **RF-5** (ubicuo): EL SISTEMA no permitirá cambiar las normas predefinidas: se ven en solo

@@ -97,7 +97,11 @@ Regla 9:
 - **RF-20** (ubicuo): EL SISTEMA tendrá un test que recorra todo archivo versionado (contenido de
   texto, nombre y ruta) y falle ante el nombre de la empresa del programa de referencia, de
   cualquiera de sus programas o de sus extensiones de fichero propias, sin distinguir mayúsculas,
-  diciendo archivo, línea y nombre encontrado.
+  diciendo archivo, línea y nombre encontrado. Las palabras ordinarias de la geotecnia que coinciden
+  con el nombre de un programa («dip», «dips», «slide», «slides», «sliding»…) están permitidas en
+  cualquier forma (decisión de la propietaria del 2026-12-06): el test busca los nombres
+  compuestos que solo designan productos (con la marca, la versión o el prefijo del fabricante) y
+  las extensiones.
 - **RF-21** (ubicuo): EL SISTEMA construirá en ese test los nombres a partir de fragmentos, de modo
   que el propio test no los contenga y no necesite excepciones.
 - **RF-22** (no deseado): SI un archivo versionado es binario (imagen, PDF), ENTONCES EL SISTEMA
@@ -167,14 +171,8 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN: el `pyproject.toml` de partida fija `ogr-gui` en `v0.2.0` dentro del
-  extra `[gui]`; si un programa fija otra etiqueta de `ogr-gui`, pip rechaza las dos referencias
-  git a la misma distribución (lo que llevó a OGR-GUI a no depender de ogr-core). ¿Los programas
-  siguen siempre la etiqueta de `ogr-gui` que fija el núcleo, o el extra la declara sin etiqueta y
-  la fija solo el programa?]
-- [NECESITA ACLARACIÓN: la palabra inglesa común que coincide con un programa de equilibrio límite
-  del fabricante: ¿se prohíbe en cualquier contexto o solo como nombre propio (mayúscula, con cifra
-  detrás)? OGR-GUI la prohíbe con un patrón amplio.]
+- [DECIDIDO 2026-12-06, propietaria: opción A. La apariencia común viene de OGR-GUI por etiqueta y lo propio de Block vive en `ogr_coreblock.ui`, sin repositorio aparte. La etiqueta de OGR-GUI la fija **solo** OGR-CoreBlock, en su extra `[gui]`; los programas la reciben por él y no la fijan (pip no admite dos referencias git a la misma distribución). Subir esa etiqueta es un cambio de OGR-CoreBlock, con su versión.]
+- [DECIDIDO 2026-12-06, propietaria: «dip(s)», «slide(s)», «sliding» y demás palabras ordinarias de la geotecnia están permitidas en cualquier forma; la regla 9 prohíbe los nombres de la empresa y de sus programas como nombres propios y sus extensiones de fichero. El test de la regla 9 no busca esas palabras sueltas: busca los nombres compuestos (p. ej. con versión o prefijo de la marca) y las extensiones.]
 - [NECESITA ACLARACIÓN: ¿la lista de extensiones prohibidas se cierra con las del brief o se amplía
   con todas las extensiones propias del fabricante (proyectos, resultados y vistas de cada programa)?]
 - [NECESITA ACLARACIÓN: ¿la integración continua necesita renderizado 3D por software para los tests

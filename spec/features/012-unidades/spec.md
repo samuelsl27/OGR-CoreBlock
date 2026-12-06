@@ -51,7 +51,9 @@ Magnitudes y sistemas:
 - **RF-3** (ubicuo): EL SISTEMA dará para cada sistema y magnitud el factor a la unidad interna y el
   símbolo de la unidad, con la tonelada como tonelada-fuerza (9,80665 kN) y la «ton» imperial como
   tonelada corta (2000 lbf) [NECESITA ACLARACIÓN].
-- **RF-4** (ubicuo): EL SISTEMA usará por defecto el sistema métrico en kPa.
+- **RF-4** (ubicuo): EL SISTEMA usará por defecto el Sistema Internacional (kN, kPa, m, kN/m³ y
+  grados), el mismo en OGR SupraBlock y en OGR InfraBlock (decisión de la propietaria del
+  2026-12-06).
 - **RF-5** (ubicuo): EL SISTEMA dará el peso específico del agua por defecto de cada sistema
   (9,81 kN/m³ en métrico y 62,4 lbf/ft³ en imperial, convertidos a la unidad interna), como los
   programas de referencia.

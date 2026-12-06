@@ -179,9 +179,7 @@ necesaria». Regla B11 de la guía de interfaz: el resultado dice qué fuerzas f
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN: la presión necesaria del programa de túneles, ¿se aplica como pasiva o
-  como activa? Con la cuña de techo (cae, W = 1057 kN, área 34,91 m² sobre bóveda curva) la tabla da
-  32 kPa; reproducirla con las dos y quedarse con la que coincida.]
+- [DECIDIDO 2026-12-06, propietaria: la presión necesaria es la presión uniforme normal a cada polígono de la cara expuesta (resultante Σ pᵢ aᵢ n̂ᵢ hacia la roca) que, aplicada como sostenimiento **pasivo** (método B: sus componentes suman a la resistencia y sus normales a la de las juntas, sin cambiar la dirección de deslizamiento), da exactamente el FS de diseño. Comprobado el 2026-12-06 en el programa de referencia de túneles: Tutorial 01 con FS de diseño 1,5, cuña inferior izquierda [6] → 0,042 MPa (pasivo calculado a mano 0,0424; activo daría 0,0324); techo [8] → 0,048 MPa = 1,5 × 0,032. Con FS de diseño 1 activo y pasivo coinciden ((R+P)/D = 1 ⇔ R/(D−P) = 1), por eso los 0,44 kPa del proyecto por defecto de taludes no los distinguen. Evidencia en el análisis privado (`../Referencias/`, capturas 120–121).]
 - [NECESITA ACLARACIÓN: el FS «el mayor de tres» del programa de túneles, ¿se aplica también en el
   de taludes (su manual habla de FS de levantamiento, sin y con sostenimiento) y con sostenimiento
   activo?]
