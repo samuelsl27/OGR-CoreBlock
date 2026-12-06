@@ -185,7 +185,8 @@ el motivo «the [gui] extra is not installed».
 | RF-27 | `test_runner::test_a_process_that_exits_badly…` | verde |
 | RF-28 | `test_rule9::test_clean_binaries_pass_and_an_unreadable_pdf…` | verde |
 
-Pendiente para cerrar la spec (se queda en `spec/features/` hasta entonces):
+Cerrada el 2026-12-06 por decisión de la propietaria, con lo de abajo; lo que
+queda se comprueba con la primera etiqueta:
 
 - [x] La integración continua en verde en GitHub (RF-18, RF-19): PR #1, las 8
       combinaciones en verde el 2026-12-06 (61 pasados en cada «suite»; en

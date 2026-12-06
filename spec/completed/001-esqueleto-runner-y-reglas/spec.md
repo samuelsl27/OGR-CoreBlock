@@ -1,6 +1,7 @@
 # Spec 001 — Esqueleto del paquete, runner de tests y reglas del repositorio
 
-> Estado: aprobada (2026-12-06)
+> Estado: hecha (2026-12-06), validada con la suite y la CI de la PR #1. La
+> instalación por etiqueta se comprueba con la `v0.1.0`.
 
 ## Dependencias
 
