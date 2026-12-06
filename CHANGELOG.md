@@ -17,5 +17,14 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 - Spec 001: runner de tests propio, en paralelo por defecto y en serie cada
   100 commits; tests de capas, de independencia de `ogr-core`, de la regla 9,
   de licencia y de publicación; integración continua.
+- Spec 002: `ogr_coreblock.orientation`, el convenio de orientaciones de la
+  suite de bloques (x Este, y Norte, z arriba; buzamiento/dirección de
+  buzamiento y trend/plunge en grados) y sus operaciones por lotes: normales y
+  polos, líneas, rumbo con la regla de la mano derecha o izquierda,
+  declinación, diferencia de acimuts, ecuación del plano, normal orientada
+  hacia un punto, buzamiento aparente, intersección de dos planos, punto de
+  tres planos, ángulos, proyección sobre un plano y ejes locales de una línea
+  (vectores, puntos, tensores y orientaciones). Cada resultado lleva `valid` y
+  `code` (`Code`) por caso. Son las primeras entradas de `ogr_coreblock.public`.
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).
