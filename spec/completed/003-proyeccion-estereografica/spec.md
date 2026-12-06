@@ -1,6 +1,6 @@
 # Spec 003 — Proyección estereográfica (geometría)
 
-> Estado: aprobada (2026-12-06), junto con su plan y sus tareas.
+> Estado: **completada** (2026-12-06). Aprobada el mismo día, junto con su plan y sus tareas.
 
 ## Dependencias
 

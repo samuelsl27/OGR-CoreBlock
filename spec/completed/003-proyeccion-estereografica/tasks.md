@@ -122,6 +122,9 @@ Todos los RF de la spec están en alguna tarea.
 
 ## Validación (2026-12-06)
 
+Cerrada el 2026-12-06 por decisión de la propietaria: todas las tareas hechas y ninguna fuente
+pendiente. Llega a los programas con la etiqueta `v0.1.0`.
+
 Suite entera: `Passed: 198  Failed: 0  Skipped: 0`. Archivos: `tests/test_stereonet.py` (S),
 `tests/test_stereonet_validation.py` (V, los casos externos) y `tests/test_orientation_batches.py`
 (B, que recorre todas las funciones públicas de `ogr_coreblock.orientation`).
