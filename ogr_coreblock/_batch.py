@@ -15,22 +15,25 @@ from __future__ import annotations
 import numpy as np
 
 
-def to_batch(*items: tuple[object, int]) -> tuple[list[np.ndarray], int]:
+def to_batch(*items: tuple[object, int | tuple[int, ...]]) -> tuple[list[np.ndarray], int]:
     """The arrays of ``items`` as batches of a common size N, and N.
 
-    Each item is ``(value, core)``: ``core`` is how many dimensions one case has (0 for an angle,
-    1 for a vector, 2 for a matrix). A value with exactly ``core`` dimensions is one case; with one
-    more, a batch. Batches of 1 spread to N; any other mismatch raises ``ValueError``."""
+    Each item is ``(value, core)``: ``core`` is the shape of one case, either as a tuple (``()``
+    for an angle, ``(2,)`` for a point of the stereonet, ``(3,)`` for a vector) or as the number of
+    its dimensions of 3 components (0 for an angle, 1 for a vector, 2 for a matrix). A value with
+    exactly the dimensions of one case is one case; with one more, a batch. Batches of 1 spread to
+    N; any other mismatch raises ``ValueError``."""
 
     arrays = []
     for value, core in items:
+        shape = tuple(core) if isinstance(core, tuple) else (3,) * core
         array = np.asarray(value, dtype=float)
-        if array.ndim == core:
+        if array.ndim == len(shape):
             array = array[np.newaxis]
-        if array.ndim != core + 1:
-            raise ValueError(f"expected {core} or {core + 1} dimensions, got shape {array.shape}")
-        if core and any(size != 3 for size in array.shape[1:]):
-            raise ValueError(f"a case must have 3 components per dimension, got shape {array.shape}")
+        if array.ndim != len(shape) + 1:
+            raise ValueError(f"expected {len(shape)} or {len(shape) + 1} dimensions, got shape {array.shape}")
+        if array.shape[1:] != shape:
+            raise ValueError(f"a case must have shape {shape}, got shape {array.shape}")
         arrays.append(array)
     sizes = {len(array) for array in arrays} - {1}
     if len(sizes) > 1:

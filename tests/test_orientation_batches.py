@@ -38,6 +38,12 @@ CODE_VALUES = {
     "NO_UNIQUE_POINT": 17,
     "POINT_ON_PLANE": 18,
     "APPARENT_DIP_UNDEFINED": 19,
+    # spec 003
+    "SEMI_ANGLE_NOT_FINITE": 20,
+    "SEMI_ANGLE_OUT_OF_RANGE": 21,
+    "FRICTION_ANGLE_NOT_FINITE": 22,
+    "FRICTION_ANGLE_OUT_OF_RANGE": 23,
+    "BEYOND_PROJECTION": 24,
 }
 
 
@@ -68,6 +74,21 @@ def test_an_empty_batch_stays_empty():
     assert n == 0 and dip.shape == (0,) and dip_direction.shape == (0,)
     (vectors,), n = _batch.to_batch((np.empty((0, 3)), 1))
     assert n == 0 and vectors.shape == (0, 3)
+
+
+def test_points_of_the_disc_have_two_components():
+    # spec 003: a point of the stereonet is (x, y)
+    (point,), n = _batch.to_batch(([0.5, 0.25], (2,)))
+    assert n == 1 and point.shape == (1, 2)
+    (points, empty), n = _batch.to_batch((np.zeros((4, 2)), (2,)), (np.zeros(4), ()))
+    assert n == 4 and points.shape == (4, 2) and empty.shape == (4,)
+    (points,), n = _batch.to_batch((np.empty((0, 2)), (2,)))
+    assert n == 0 and points.shape == (0, 2)
+    try:
+        _batch.to_batch(([1.0, 2.0, 3.0], (2,)))
+    except ValueError:
+        return
+    raise AssertionError("a point of three components should raise ValueError")
 
 
 def test_incompatible_shapes_are_a_programming_error():
@@ -120,7 +141,7 @@ def _calculations():
 
 
 def test_every_calculation_of_the_spec_is_checked():
-    assert len(list(_calculations())) == 33
+    assert len(list(_calculations())) == 43  # spec 002: 33; spec 003: 10
 
 
 def test_an_empty_batch_gives_empty_results():
