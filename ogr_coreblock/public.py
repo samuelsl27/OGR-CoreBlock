@@ -21,6 +21,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
+import numpy as np
+
 #: calculation: a function over batches; type: a class or a data structure; constant: a value
 KINDS = ("calculation", "type", "constant")
 
@@ -32,6 +34,14 @@ class Entry:
     name: str
     kind: str
     example: Callable[[Any], tuple] | None = None
+
+
+def _random_tetrahedron(rng):
+    """One case of a block (spec 004): the four outward normals of a regular tetrahedron about the
+    origin, shaken, and their distances. Nearly always bounded."""
+
+    corners = np.array([[1.0, 1.0, 1.0], [1.0, -1.0, -1.0], [-1.0, 1.0, -1.0], [-1.0, -1.0, 1.0]])
+    return -corners + rng.normal(scale=0.2, size=(4, 3)), rng.uniform(0.5, 2.0, 4)
 
 
 def _random_axes(rng):
@@ -144,4 +154,36 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.orientation.net", "calculation", lambda rng: (rng.normal(size=3),)),
     Entry("ogr_coreblock.orientation.border_point", "calculation", lambda rng: (rng.uniform(0.0, 360.0),)),
     Entry("ogr_coreblock.orientation.azimuth_line", "calculation", lambda rng: (rng.uniform(0.0, 360.0),)),
+    # spec 004: blocks
+    Entry("ogr_coreblock.geometry.FaceKind", "type"),
+    Entry("ogr_coreblock.geometry.BlockLayout", "type"),
+    Entry("ogr_coreblock.geometry.PyramidResult", "type"),
+    Entry("ogr_coreblock.geometry.pyramid", "calculation", lambda rng: (rng.normal(size=(3, 3)),)),
+    Entry("ogr_coreblock.geometry.DigitsResult", "type"),
+    Entry("ogr_coreblock.geometry.CodeNumberResult", "type"),
+    Entry("ogr_coreblock.geometry.HalfSpacesResult", "type"),
+    Entry("ogr_coreblock.geometry.code_digits", "calculation", lambda rng: (rng.integers(0, 8),)),
+    Entry("ogr_coreblock.geometry.code_number", "calculation", lambda rng: (rng.integers(0, 2, size=3),)),
+    Entry("ogr_coreblock.geometry.code_half_spaces", "calculation",
+          lambda rng: (rng.normal(size=(3, 3)), rng.uniform(-5.0, 5.0, 3), rng.integers(0, 8))),
+    Entry("ogr_coreblock.geometry.RemovabilityResult", "type"),
+    Entry("ogr_coreblock.geometry.removability", "calculation",
+          lambda rng: (rng.normal(size=(3, 3)), rng.integers(0, 8), rng.normal(size=(1, 3)))),
+    Entry("ogr_coreblock.geometry.REL_TOL", "constant"),
+    Entry("ogr_coreblock.geometry.BlockResult", "type"),
+    Entry("ogr_coreblock.geometry.block", "calculation", _random_tetrahedron),
+    Entry("ogr_coreblock.geometry.cut", "calculation",
+          lambda rng: (*_random_tetrahedron(rng), rng.normal(size=3), rng.uniform(-1.0, 1.0))),
+    Entry("ogr_coreblock.geometry.TraceResult", "type"),
+    Entry("ogr_coreblock.geometry.HeightResult", "type"),
+    Entry("ogr_coreblock.geometry.LengthResult", "type"),
+    Entry("ogr_coreblock.geometry.trace_lengths", "calculation", lambda rng: (rng.uniform(0.0, 5.0, (4, 4)),)),
+    Entry("ogr_coreblock.geometry.apex_height", "calculation",
+          lambda rng: (rng.normal(size=(6, 3)), rng.normal(size=(2, 3)), rng.normal(size=2))),
+    Entry("ogr_coreblock.geometry.extent", "calculation", lambda rng: (rng.normal(size=(6, 3)), rng.normal(size=3))),
+    Entry("ogr_coreblock.geometry.face_angle", "calculation",
+          lambda rng: (rng.normal(size=3), rng.normal(size=3), rng.normal(size=3))),
+    Entry("ogr_coreblock.geometry.CrossingResult", "type"),
+    Entry("ogr_coreblock.geometry.segment_crossing", "calculation",
+          lambda rng: (*_random_tetrahedron(rng), rng.uniform(-3.0, 3.0, 3), rng.uniform(-3.0, 3.0, 3))),
 )

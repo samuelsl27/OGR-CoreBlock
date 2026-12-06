@@ -26,7 +26,7 @@ blandas. Última reevaluación de la spec: 2026-12-06, sin cambios en C-002 desd
 | **Altura de vértice y extensión sobre arrays**: `apex_height(vertices, plane_normals, plane_ds)` con el vértice que la da; `extent(points, direction)`. Los puntos con NaN (relleno) no cuentan. | Funciones que reciben el resultado del bloque entero: la tupla no se apila en lotes y la comprobación por lotes no la admite. | RF-8, RF-9 |
 | **Ángulo entre trazas solo con normales**: en la cara f, la dirección de su traza con g que entra en la cara es u = ±(n_f × n_g) con n_h · u ≤ 0, y la de su traza con h es w = ±(n_f × n_h) con n_g · w ≤ 0; el ángulo interior es el de u y w (atan2, como la 002), en [0°, 180°]. | Medirlo sobre los vértices: depende de la tolerancia de fusión y falla si la arista es diminuta. | RF-20 |
 | **Cruce de un segmento por recorte de Cyrus y Beck (1978)**: con P(t) = A + t (B − A), cada semiespacio acota t por arriba o por abajo; el intervalo es [máx de las entradas, mín de las salidas] ∩ [0, 1], con la cara que da cada extremo. Con partes: unión de los intervalos de cada parte; las caras de partición no son de entrada ni de salida. N bloques × M bulones se pasan como N·M casos (el bloque se difunde si N = 1). | Intersección con cada cara como polígono: más cara y con casos especiales en aristas y vértices. | RF-21 |
-| **Códigos nuevos al final de `Code`** (uno solo para todo el núcleo): `EMPTY_BLOCK` (25), `FLAT_BLOCK` (26), `UNBOUNDED_BLOCK` (27), `EMPTY_JOINT_PYRAMID` (28), `INFINITE_BLOCK` (29), `BLOCK_CODE_OUT_OF_RANGE` (30). Los datos no finitos usan los de la 002 (`VECTOR_NOT_FINITE`, `VECTOR_ZERO`, `DISTANCE_NOT_FINITE`, `POINT_NOT_FINITE`). | Un `IntEnum` propio de la geometría: dos enumeraciones que traducir y comparar en los programas. | RF-13, RF-16, RF-17 |
+| **Códigos nuevos al final de `Code`** (uno solo para todo el núcleo): `EMPTY_BLOCK` (25), `FLAT_BLOCK` (26), `UNBOUNDED_BLOCK` (27), `EMPTY_JOINT_PYRAMID` (28), `INFINITE_BLOCK` (29), `BLOCK_CODE_OUT_OF_RANGE` (30) y, añadido al implementar, `LENGTH_NOT_FINITE` (31) para las trazas de un bloque que no las tiene. Los datos no finitos usan los de la 002 (`VECTOR_NOT_FINITE`, `VECTOR_ZERO`, `DISTANCE_NOT_FINITE`, `POINT_NOT_FINITE`). | Un `IntEnum` propio de la geometría: dos enumeraciones que traducir y comparar en los programas. | RF-13, RF-16, RF-17 |
 | **Errores del programador, excepciones** (como la 002): una `BlockLayout` que no casa con m, tipos desconocidos, una parte sin semiespacios o un `rel_tol` fuera de (0, 1e-3] lanzan `ValueError`. | Códigos: no son de ningún caso. | RF-1, RF-15, RF-19 |
 | **RF-22 en una tarea propia, la última y bloqueada** hasta que la propietaria fije la regla de reducción. | Inventar una regla: la ayuda de referencia solo describe el resultado («hasta que una arista corta la cresta»). | RF-22 |
 
@@ -53,8 +53,8 @@ Todo en el núcleo, sin Qt ni VTK (`tests/test_layers.py` lo comprueba) y sin te
   - `trace_lengths(edge_length, over)` → `TraceResult` (suma y mayor) — RF-6
   - `apex_height(vertices, plane_normals, plane_ds)` → `HeightResult` — RF-8
   - `extent(points, direction)` → `LengthResult` — RF-9
-  - `face_angle(face_normals, normals_g, normals_h)` → `AngleResult` de la 002 — RF-20
-  - `segment_crossing(normals, ds, starts, ends, layout=None)` → `CrossingResult` — RF-21
+  - `face_angle(face_normals, normals_g, normals_h, tol=DEFAULT_TOL_DEG)` → `AngleResult` de la 002 — RF-20
+  - `segment_crossing(normals, ds, starts, ends, layout=None, rel_tol=REL_TOL)` → `CrossingResult` — RF-21
 - `ogr_coreblock/geometry/blocktheory.py`:
   - `code_digits(codes, n_joints)`, `code_number(digits)` — RF-11
   - `code_half_spaces(joint_normals, joint_ds, codes)` → `HalfSpacesResult` — RF-11
@@ -96,7 +96,7 @@ docstring y sin nombrar el programa de referencia (regla 9):
 |---|---|---|
 | RF-2, RF-5, RF-7 | Cubo, tetraedro regular, tetraedro trirrectángulo (soluciones cerradas) | 1e-12 relativo |
 | RF-3 | Cubo recortado por x + y + z ≤ 0: V = 1/2, hexágono de área 3√3/4 | 1e-12 relativo |
-| RF-5, RF-8 | Manual de teoría de túneles, §7: 3,375 m³, 5,5114 m², 3,90 m², 2,60 m (con los vértices que da el manual) | media unidad de la última cifra |
+| RF-5, RF-8 | Manual de teoría de túneles, §7: 3,375 m³, 5,5114 m², 3,90 m², 2,60 m (la cuña colocada con su cara expuesta tan ancha como el techo: el manual no imprime los vértices) | media unidad de la última cifra |
 | RF-5, RF-8 | V = A·h/3; base equilátera y h = r · tan β (I-005, «Analítica») | 1e-12 relativo |
 | RF-5 | ORWA: 8262,8 m³, 1018,1 y 1026,0 m² | ±0,05 |
 | RF-5, RF-6, RF-7, RF-20 | Manual de verificación de cuñas, problemas 5, 6 y 7 | una unidad de la última cifra |
@@ -136,11 +136,31 @@ Núcleo sin Qt; no hay ventana, idioma ni tema.
 - **Casos de verificación del programa de taludes**: la definición de su altura H (vertical o sobre
   la cara) se comprueba en el manual al escribir el test; si P5–P7 no se reproducen con la
   construcción natural, se para y se avisa (regla 6), sin ajustar nada al resultado.
-- **El §7 de túneles se valida con los vértices que imprime el manual** (cuatro decimales): la
-  tolerancia es la del impreso, no 1e-12.
+- **El §7 de túneles se valida con lo que imprime el manual** (cuatro decimales): la tolerancia es
+  la del impreso, no 1e-12.
 - **ORWA**: los valores vienen de su informe, calculados por la propietaria con sus fórmulas; no se
   muestran en la pantalla de ORWA.
 - **RF-22 sin regla**: su tarea no empieza hasta que la propietaria la fije; si la regla resulta ser
   el escalado de la spec 013, puede ir allí.
 - **Normales exteriores frente a la spec 006**, que habla de normales hacia dentro: se resuelve en
   la reevaluación de la 006, no aquí.
+
+## Correcciones al implementar (2026-12-06)
+
+- **El §7 del manual de túneles no imprime los vértices** de la cuña (solo dice que salen del cap. 8
+  de Goodman y Shi). El test la coloca como bloque máximo sobre el techo plano: las tres juntas por
+  un vértice sobre el techo, con la altura que hace que la cara expuesta mida en el Este los 3 m del
+  ancho del túnel. Da 3,375 m³, 5,5114 m², 3,90 m² y 2,60 m.
+- **Cuñas de talud** (ORWA y problemas 5–7 del manual de verificación): las juntas y la cara del
+  talud por el pie, y la cara superior por el punto de la traza de J1 en la cresta a la altura H. Es
+  la definición de H de la ayuda de ORWA, y reproduce ORWA y los tres problemas a la tercera cifra
+  decimal en todo: volumen, áreas, línea de intersección, trazas, persistencias y ángulos.
+- **Código nuevo** `LENGTH_NOT_FINITE` (31): las trazas de un bloque sin aristas (`trace_lengths`).
+- **Partes de un bloque compuesto**: deben tocarse solo en particiones, y cada partición debe ser
+  toda la cara que comparten. La arista de una esquina entrante queda entre dos partes y no está en
+  `edge_length` (solo une dos caras libres). Lo dice el docstring de `block`.
+- **Traslación de 10⁶ m**: el error que queda (≈ 7e-10 relativo en volumen para bloques de 1 m) es
+  el de escribir cada d ≈ 10⁶ m a 16 cifras; el punto de referencia no añade nada. A 4·10⁶ m sería
+  ≈ 5e-9.
+- **Rendimiento medido**: 10⁴ tetraedros con dos recortes y sus medidas, 0,32 s; 2·10⁵ cruces de
+  segmento, 0,17 s.

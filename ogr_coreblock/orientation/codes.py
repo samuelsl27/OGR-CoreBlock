@@ -60,3 +60,19 @@ class Code(IntEnum):
     FRICTION_ANGLE_OUT_OF_RANGE = 23
     #: a point of an equal-area net farther than √2 from the centre: no line projects there
     BEYOND_PROJECTION = 24
+
+    # spec 004: blocks
+    #: no point satisfies all the half-spaces of a block (RF-16)
+    EMPTY_BLOCK = 25
+    #: the half-spaces leave a plane, a line or a point: a block of no volume (RF-16)
+    FLAT_BLOCK = 26
+    #: the half-spaces do not bound a block: it goes on to infinity in some direction (RF-17)
+    UNBOUNDED_BLOCK = 27
+    #: the joint pyramid of a code is only its apex: a tapered block, finite but not removable (RF-13)
+    EMPTY_JOINT_PYRAMID = 28
+    #: the joint pyramid of a code meets the excavation pyramid: the block is infinite (RF-13)
+    INFINITE_BLOCK = 29
+    #: a half-space code outside [0, 2ⁿ), or a digit that is neither 0 nor 1 (RF-11)
+    BLOCK_CODE_OUT_OF_RANGE = 30
+    #: a length that is NaN or infinite: the edges of a block that has none (RF-6)
+    LENGTH_NOT_FINITE = 31

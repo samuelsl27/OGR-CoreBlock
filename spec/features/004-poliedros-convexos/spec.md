@@ -185,14 +185,14 @@ Añadidos de la reevaluación (2026-12-06):
   |---|---|---|
   | RF-2, RF-5, RF-7 | Soluciones cerradas: cubo y tetraedro regular (volumen, áreas, centroide, persistencia); tetraedro trirrectángulo de aristas a, b, c (V = abc/6, centroide (a, b, c)/4, cara oblicua ½√(a²b² + b²c² + c²a²)) | 1e-12 relativo |
   | RF-3 | Cubo unidad centrado recortado por x + y + z ≤ 0: V = 1/2, cara nueva hexágono regular de área 3√3/4 | 1e-12 relativo |
-  | RF-5, RF-8 | Manual de teoría del programa de referencia de túneles, §7: túnel cuadrado de 3 m, eje 000/00, juntas 45/000, 45/060, 45/300, cuña de techo de código 011 con los vértices que da el manual: volumen 3,375 m³, área de cada junta 5,5114 m², cara expuesta 3,90 m², altura de vértice 2,60 m | media unidad de la última cifra impresa |
+  | RF-5, RF-8 | Manual de teoría del programa de referencia de túneles, §7: túnel cuadrado de 3 m, eje 000/00, juntas 45/000, 45/060, 45/300, cuña de techo de código 011 de tamaño máximo (el manual no imprime sus vértices: el test la coloca con su cara expuesta tan ancha como el techo, 3 m); volumen 3,375 m³, área de cada junta 5,5114 m², cara expuesta 3,90 m², altura de vértice 2,60 m | media unidad de la última cifra impresa |
   | RF-5, RF-8 | Pirámide sobre una cara libre plana (I-005, «Analítica»): V = A·h/3 con A el área de la base y h la altura de RF-8; tres juntas de igual buzamiento β separadas 120°: base equilátera y h = r · tan β | 1e-12 relativo |
   | RF-5 | ORWA, caso por defecto (J1 45/105, J2 70/235, cara superior 12/195, talud 65/185, H = 33 m: J1, J2 y el talud por el pie y la cara superior por el punto de J1 en la cresta a z = 33 m): volumen 8262,8 m³ y áreas de J1 y J2 1018,1 y 1026,0 m² (`../../SupraBlock/Referencias/Bibliografia/Otros_programas/ORWA/`, con las fórmulas de su informe) | ±0,05 |
   | RF-5, RF-6, RF-7, RF-20 | Manual de verificación de cuñas del programa de referencia de taludes (`../../SupraBlock/Referencias/Ejemplos/`), problemas 5, 6 y 7: volumen, áreas de las cuatro caras, longitud de la línea de intersección (traza de J1 sobre J2), longitudes de traza (la mayor sobre talud y cara superior), persistencias y ángulos entre trazas | una unidad de la última cifra impresa |
   | RF-11, RF-13 | Brady y Brown (2004), §9.2: dígitos 0 superior y 1 inferior por orden de junta; ejemplo de techo con juntas 30/90, 60/45, 20/330: solo la JP 101 es removible | exacto |
   | RF-11 | Manual de teoría de túneles, §7.2: la normal hacia dentro de la cuña ULL es +n de la junta 1 y −n de las juntas 2 y 3 (ya contrastado en la spec 002) | 1e-4 |
   | RF-15 | Invariancia a giros y a traslaciones de hasta 10 veces el tamaño del bloque | 1e-12 relativo |
-  | RF-15 | Invariancia a una traslación de 10⁶ m (coordenadas UTM) | 1e-9 relativo |
+  | RF-15 | Invariancia a una traslación de 10⁶ m (coordenadas UTM; el error que queda es el de escribir cada d a 16 cifras) | 1e-9 relativo |
 
 - **Rendimiento**: 10⁴ tetraedros recortados por dos planos (grieta y berma) con todas sus medidas
   en menos de 1 s en el PC de desarrollo (aceptado el 2026-12-06; un prototipo da 0,24 s); 10⁴ × 20
