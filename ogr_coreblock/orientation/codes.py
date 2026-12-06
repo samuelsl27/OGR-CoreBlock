@@ -49,3 +49,14 @@ class Code(IntEnum):
     POINT_ON_PLANE = 18
     #: a vertical plane looked at along its strike (RF-12)
     APPARENT_DIP_UNDEFINED = 19
+
+    # spec 003: the stereonet
+    #: the semi-angle of a cone is NaN or infinite
+    SEMI_ANGLE_NOT_FINITE = 20
+    #: the semi-angle of a cone is outside [0°, 180°]
+    SEMI_ANGLE_OUT_OF_RANGE = 21
+    FRICTION_ANGLE_NOT_FINITE = 22
+    #: a friction angle outside [0°, 90°]
+    FRICTION_ANGLE_OUT_OF_RANGE = 23
+    #: a point of an equal-area net farther than √2 from the centre: no line projects there
+    BEYOND_PROJECTION = 24

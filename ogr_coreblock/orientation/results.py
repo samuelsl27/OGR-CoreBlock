@@ -115,3 +115,68 @@ class TensorResult(NamedTuple):
     tensor: np.ndarray
     valid: np.ndarray
     code: np.ndarray
+
+
+# ------------------------------------------------------------ spec 003: the stereonet
+# Coordinates on the net are in radii of the disc (R = 1), x East and y North, seen from above.
+
+
+class DiscPointResult(NamedTuple):
+    """Points of the net (N, 2). ``other_hemisphere``: the line pointed to the other hemisphere and
+    is drawn at the point of its opposite (spec 003, RF-5)."""
+
+    point: np.ndarray
+    other_hemisphere: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class DiscLineResult(NamedTuple):
+    """The lines that project at points of the net: unit ``vector`` (N, 3), trend and plunge.
+    ``outside``: the point is outside the disc and the line in the other hemisphere (spec 003,
+    RF-7); ``vertical``: the centre (trend 0°)."""
+
+    vector: np.ndarray
+    trend: np.ndarray
+    plunge: np.ndarray
+    outside: np.ndarray
+    vertical: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class CurveResult(NamedTuple):
+    """Polylines (N, M, 2) with NaN between pieces and at the end (spec 003, RF-17)."""
+
+    curve: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class CircleResult(NamedTuple):
+    """Exact circles of the equal-angle net: ``centre`` (N, 2) and ``radius`` (N,). ``straight``:
+    the projection is a straight line, and centre and radius are NaN (spec 003, RF-9)."""
+
+    centre: np.ndarray
+    radius: np.ndarray
+    straight: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class NetResult(NamedTuple):
+    """A net: ``meridians`` (N, K₁, M, 2) and ``parallels`` (N, K₂, M, 2) as polylines."""
+
+    meridians: np.ndarray
+    parallels: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class SegmentResult(NamedTuple):
+    """Straight segments of the net from ``start`` (N, 2) to ``end`` (N, 2)."""
+
+    start: np.ndarray
+    end: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray

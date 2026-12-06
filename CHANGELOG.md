@@ -26,5 +26,12 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   tres planos, ángulos, proyección sobre un plano y ejes locales de una línea
   (vectores, puntos, tensores y orientaciones). Cada resultado lleva `valid` y
   `code` (`Code`) por caso. Son las primeras entradas de `ogr_coreblock.public`.
+- Spec 003: la proyección estereográfica (geometría) en
+  `ogr_coreblock.orientation`: proyección de igual ángulo e igual área en los
+  dos hemisferios y su inversa (también fuera del disco), círculos máximos,
+  conos y conos de fricción como polilíneas de tamaño fijo con NaN entre
+  tramos, circunferencias exactas en igual ángulo, redes de eje cualquiera
+  (polar, ecuatorial, personalizada), puntos del borde y trazos radiales.
+  Códigos nuevos al final de `Code` (20-24).
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).

@@ -18,7 +18,7 @@ cuanto existe la versión que marca la última columna.
 |---|---|---|---|---|
 | 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | **Hecho** (2026-12-06) | 0.1.0 |
 | 002 | Orientaciones y planos | 001 | **Hecho** (2026-12-06) | 0.1.0 |
-| 003 | Proyección estereográfica (geometría) | 002 | borrador | 0.1.0 |
+| 003 | Proyección estereográfica (geometría) | 002 | **Hecho** (2026-12-06) | 0.1.0 |
 | 004 | Poliedros convexos y códigos de semiespacios | 002 | borrador | 0.1.0 |
 | 005 | Resistencia de juntas | 001 | borrador | 0.1.0 |
 | 006 | Equilibrio de bloque rígido | 004, 005 | borrador | 0.1.0 |
@@ -53,3 +53,8 @@ cuanto existe la versión que marca la última columna.
   validada contra Wyllie y Mah (2004) y los manuales y tutoriales de los
   programas de referencia. Desbloquea C-003, C-004, C-010, C-011 y C-016a; los
   programas la reciben con la `v0.1.0`.
+- **003** Proyección estereográfica (geometría) — 2026-12-06
+  (`spec/completed/003-proyeccion-estereografica/`): `ogr_coreblock.orientation`
+  (`project`, `unproject`, círculos, conos, redes), validada contra las
+  ecuaciones de Priest (1985) en las notas de Amadei y Brady y Brown (2004).
+  Desbloquea C-014.
