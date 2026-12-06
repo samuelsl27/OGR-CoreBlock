@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ogr-coreblock"
+version = "0.0.0"
+description = "Shared core of the OpenGeoRock rock-block programs: orientations, stereonets, block theory, joint strength, rigid-block limit equilibrium, support and probabilistic analysis"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-or-later" }
+authors = [{ name = "Samuel Sáez López" }]
+keywords = ["rock mechanics", "block theory", "wedge", "stereonet", "rock slope", "tunnel", "limit equilibrium"]
+# The core never imports Qt or VTK (AGENTS.md): only numpy and scipy.
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+]
+
+[project.urls]
+Homepage = "https://opengeorock.org"
+Repository = "https://github.com/samuelsl27/OGR-CoreBlock"
+
+[project.optional-dependencies]
+# The shared widgets of ogr_coreblock.ui (specs 014-016): the suite's common
+# look from OGR-GUI at a pinned tag, and VTK through pyvista for the 3D view
+# (decided 2026-12-06, spec/constitution/tech-stack.md).
+gui = [
+    "PySide6>=6.6,!=6.12.0; python_version < '3.12'",
+    "PySide6>=6.6; python_version >= '3.12'",
+    "ogr-gui @ git+https://github.com/samuelsl27/OGR-GUI@v0.2.0",
+    "pyvista>=0.43",
+    "pyvistaqt>=0.11",
+    "matplotlib>=3.8",
+]
+
+[tool.setuptools.packages.find]
+include = ["ogr_coreblock*"]

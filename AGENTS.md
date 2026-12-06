@@ -1,0 +1,230 @@
+# OGR CoreBlock
+
+Núcleo compartido de los programas de **bloques rígidos de roca** de la suite
+OpenGeoRock: orientaciones y planos, proyección estereográfica, poliedros
+convexos y teoría de bloques, resistencia de juntas, equilibrio de bloque
+rígido, presiones de agua, sostenimiento, normas de diseño, distribuciones y
+muestreo, importación de juntas, unidades y escalado de bloques; y, aparte, las
+piezas de interfaz que comparten sus programas (estereográfica, vista 3D,
+editores).
+
+Lo usan **OGR SupraBlock** (taludes rocosos: rotura plana, en cuña y por
+vuelco) y **OGR InfraBlock** (cuñas en excavaciones subterráneas). Paquete
+instalable `ogr-coreblock`, paquete de importación `ogr_coreblock`. Es
+**independiente de `ogr-core`** (decisión de la propietaria, 2026-12-06,
+`spec/constitution/tech-stack.md`).
+
+Autor y titular del copyright: Samuel Sáez López (UPCT). Licencia
+AGPL-3.0-or-later.
+
+> Este archivo es el **contrato de trabajo** con cualquier agente de IA. Se lee
+> antes de cada acción, junto con la constitución (`spec/constitution/`) y la
+> spec activa. Si algo aquí contradice lo que parece razonable, gana este
+> archivo — y si de verdad está mal, dilo antes de saltártelo.
+
+---
+
+## Stack
+
+- **Lenguaje**: Python 3.11+, todo Python (`docs/decisiones/ADR-0001-lenguaje.md`).
+- **Numérico**: NumPy, SciPy. La interfaz pública trabaja **por lotes** (arrays
+  de muestras): el probabilístico se vectoriza.
+- **Interfaz (extra `[gui]`)**: PySide6 (Qt 6) sobre `ogr-gui` (`ogr_ui`), 3D con
+  VTK por pyvista/pyvistaqt.
+- **Tests**: runner propio `tests/_runner.py` (spec 001), sin pytest.
+
+## Comandos
+
+Todo con el intérprete del `.venv` del repositorio (`.venv\Scripts\python`).
+
+```bash
+python -m pip install -e ".[gui]"                     # instalar en editable, una vez
+QT_QPA_PLATFORM=offscreen python tests/_runner.py     # toda la suite (la puerta de cada tarea)
+```
+
+En PowerShell: `$env:QT_QPA_PLATFORM='offscreen'; .venv\Scripts\python tests\_runner.py`.
+Hasta que la spec 001 cree el runner, no hay suite.
+
+## Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `ogr_coreblock/orientation/` | Convenios dip/dip direction y trend/plunge, normales, intersecciones, estereografía (spec 002, 003) |
+| `ogr_coreblock/geometry/` | Poliedros convexos, recortes, volúmenes, áreas, trazas, códigos de semiespacios (spec 004) |
+| `ogr_coreblock/strength/` | Resistencia de juntas (spec 005) |
+| `ogr_coreblock/mechanics/` | Equilibrio de bloque rígido, modos, FS, presión necesaria (spec 006) |
+| `ogr_coreblock/water/` | Presiones de agua sobre una junta (spec 007) |
+| `ogr_coreblock/support/` | Bulones, gunita, presión (spec 008) |
+| `ogr_coreblock/design/` | Normas de diseño y coeficientes parciales (spec 009) |
+| `ogr_coreblock/statistics/` | Distribuciones, muestreo, resultados probabilísticos (spec 010) |
+| `ogr_coreblock/io/` | Importación de juntas (spec 011) |
+| `ogr_coreblock/units/` | Unidades (spec 012) |
+| `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica, vista 3D, editores comunes (spec 014–016) |
+| `tests/` | `test_<área>.py`, funciones `test_*` sin argumentos |
+| `docs/decisiones/` | ADR |
+| `docs/consumidores.md` | Qué etiqueta fija cada programa |
+| `spec/constitution/` | Misión, principios, stack, guía de interfaz y roadmap |
+| `spec/features/NNN-nombre/` | Specs en curso: `spec.md`, `plan.md`, `tasks.md`; `000-plantilla/` |
+| `spec/completed/NNN-nombre/` | Specs terminadas y validadas |
+| `.claude/skills/` | Las fases del flujo SDD como *skills* |
+
+Capas en un solo sentido: **todo `ogr_coreblock` salvo `ui` no importa Qt ni
+VTK**, ni sabe de idiomas o unidades de usuario; `ui` importa el núcleo y
+`ogr_ui`; el núcleo nunca importa `ui`. Los programas importan los dos.
+
+Fuera del repositorio, en la carpeta del contenedor: `../Referencias/`
+(material de terceros: nunca se publica). Los programas tienen sus propias
+`../Referencias/` en `../../InfraBlock/` y `../../SupraBlock/`.
+
+---
+
+## Un núcleo y dos programas
+
+Las mismas reglas que OGR-Core con OGR Slip2D y OGR FEM2D, a escala de Block:
+
+1. **El código de `ogr_coreblock` se cambia solo aquí.** Un programa que
+   necesita algo del núcleo lo pide por escrito (un prompt en la carpeta de
+   prompts de Block); no lo edita ni lo copia.
+2. **Una sola rama `main`, siempre publicable, con etiquetas de versión.** Cada
+   cambio en una rama corta con su PR.
+3. **Cada programa fija una etiqueta** (`ogr-coreblock @ git+…@vX.Y.Z`) y la sube
+   a propósito, en un commit propio. Nunca una rama.
+4. **Antes de etiquetar una versión, la suite entera de los dos programas pasa
+   contra ella** (cuando existan). La tabla de quién fija qué está en
+   `docs/consumidores.md`.
+5. Versiones: `X.Y.Z` en el commit etiquetado; mientras la serie sea 0.x, un
+   cambio incompatible sube el segundo número y se anuncia una versión antes.
+
+---
+
+## Flujo SDD
+
+Metodología [hello-sdd](https://github.com/mouredev/hello-sdd), como el resto
+de la suite. Cada paso deja su artefacto en el repo y **termina esperando la
+aprobación explícita de la propietaria**.
+
+| # | Fase | Artefacto | Skill | Regla clave |
+|---|---|---|---|---|
+| 0 | Constitución | `spec/constitution/*.md` | — | Cambia poco y solo con OK |
+| 1 | Especificación | `spec/features/NNN-x/spec.md` | `/sdd-spec` | Qué y por qué; RF en EARS; sin código ni stack |
+| 2 | Clarificación | Lista de dudas, luego `spec.md` corregido | `/sdd-clarify` | Solo detecta |
+| 3 | Plan | `plan.md` | `/sdd-plan` | Sin código; cada decisión con su alternativa descartada y sus RF |
+| 4 | Tareas | `tasks.md` | `/sdd-tasks` | ≤ 30 min, en orden, con RF y «Hecho cuando» |
+| 5 | Implementación | Código + tests | `/sdd-implement Tn` | **Una tarea**, tests primero, suite en verde, marcar `[x]` y **parar** |
+| 6 | Validación | Informe RF → test → resultado | `/sdd-validate` | Veredicto con evidencia; si queda completa, a `spec/completed/` |
+| 7 | Cambio | Diff de `spec.md` | `/sdd-spec` | **Primero la spec**, luego el código |
+
+`/ux-review` revisa una pieza de `ui` contra la guía de interfaz.
+
+Al empezar una feature, actualiza `spec/constitution/roadmap.md`; al
+terminarla, márcala hecha allí. La numeración es una sola para
+`spec/features/` y `spec/completed/`; el código cita las specs por número.
+
+---
+
+## Reglas
+
+Las de la suite (salen de OGR Slip2D, cada una de un problema real),
+adaptadas a una biblioteca.
+
+### 1. El trabajo numérico se valida contra algo EXTERNO
+
+Una fórmula necesita un valor de referencia: un caso publicado (Hoek y Bray
+1981, Wyllie y Mah 2004, Goodman y Shi 1985…), una solución cerrada, un caso de
+verificación o un programa de referencia con su captura en `../Referencias/`
+(que no se nombra, regla 9). **Nunca** una instantánea de lo que el código
+imprime hoy: consagra el bug. Si no hay referencia, se dice en la spec y en el
+test.
+
+### 2. Todo texto visible de `ui` pasa por `tr()` de `ogr_ui`
+
+Con su traducción al español. El núcleo no tiene textos de interfaz: devuelve
+códigos (modo de rotura, motivo de invalidez) que la interfaz traduce.
+
+### 3. La interfaz pública es estable y por lotes
+
+Toda función pública acepta y devuelve arrays (un bloque o N muestras con la
+misma llamada), con unidades internas (kN, kPa, m, grados) documentadas. Un
+cambio incompatible sigue la regla 5 de «Un núcleo y dos programas».
+
+### 4. Cabecera de licencia
+
+```python
+# SPDX-License-Identifier: AGPL-3.0-or-later
+```
+
+en todo archivo de código.
+
+### 5. Los tests no filtran estado
+
+Lo que un test cambia (semilla, caché, ajustes), lo restaura.
+
+### 6. Las anomalías se reportan ANTES de corregirlas
+
+Si algo parece incorrecto, dilo con la evidencia antes de cambiarlo.
+
+### 7. Ningún parámetro puede no hacer nada
+
+Si añades una opción, añade el test que demuestra que **mueve el número**.
+
+### 8. Las piezas de `ui` cumplen la guía de interfaz
+
+[`spec/constitution/guia-de-interfaz.md`](spec/constitution/guia-de-interfaz.md)
+y la base común de OGR-GUI. Toda spec de `ui` marca su lista al validar.
+
+### 9. Ninguna referencia a la empresa del programa de referencia ni a sus productos
+
+Regla de la propietaria (2026-11-24), igual que en OGR Data. Ni la empresa ni
+sus programas se nombran en el código, los comentarios, la interfaz, los datos
+que se distribuyen, los tests, las specs ni la documentación del repositorio.
+Sus manuales se pueden **leer** en `../Referencias/` para entender qué hace una
+función, pero **no se citan**: las fórmulas se citan por su fuente científica
+original. Donde haga falta, «el programa de referencia». Lo comprobará un test
+sobre todo archivo versionado (spec 001).
+
+---
+
+## Forma de trabajar
+
+- **Antes de una tarea no trivial, propón un plan y espera el OK.**
+- **Una tarea a la vez.** Al terminar, di qué cambiaste y qué probaste.
+- **Si no estás seguro al 80 %, pregunta. No inventes**, sobre todo en
+  fórmulas: una ecuación plausible pero incorrecta es el peor resultado
+  posible, porque parece que funciona.
+- **Sé escéptico con lo que te piden.** Si algo huele mal, dilo.
+- Commit y push solo cuando la propietaria lo pida.
+
+## Al terminar cualquier tarea
+
+1. Ejecuta la suite entera y confirma `Failed: 0`.
+2. Marca la tarea `[x]` en su `tasks.md`.
+3. Di qué RF cubre, qué probaste y qué falta por probar.
+4. Para. No empieces la siguiente.
+
+## No hagas
+
+- **No implementes nada que no esté en una spec aprobada.**
+- **No instales dependencias sin preguntar**, y comprueba que su licencia es
+  compatible con AGPL.
+- **No uses `pytest`**.
+- **No importes Qt ni VTK fuera de `ogr_coreblock/ui/`.**
+- **No abras diálogos modales en código que ejecute un test.**
+- **No toques los tests de validación** para hacer pasar un cambio.
+- **No añadas telemetría ni llamadas de red.**
+- **No cambies `LICENSE`** ni las cabeceras SPDX sin pedirlo.
+- **No copies texto de manuales comerciales** (`../Referencias/`).
+
+## Convenciones de código
+
+- Comentarios que explican **por qué**, no qué; la spec que motiva un bloque se
+  cita (`# spec 006: …`).
+- Docstrings en funciones públicas, **con la referencia de toda fórmula**
+  (autor y año).
+- Nombres en inglés en el código; español solo en `spec/` y en las traducciones.
+- Unidades internas: kN, kPa, m, kN/m³, grados. La conversión a la unidad de
+  pantalla se hace solo en la interfaz (spec 012).
+- Ejes globales: x Este, y Norte, z arriba (spec 002).
+
+---
+
+© 2026 Samuel Sáez López — UPCT — AGPL-3.0-or-later

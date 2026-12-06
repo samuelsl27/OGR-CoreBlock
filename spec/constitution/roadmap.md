@@ -1,0 +1,39 @@
+# Roadmap
+
+> Borrador (2026-12-06). Las specs están en «borrador»: cada una necesita la
+> aprobación de la propietaria antes de su plan.
+
+El orden sigue las dependencias: cada fila necesita las anteriores que cita.
+Los programas (OGR SupraBlock y OGR InfraBlock) empiezan a usar el núcleo en
+cuanto existe la versión que marca la última columna.
+
+| Spec | Qué | Depende de | Estado | Versión |
+|---|---|---|---|---|
+| 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | borrador | 0.1.0 |
+| 002 | Orientaciones y planos | 001 | borrador | 0.1.0 |
+| 003 | Proyección estereográfica (geometría) | 002 | borrador | 0.1.0 |
+| 004 | Poliedros convexos y códigos de semiespacios | 002 | borrador | 0.1.0 |
+| 005 | Resistencia de juntas | 001 | borrador | 0.1.0 |
+| 006 | Equilibrio de bloque rígido | 004, 005 | borrador | 0.1.0 |
+| 012 | Unidades | 001 | borrador | 0.1.0 |
+| 007 | Presiones de agua sobre una junta | 004 | borrador | 0.2.0 |
+| 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | borrador | 0.2.0 |
+| 013 | Escalado de bloques | 004 | borrador | 0.2.0 |
+| 014 | Widget de estereográfica | 003 | borrador | 0.2.0 |
+| 015 | Vista 3D de bloques | 004 | borrador | 0.2.0 |
+| 016 | Editores comunes (juntas, bulones, distribuciones, normas) | 005, 008, 010 | borrador | 0.3.0 |
+| 009 | Normas de diseño y coeficientes parciales | 006 | borrador | 0.3.0 |
+| 010 | Distribuciones y muestreo | 001 | borrador | 0.3.0 |
+| 011 | Importación de juntas | 002, 010 | borrador | 0.3.0 |
+
+## Hitos
+
+- **0.1.0** — un bloque determinista en seco: con esto OGR SupraBlock calcula
+  cuña y plana y OGR InfraBlock las cuñas de perímetro sin sostenimiento.
+  Validación: ORWA (FS 1,751) y la tabla del caso de partida de túneles.
+- **0.2.0** — agua, sostenimiento, escalado y las dos vistas comunes.
+- **0.3.0** — normas, probabilístico, importación y editores.
+
+## Hecho
+
+(nada todavía)
