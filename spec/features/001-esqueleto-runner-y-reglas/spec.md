@@ -204,7 +204,7 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
 - [ ] `pip install` por etiqueta funciona sin extras y con `[gui]`, en un entorno limpio.
 - [x] Todos los RF con su test en verde; la suite entera en verde en los dos modos.
 - [x] El test de la regla 9 falla ante un archivo de prueba con un nombre prohibido y pasa sin él.
-- [ ] La integración continua en verde en las combinaciones de RF-18 y RF-19.
+- [x] La integración continua en verde en las combinaciones de RF-18 y RF-19 (PR #1).
 - [x] `docs/consumidores.md` con la columna «Desde» y el procedimiento de cambio; `AGENTS.md`
       con los dos modos de la suite y los tiempos medidos.
 - [ ] Primera etiqueta `v0.1.0` cuando lo pida el roadmap (no con esta spec sola).

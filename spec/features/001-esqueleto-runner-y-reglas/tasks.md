@@ -173,8 +173,8 @@ el motivo «the [gui] extra is not installed».
 | RF-15 | `test_runner::test_windows_left_open_are_destroyed…` | verde |
 | RF-16 | `test_runner::test_interface_tests_are_skipped_without_the_extra`, `…run_with_the_extra` | verde |
 | RF-17 | `test_runner::test_a_modal_dialog_fails…`, `…settings_go_to_a_temporary_folder…`, `…without_qt…`; `test_ui_package` | verde |
-| RF-18 | `test_ci::test_the_suite_job…`, `…runs_on_push…` | verde; **CI real pendiente del push** |
-| RF-19 | `test_ci::test_the_core_job…`; simulado en local | verde; **CI real pendiente del push** |
+| RF-18 | `test_ci::test_the_suite_job…`, `…runs_on_push…` | verde; CI en verde (PR #1) |
+| RF-19 | `test_ci::test_the_core_job…`; simulado en local | verde; CI en verde (PR #1) |
 | RF-20 | `test_rule9::test_each_family…`, `…ordinary_words…`, `…cp1252…`, `…listing…`, `…no_versioned_file…` | verde |
 | RF-21 | `test_rule9::test_this_file_does_not_carry_any_name_whole` | verde |
 | RF-22 | `test_rule9::test_names_in_image_and_pdf_metadata…` | verde |
@@ -187,7 +187,8 @@ el motivo «the [gui] extra is not installed».
 
 Pendiente para cerrar la spec (se queda en `spec/features/` hasta entonces):
 
-- [ ] La integración continua en verde en GitHub (RF-18, RF-19): necesita el
-      push, que pide la propietaria.
+- [x] La integración continua en verde en GitHub (RF-18, RF-19): PR #1, las 8
+      combinaciones en verde el 2026-12-06 (61 pasados en cada «suite»; en
+      «núcleo», 54 pasados y 7 omitidos por falta del extra).
 - [ ] `pip install` por etiqueta, sin extras y con `[gui]`: con la primera
       etiqueta (`v0.1.0`, que no es de esta spec).
