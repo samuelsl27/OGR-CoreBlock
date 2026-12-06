@@ -1,6 +1,6 @@
 # Tareas 004 — Poliedros convexos y teoría de bloques
 
-> Estado: aprobadas (2026-12-06), para hacerlas todas seguidas.
+> Estado: aprobadas y hechas (2026-12-06), todas seguidas.
 
 En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca `[x]` al terminarla con la
 suite en verde. Una tarea cada vez.
@@ -135,12 +135,13 @@ está hecha.
     y de 10⁶ m a 1e-9; 10⁴ tetraedros con dos recortes y todas sus medidas en menos de 1 s; 10⁴ × 20
     cruces en menos de 0,5 s.
 
-- [ ] **T16** Reducción de cuñas de encaje. — RF-22
-  - **Bloqueada** hasta que la propietaria fije la regla de reducción (duda abierta de la spec);
-    su «Hecho cuando» se escribe entonces, con un cambio de esta lista.
+- [x] **T16** ~~Reducción de cuñas de encaje~~ — RF-22, **retirado a la spec 013** el 2026-12-06
+  (decisión en la spec). Queda la prueba de que la 004 reconoce una cuña de encaje.
+  - Hecho cuando: `test_a_wedge_that_does_not_reach_the_crest_is_told_by_its_edges_and_by_the_crest`
+    en verde.
 
-- [ ] **T17** Validación final — todos los RF.
-  - Hecho cuando: cada RF (1–9, 11–13, 15–22) tiene al menos un test en verde (lista RF → test al
+- [x] **T17** Validación final — todos los RF.
+  - Hecho cuando: cada RF vigente (1–9, 11–13, 15–21) tiene al menos un test en verde (lista RF → test al
     final de este archivo); cada caso de «Validación numérica» está en
     `tests/test_geometry_validation.py` con su fuente; los docstrings tienen la referencia de cada
     fórmula; la spec no dibuja, así que no hay lista UX; la suite entera pasa con `Failed: 0`.
@@ -155,18 +156,17 @@ está hecha.
 | RF-4 | T6 | RF-11 | T3 | RF-19 | T1, T9 |
 | RF-5 | T7, T13, T14 | RF-12 | T2 | RF-20 | T11, T14 |
 | RF-6 | T8, T10, T14 | RF-13 | T4 | RF-21 | T12 |
-| RF-7 | T8, T14 | RF-14 | retirado | RF-22 | T16 |
+| RF-7 | T8, T14 | RF-14 | retirado | RF-22 | retirado (T16) |
 | | | RF-15 | T5, T15 | | |
 
 Todos los RF vigentes de la spec están en alguna tarea.
 
 ## Validación (2026-12-06)
 
-Hechas T1–T15. **T16 (RF-22) sigue bloqueada** por la duda abierta de la spec (regla de reducción
-de las cuñas de encaje), y con ella la T17: la spec no pasa a `spec/completed/` hasta que se
-resuelva.
+Cerrada el 2026-12-06: hechas T1–T17. RF-22 se retiró a la spec 013 ese día (decisión razonada en
+la spec, a petición de la propietaria). Llega a los programas con la etiqueta `v0.1.0`.
 
-Suite entera: `Passed: 269  Failed: 0  Skipped: 0`. Archivos: `tests/test_geometry_blocks.py` (B),
+Suite entera: `Passed: 270  Failed: 0  Skipped: 0`. Archivos: `tests/test_geometry_blocks.py` (B),
 `tests/test_geometry_theory.py` (T), `tests/test_geometry_validation.py` (V, los casos externos) y
 `tests/test_geometry_batches.py` (L).
 
@@ -193,7 +193,7 @@ Suite entera: `Passed: 269  Failed: 0  Skipped: 0`. Archivos: `tests/test_geomet
 | RF-19 | B `test_a_cube_in_two_parts_measures_as_the_whole_cube`, `test_a_block_in_the_shape_of_an_l`, `test_empty_and_unbounded_parts`, `test_a_segment_through_a_block_of_parts_ignores_the_partitions` | verde |
 | RF-20 | B `test_the_angles_of_the_corners_of_a_cube_and_of_a_regular_tetrahedron`, `test_an_obtuse_angle_stays_obtuse`, `test_traces_that_do_not_meet_have_no_angle`, `test_the_tolerance_moves_the_answer_of_the_angle_between_traces` (regla 7); V `test_the_wedges_of_the_verification_manual…` (18 ángulos) | verde |
 | RF-21 | B `test_a_segment_through_the_centre_of_the_cube`, `test_segments_that_miss_start_or_end_inside`, `test_a_segment_through_a_block_of_parts_ignores_the_partitions`, `test_a_null_segment_is_flagged` | verde |
-| RF-22 | — (T16 bloqueada) | **pendiente** |
+| RF-22 | retirado a la spec 013; reconocer una cuña de encaje: B `test_a_wedge_that_does_not_reach_the_crest_is_told_by_its_edges_and_by_the_crest` | verde |
 | Rendimiento | L `test_ten_thousand_cut_tetrahedra_with_all_their_measures_in_less_than_a_second` (0,32 s), `test_two_hundred_thousand_segments_cross_their_blocks_in_less_than_half_a_second` (0,17 s) | verde |
 
 - Todos los casos de «Validación numérica» de la spec están en `tests/test_geometry_validation.py`

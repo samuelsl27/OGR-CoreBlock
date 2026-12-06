@@ -20,7 +20,7 @@ repositorio; no se versiona).
 |---|---|---|---|
 | C-004 Poliedros convexos y teoría de bloques | este repositorio | **dura** | `004-poliedros-convexos` está en `spec/completed/` y marcada en el roadmap («Hecho») |
 
-La necesitan (dependencia dura): I-010, S-015.
+La necesitan (dependencia dura): I-010, S-015. Blanda: S-004 (RF-11, cuñas de encaje).
 
 Última reevaluación: ninguna todavía (se hace con `/sdd-clarify` antes del plan,
 y otra vez si cambia alguna dependencia).
@@ -92,6 +92,14 @@ Escalado:
 - **RF-9** (no deseado): SI un límite no es positivo o el parámetro es nulo en el bloque máximo,
   ENTONCES EL SISTEMA lo rechazará con el nombre del parámetro.
 
+Cuñas de encaje (añadido el 2026-12-06, desde la spec 004, que retiró su RF-22):
+
+- **RF-11** (opcional): DONDE un programa pida reducir una cuña de encaje (la que no llega a la
+  cresta: S-004, RF-7), EL SISTEMA escalará el bloque con RF-4 y dará el mayor s ≤ 1 para el que el
+  bloque escalado toca una recta dada (la cresta), y dirá si no hay tal s. Fuente: manual de teoría
+  de cuñas con junta basal del programa de referencia de taludes, §5 («se escala hacia abajo hasta
+  que corta la cresta»). Depende del centro de la homotecia (duda abierta).
+
 Lotes:
 
 - **RF-10** (ubicuo): EL SISTEMA escalará N bloques con N juegos de límites (las muestras del
@@ -148,6 +156,11 @@ de vértice», «Out-of-plane length» / «Longitud fuera del plano», «Scaled 
 
 ## Dudas abiertas
 
+- [NECESITA ACLARACIÓN: RF-11. «Escalar hacia abajo hasta que toca la cresta» solo tiene solución
+  si, al reducirse, el bloque se acerca a la cresta, y eso depende del centro de la homotecia (duda
+  siguiente): con un centro mal elegido la cuña reducida se aleja de la cresta y no la toca nunca.
+  Hay que comprobarlo con los ficheros de ejemplo de cuñas con junta basal del programa de
+  referencia (no están en `../Referencias/`) antes del plan.]
 - [NECESITA ACLARACIÓN: ¿cuál es el centro de la homotecia en los programas de referencia (el
   vértice interior, un punto de la cara libre, el de la cara expuesta)? Con cara libre plana, RF-4
   propone mantener la cara en su plano; si el programa de referencia escala respecto al vértice

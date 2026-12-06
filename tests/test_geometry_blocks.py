@@ -533,3 +533,25 @@ def test_the_tolerance_moves_the_answer_of_the_angle_between_traces():
     assert face_angle([0.0, 0.0, 1.0], g, h).code[0] == Code.PARALLEL
     close = face_angle([0.0, 0.0, 1.0], g, h, tol=1e-6)
     assert close.valid[0] and abs(close.angle[0] - 1e-5) < 1e-9
+
+
+def test_a_wedge_that_does_not_reach_the_crest_is_told_by_its_edges_and_by_the_crest():
+    # a socket wedge (S-004, RF-7) is one that does not reach the crest: spec 004 tells it without a
+    # rule of its own, by the edge between the slope face and the upper face, or by crossing the
+    # crest with the block (RF-6, RF-21). Problem 6 of the verification manual of the slope wedge
+    # program, and the same wedge cut 1 m below the upper face (so that it no longer reaches it).
+    from ogr_coreblock.geometry import block, cut, segment_crossing
+    from ogr_coreblock.orientation import plane_normal
+
+    n1, n2, nu, nf = plane_normal([47.0, 52.0, 5.0, 60.0], [203.0, 287.0, 225.0, 230.0]).vector
+    crest_point = np.cross(nf, n1) * 6.7978 / np.cross(nf, n1)[2]
+    normals, ds = np.array([-n1, -n2, nu, nf]), np.array([0.0, 0.0, nu @ crest_point, 0.0])
+    along = np.cross(nf, nu) / np.linalg.norm(np.cross(nf, nu))
+    crest = (crest_point - 100.0 * along, crest_point + 100.0 * along)
+    wedge = block(normals, ds)
+    assert wedge.edge_length[0, 2, 3] > 1.0  # an edge on the crest
+    assert segment_crossing(normals, ds, *crest).hits[0]
+    below = cut(normals, ds, nu, nu @ crest_point - 1.0)
+    socket = block(below.normals, below.ds)
+    assert socket.valid[0] and socket.edge_length[0, 2, 3] == 0.0 and socket.redundant[0, 2]
+    assert not segment_crossing(below.normals, below.ds, *crest).hits[0]

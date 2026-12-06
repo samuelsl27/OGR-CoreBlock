@@ -1,7 +1,7 @@
 # Spec 004 — Poliedros convexos y teoría de bloques
 
-> Estado: aprobada (2026-12-06), junto con su plan y sus tareas. Las decisiones de la
-> reevaluación están al final.
+> Estado: **completada** (2026-12-06). Aprobada el mismo día, junto con su plan y sus tareas; RF-22
+> retirado a la spec 013 el mismo día. Las decisiones de la reevaluación están al final.
 
 ## Dependencias
 
@@ -173,9 +173,10 @@ Añadidos de la reevaluación (2026-12-06):
   cruza, los parámetros y los puntos de entrada y de salida, la longitud dentro del bloque y las
   caras (semiespacios) por las que entra y sale, sin contar las de partición, para la longitud de
   un bulón dentro y fuera del bloque (spec 008).
-- **RF-22** (opcional): DONDE un programa pida reducir un bloque hasta una recta (las cuñas de
-  encaje de S-004, RF-7), EL SISTEMA reducirá el bloque [NECESITA ACLARACIÓN: regla de reducción]
-  hasta que una de sus aristas corte la recta dada (la cresta), y dirá si no existe esa reducción.
+- **RF-22** (retirado el 2026-12-06): la reducción de las cuñas de encaje (S-004, RF-7) es un
+  escalado y pasa a la spec 013 (RF-11). Esta spec ya da lo que hace falta para **reconocer** una
+  cuña de encaje: no tiene arista entre la cara del talud y la superior (RF-6) y la cresta no la
+  cruza (RF-21).
 
 ## Requisitos no funcionales
 
@@ -239,10 +240,10 @@ códigos.
 
 ## Criterios de finalización
 
-- [ ] Todos los RF con su test en verde y la suite entera en verde.
-- [ ] El §7 del manual de teoría de túneles, ORWA, los problemas 5–7 del manual de verificación de
+- [x] Todos los RF con su test en verde y la suite entera en verde.
+- [x] El §7 del manual de teoría de túneles, ORWA, los problemas 5–7 del manual de verificación de
   cuñas y el ejemplo de Brady y Brown dentro de tolerancia, con la fuente citada.
-- [ ] Tolerancias documentadas y probadas con bloques degenerados e infinitos.
+- [x] Tolerancias documentadas y probadas con bloques degenerados e infinitos.
 
 ## Decisiones de la reevaluación
 
@@ -270,8 +271,8 @@ códigos.
   suma y la mayor.
 - **Etiquetas** (RF-1): tipo e índice del programa, para I-005 (RF-18, tramo de la sección) e
   I-006 (RF-12, RF-21, superficie que recorta).
-- **Añadidos**: ángulos entre trazas (RF-20, S-004 RF-10), cruce de un segmento (RF-21, para la spec
-  008) y reducción de cuñas de encaje (RF-22, S-004 RF-7).
+- **Añadidos**: ángulos entre trazas (RF-20, S-004 RF-10) y cruce de un segmento (RF-21, para la
+  spec 008). La reducción de cuñas de encaje (RF-22) se añadió y se retiró el mismo día (abajo).
 - **Normales exteriores**: el núcleo da la normal exterior (n · x ≤ d); la spec 006 habla de normal
   hacia dentro y lo resolverá en su reevaluación (es −n).
 - **Geometría de tamaño fijo con relleno** (RF-2, RF-18), como las curvas de la spec 003: así todo
@@ -282,9 +283,23 @@ códigos.
   informe (que no se muestran en pantalla), calculados con sus fórmulas por la propietaria.
 - **Rendimiento**: 1 s para 10⁴ tetraedros con dos recortes, aceptado.
 
+- **Cuñas de encaje** (RF-22, era duda abierta; la propietaria pidió una decisión razonada,
+  2026-12-06): se retira de esta spec y pasa a la spec 013 (RF-11). Motivos:
+  1. El manual de teoría de cuñas con junta basal del programa de referencia de taludes (§5) dice
+     que la cuña de encaje se forma «con el mayor tamaño posible dentro de las dimensiones del
+     talud» y que, sin la opción, «se escala hacia abajo» (*scaled down*) hasta que corta la cresta:
+     es un **escalado**, la operación de la spec 013, con un criterio de parada más.
+  2. El resultado depende del **centro de la homotecia**, que es justo la duda abierta de la spec
+     013 y que ninguna referencia de `../Referencias/` fija; decidirlo aquí lo decidiría dos veces y
+     sin fuente (regla 1).
+  3. Es el mismo caso que el bloque máximo (RF-14): el tamaño de un bloque (máximo, escalado o
+     reducido) no es geometría del poliedro sino una regla de dimensionado, y queda junto.
+  4. Lo geométrico ya está aquí: una cuña de encaje se reconoce por la arista nula entre la cara del
+     talud y la superior (RF-6) o porque la cresta no cruza el bloque (RF-21); lo prueba
+     `test_a_wedge_that_does_not_reach_the_crest_is_told_by_its_edges_and_by_the_crest`.
+  Hasta que exista la spec 013 (v0.2.0), S-004 puede reconocer las cuñas de encaje y, sin la
+  opción, descartarlas con su motivo en vez de reducirlas; se le avisa por escrito.
+
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN: regla de reducción de RF-22. La ayuda del programa de referencia de taludes
-  solo dice que, sin la opción de cuñas de encaje, la cuña «se reduce de tamaño hasta que una arista
-  corta la cresta». ¿Qué planos se mueven y cómo: las juntas hacia dentro con un mismo factor, como
-  el escalado de la spec 013 (RF-4), o otra regla? Bloquea solo la tarea de RF-22.]
+Ninguna.

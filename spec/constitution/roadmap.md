@@ -19,7 +19,7 @@ cuanto existe la versión que marca la última columna.
 | 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | **Hecho** (2026-12-06) | 0.1.0 |
 | 002 | Orientaciones y planos | 001 | **Hecho** (2026-12-06) | 0.1.0 |
 | 003 | Proyección estereográfica (geometría) | 002 | **Hecho** (2026-12-06) | 0.1.0 |
-| 004 | Poliedros convexos y códigos de semiespacios | 002 | en curso: hecha salvo RF-22 (reducción de cuñas de encaje, por aclarar) (2026-12-06) | 0.1.0 |
+| 004 | Poliedros convexos y códigos de semiespacios | 002 | **Hecho** (2026-12-06) | 0.1.0 |
 | 005 | Resistencia de juntas | 001 | borrador | 0.1.0 |
 | 006 | Equilibrio de bloque rígido | 004, 005 | borrador | 0.1.0 |
 | 012 | Unidades | 001 | borrador | 0.1.0 |
@@ -58,3 +58,11 @@ cuanto existe la versión que marca la última columna.
   (`project`, `unproject`, círculos, conos, redes), validada contra las
   ecuaciones de Priest (1985) en las notas de Amadei y Brady y Brown (2004).
   Desbloquea C-014.
+- **004** Poliedros convexos y teoría de bloques — 2026-12-06
+  (`spec/completed/004-poliedros-convexos/`): `ogr_coreblock.geometry` (bloques por semiespacios y
+  por partes convexas, medidas, trazas, cruces de segmento, códigos, pirámides, finitud y
+  removibilidad), validada contra soluciones cerradas, el §7 del manual de teoría de túneles, ORWA,
+  los problemas 5–7 del manual de verificación de cuñas y Brady y Brown (2004). El bloque máximo
+  (RF-14) pasó a los programas y a la 013, y la reducción de cuñas de encaje (RF-22) a la 013
+  (RF-11). Desbloquea C-007, C-013, C-015 y, con C-005, C-006; los programas la reciben con la
+  `v0.1.0`.

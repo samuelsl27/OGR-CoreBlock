@@ -28,7 +28,7 @@ blandas. Última reevaluación de la spec: 2026-12-06, sin cambios en C-002 desd
 | **Cruce de un segmento por recorte de Cyrus y Beck (1978)**: con P(t) = A + t (B − A), cada semiespacio acota t por arriba o por abajo; el intervalo es [máx de las entradas, mín de las salidas] ∩ [0, 1], con la cara que da cada extremo. Con partes: unión de los intervalos de cada parte; las caras de partición no son de entrada ni de salida. N bloques × M bulones se pasan como N·M casos (el bloque se difunde si N = 1). | Intersección con cada cara como polígono: más cara y con casos especiales en aristas y vértices. | RF-21 |
 | **Códigos nuevos al final de `Code`** (uno solo para todo el núcleo): `EMPTY_BLOCK` (25), `FLAT_BLOCK` (26), `UNBOUNDED_BLOCK` (27), `EMPTY_JOINT_PYRAMID` (28), `INFINITE_BLOCK` (29), `BLOCK_CODE_OUT_OF_RANGE` (30) y, añadido al implementar, `LENGTH_NOT_FINITE` (31) para las trazas de un bloque que no las tiene. Los datos no finitos usan los de la 002 (`VECTOR_NOT_FINITE`, `VECTOR_ZERO`, `DISTANCE_NOT_FINITE`, `POINT_NOT_FINITE`). | Un `IntEnum` propio de la geometría: dos enumeraciones que traducir y comparar en los programas. | RF-13, RF-16, RF-17 |
 | **Errores del programador, excepciones** (como la 002): una `BlockLayout` que no casa con m, tipos desconocidos, una parte sin semiespacios o un `rel_tol` fuera de (0, 1e-3] lanzan `ValueError`. | Códigos: no son de ningún caso. | RF-1, RF-15, RF-19 |
-| **RF-22 en una tarea propia, la última y bloqueada** hasta que la propietaria fije la regla de reducción. | Inventar una regla: la ayuda de referencia solo describe el resultado («hasta que una arista corta la cresta»). | RF-22 |
+| **RF-22 retirado a la spec 013** (2026-12-06): la reducción de las cuñas de encaje es un escalado («scaled down», manual de cuñas con junta basal, §5) y depende del centro de la homotecia, que es duda de la 013. | Fijar aquí una regla de reducción: sin fuente (regla 1) y decidida dos veces. | RF-22 |
 
 ## Capas y archivos
 
@@ -61,7 +61,6 @@ Todo en el núcleo, sin Qt ni VTK (`tests/test_layers.py` lo comprueba) y sin te
   - `pyramid(normals, tol=DEFAULT_TOL_DEG)` → `PyramidResult` (vacía, dirección) — RF-12, RF-17
   - `removability(joint_normals, codes, ep_normals, tol=DEFAULT_TOL_DEG)` → `RemovabilityResult`
     — RF-13
-- RF-22: la función se nombra cuando se fije su regla.
 - `ogr_coreblock/public.py`: una entrada por nombre, en la misma tarea que el nombre (cálculos con
   su ejemplo de un caso: un tetraedro aleatorio alrededor del origen; `BlockLayout` y `FaceKind`
   como tipos; `REL_TOL` como constante).
@@ -140,8 +139,7 @@ Núcleo sin Qt; no hay ventana, idioma ni tema.
   la del impreso, no 1e-12.
 - **ORWA**: los valores vienen de su informe, calculados por la propietaria con sus fórmulas; no se
   muestran en la pantalla de ORWA.
-- **RF-22 sin regla**: su tarea no empieza hasta que la propietaria la fije; si la regla resulta ser
-  el escalado de la spec 013, puede ir allí.
+- **RF-22**: retirado a la spec 013 (ver «Decisiones»).
 - **Normales exteriores frente a la spec 006**, que habla de normales hacia dentro: se resuelve en
   la reevaluación de la 006, no aquí.
 
