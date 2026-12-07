@@ -183,6 +183,22 @@ def _random_factors(rng):
     factors[3] = rng.uniform(0.0, 1.0)
     return factors
 
+def _random_distribution(rng):
+    """One case of a distribution (spec 010): any of the eight kinds, a mean in [1, 10], a deviation and
+    relative limits that usually define it (sometimes not: a batch must keep each case's code)."""
+
+    mean = rng.uniform(1.0, 10.0)
+    return (rng.integers(1, 9),
+            np.array([mean, rng.uniform(0.1, 1.0), rng.uniform(0.0, 3.0), rng.uniform(0.0, 3.0)]))
+
+def _random_results(rng, n=12):
+    """One set of n results of blocks (spec 010): factors of safety around 1, some infinitely stable
+    and some invalid, with their valid flags."""
+
+    fs = rng.lognormal(0.1, 0.4, n)
+    fs[rng.random(n) < 0.15] = np.inf
+    return fs, rng.random(n) > 0.15
+
 #: The public interface, by spec.
 PUBLIC: tuple[Entry, ...] = (
     # spec 002: orientations of planes and lines
@@ -421,4 +437,57 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.design.JointDesignResult", "type"),
     Entry("ogr_coreblock.design.DesignValueResult", "type"),
     Entry("ogr_coreblock.design.BoltDesignResult", "type"),
+    # spec 010: distributions, sampling and probabilistic results
+    Entry("ogr_coreblock.statistics.Distribution", "type"),
+    Entry("ogr_coreblock.statistics.DistributionInfo", "type"),
+    Entry("ogr_coreblock.statistics.DISTRIBUTIONS", "constant"),
+    Entry("ogr_coreblock.statistics.DISTRIBUTION_SLOTS", "constant"),
+    Entry("ogr_coreblock.statistics.DistributionCheckResult", "type"),
+    Entry("ogr_coreblock.statistics.ParametersResult", "type"),
+    Entry("ogr_coreblock.statistics.DensityResult", "type"),
+    Entry("ogr_coreblock.statistics.QuantileResult", "type"),
+    Entry("ogr_coreblock.statistics.KsResult", "type"),
+    Entry("ogr_coreblock.statistics.DispersionResult", "type"),
+    Entry("ogr_coreblock.statistics.FisherSampleResult", "type"),
+    Entry("ogr_coreblock.statistics.SampleResult", "type"),
+    Entry("ogr_coreblock.statistics.ValueStatisticsResult", "type"),
+    Entry("ogr_coreblock.statistics.FsStatisticsResult", "type"),
+    Entry("ogr_coreblock.statistics.ReliabilityResult", "type"),
+    Entry("ogr_coreblock.statistics.HistogramResult", "type"),
+    Entry("ogr_coreblock.statistics.PercentileResult", "type"),
+    Entry("ogr_coreblock.statistics.BestFitResult", "type"),
+    Entry("ogr_coreblock.statistics.check_distribution", "calculation", _random_distribution),
+    Entry("ogr_coreblock.statistics.three_sigma", "calculation", _random_distribution),
+    Entry("ogr_coreblock.statistics.distribution_density", "calculation",
+          lambda rng: (*_random_distribution(rng), rng.uniform(-2.0, 14.0, 6))),
+    Entry("ogr_coreblock.statistics.distribution_quantile", "calculation",
+          lambda rng: (*_random_distribution(rng), rng.uniform(0.0, 1.0, 6))),
+    Entry("ogr_coreblock.statistics.ks_statistic", "calculation",
+          lambda rng: (*_random_distribution(rng), rng.uniform(-2.0, 14.0, 8))),
+    Entry("ogr_coreblock.statistics.fisher_k", "calculation", lambda rng: (rng.uniform(1.0, 40.0),)),
+    Entry("ogr_coreblock.statistics.fisher_deviation", "calculation", lambda rng: (rng.uniform(1.0, 200.0),)),
+    Entry("ogr_coreblock.statistics.fisher_orientations", "calculation",
+          lambda rng: (rng.uniform(0.0, 90.0), rng.uniform(0.0, 360.0), rng.uniform(1.0, 100.0),
+                       rng.uniform(0.0, 1.0, (5, 2)))),
+    Entry("ogr_coreblock.statistics.value_statistics", "calculation", _random_results),
+    Entry("ogr_coreblock.statistics.fs_statistics", "calculation",
+          lambda rng: (*_random_results(rng), rng.uniform(0.8, 1.5))),
+    Entry("ogr_coreblock.statistics.reliability_index", "calculation",
+          lambda rng: (rng.uniform(0.5, 3.0), rng.uniform(0.0, 1.0))),
+    Entry("ogr_coreblock.statistics.DEFAULT_BINS", "constant"),
+    Entry("ogr_coreblock.statistics.histogram", "calculation", _random_results),
+    Entry("ogr_coreblock.statistics.percentiles", "calculation",
+          lambda rng: (*_random_results(rng), rng.uniform(0.0, 100.0, 3))),
+    Entry("ogr_coreblock.statistics.best_fit", "calculation", _random_results),
+    Entry("ogr_coreblock.statistics.SamplingMethod", "type"),
+    Entry("ogr_coreblock.statistics.DEFAULT_SEED", "constant"),
+    Entry("ogr_coreblock.statistics.DEFAULT_CORRELATION", "constant"),
+    Entry("ogr_coreblock.statistics.RandomVariable", "type"),
+    Entry("ogr_coreblock.statistics.FisherVariable", "type"),
+    Entry("ogr_coreblock.statistics.PlaneVariable", "type"),
+    Entry("ogr_coreblock.statistics.Correlation", "type"),
+    Entry("ogr_coreblock.statistics.SamplingError", "type"),
+    Entry("ogr_coreblock.statistics.Sampling", "type"),
+    Entry("ogr_coreblock.statistics.normalize_plane", "calculation",
+          lambda rng: (rng.uniform(-30.0, 120.0), rng.uniform(-90.0, 450.0))),
 )

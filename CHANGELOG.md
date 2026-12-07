@@ -84,5 +84,20 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   (`design_shotcrete`). `block_equilibrium` (spec 006) gana el argumento
   opcional `strength_factor`, el divisor de la resistencia de cada cara; sin él
   no cambia nada (compatible). Códigos nuevos al final de `Code` (78-81).
+- Spec 010: `ogr_coreblock.statistics`, distribuciones, muestreo y resultados
+  probabilísticos. Las ocho distribuciones (`Distribution`, `DISTRIBUTIONS`)
+  dadas por media, desviación y mínimo y máximo relativos, truncadas, con sus
+  límites (`check_distribution`), densidad y función de distribución
+  (`distribution_density`), inversa (`distribution_quantile`), «3σ»
+  (`three_sigma`) y estadístico de Kolmogorov-Smirnov (`ks_statistic`); Fisher
+  (`fisher_orientations`, `fisher_k`, `fisher_deviation`) y planos de
+  buzamiento y dirección muestreados aparte (`normalize_plane`); el plan de
+  muestreo `Sampling` (`RandomVariable`, `FisherVariable`, `PlaneVariable`,
+  `Correlation`; Monte Carlo o Latin Hypercube, semilla 10116 o del reloj, una
+  secuencia por variable, correlación de rangos de Iman y Conover); y los
+  resúmenes por conjuntos de resultados (`value_statistics`, `fs_statistics`
+  con las probabilidades de rotura y de deslizamiento y los infinitamente
+  estables aparte, `reliability_index`, `histogram`, `percentiles`,
+  `best_fit`). Códigos nuevos al final de `Code` (82-94).
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).
