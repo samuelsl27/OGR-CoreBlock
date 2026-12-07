@@ -14,6 +14,16 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   (`ogr_coreblock.__version__`), el subpaquete `ogr_coreblock.ui` (solo con el
   extra `[gui]`) y la tabla de la interfaz pública (`ogr_coreblock.public`,
   vacía todavía).
+- Spec 001 (cambio del 2026-12-07): `ogr_coreblock.testing`, para que OGR
+  SupraBlock y OGR InfraBlock prueben con lo mismo que el núcleo. `runner`: el
+  runner de la suite (`cli`, `main`, `Hooks`, `pinned_from_pyproject`) con la
+  configuración de cada repositorio (`own`, `shared`, `pinned`, `label`,
+  `serial_every`, `run_folders`, `hooks`), las líneas `tree:` y `shared:`, la
+  negativa con código 2 ante otro árbol u otra versión del núcleo y
+  `--dev-core`. `rule9`: la regla 9 con la lista única de nombres
+  (`versioned_files`, `violations`, `binary_metadata`). `header`: la cabecera
+  de licencia (`header_problems`). Solo biblioteca estándar y sin Qt.
+  `tests/_runner.py` queda como envoltorio y `tests/_suite.py` desaparece.
 - Spec 001: runner de tests propio, en paralelo por defecto y en serie cada
   100 commits; tests de capas, de independencia de `ogr-core`, de la regla 9,
   de licencia y de publicación; integración continua.

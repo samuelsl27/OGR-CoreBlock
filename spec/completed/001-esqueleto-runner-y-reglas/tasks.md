@@ -211,3 +211,145 @@ queda se comprueba con la primera etiqueta:
   (0,217 s). La propietaria decide dejarlo así (2026-12-07): el PC de desarrollo prueba varios
   programas a la vez y es normal que tarde más.
 
+
+---
+
+## Cambio del 2026-12-07: `ogr_coreblock.testing` (RF-32 a RF-45)
+
+> Estado: **aprobadas (2026-12-07)** por la propietaria. Spec y plan aprobados el mismo día (plan, sección «Cambio del
+> 2026-12-07: `ogr_coreblock.testing`»).
+
+Mismas reglas: en orden, cada tarea ≤ 30 min, tests primero, `[x]` con la suite en verde, una cada
+vez. Dependencias: ninguna (comprobado otra vez el 2026-12-07).
+
+### Reglas del repositorio, al paquete
+
+- [x] **T22** `ogr_coreblock/testing/__init__.py` (sin importar nada) y `rule9.py`, con los fragmentos,
+  `FORBIDDEN`, `versioned_files`, `violations` y `binary_metadata` y sus auxiliares, movidos de
+  `tests/test_rule9.py`. El test se queda con sus casos y los importa del paquete; «ningún nombre
+  entero» comprueba el módulo y el test; `tests/test_license.py` toma `versioned_files` del paquete. — RF-41, RF-42, RF-21
+  - Hecho cuando: `test_rule9.py`, `test_license.py`, `test_layers.py` y `test_package.py` (RF-5) en verde; un test nuevo comprueba que `rule9.py` no contiene ningún nombre entero; y `_shared.rule9()` de OGR SupraBlock, con `PYTHONPATH` en este árbol, devuelve el módulo del paquete.
+- [x] **T23** `ogr_coreblock/testing/header.py`: `SPDX`, `COPYRIGHT` y `header_problems(root, files)` con
+  la regla de hoy; primero los tests de un `.py` en cp1252 (`not UTF-8`) y uno con marca de orden de
+  bytes, que se nombran sin excepción. `tests/test_license.py` lo usa. — RF-43, RF-44
+  - Hecho cuando: `test_license.py` en verde con los casos de hoy más los dos de RF-44.
+
+### Runner, al paquete
+
+- [x] **T24** Mover `tests/_suite.py` a `ogr_coreblock/testing/_suite.py` y las opciones y la entrada
+  de `tests/_runner.py` a `ogr_coreblock/testing/runner.py` (`cli(tests_dir, argv)`); los hijos
+  arrancan por `tests_dir/_runner.py`; `--tests` oculta. `tests/_runner.py` queda como envoltorio
+  (raíz primero en `sys.path`, `cli`) y `tests/_suite.py` se borra. `tests/test_runner.py` toma las
+  funciones internas del paquete. Los textos no nombran el paquete común de la suite. — RF-32, RF-34, RF-40, RF-5
+  - Hecho cuando: los 32 tests de `test_runner.py` en verde sin cambiar lo que comprueban, y la suite entera da el mismo número de tests que antes de la tarea, en serie y en paralelo.
+- [x] **T25** Sin Qt en `testing`: ventanas, diálogos y pyvista tomados de `sys.modules`; guarda de
+  modales puesta por un buscador de `sys.meta_path` al cargar `PySide6.QtWidgets`, o al empezar si ya
+  está cargado. Primero el test: un archivo falso que importa Qt dentro de su función y abre un
+  modal. — RF-35, RF-15, RF-17
+  - Hecho cuando: ese test sale como fallo que nombra el diálogo, en serie y en paralelo, en vez de colgar (omitido sin el extra); `test_layers.py` en verde sobre `ogr_coreblock/testing` sin excepción; los tests de ventanas y modales de hoy en verde.
+
+### Configuración de cada repositorio
+
+- [x] **T26** `main(tests_dir, …, **config)` y las claves `label`, `serial_every`, `run_folders` y
+  `hooks` (`Hooks` con `before_run`, `before_file`, `after_run`); una clave desconocida es error de
+  uso. Primero `tests/test_runner_config.py` con un repositorio git falso con su propio
+  `tests/_runner.py`. — RF-33, RF-34, RF-39
+  - Hecho cuando: en `test_runner_config.py`, `label` da el nombre del registro en la carpeta de git del clon falso; sin `label` no hay registro y lo dice; `serial_every=2` pide la serie tras 2 commits y no tras 1; una variable de `run_folders` llega a cada proceso con una carpeta vacía distinta que desaparece al terminar; los tres `hooks` dejan su marca en serie y en cada hijo en paralelo (`after_run` solo desde `cli`); y una clave desconocida sale con error de uso.
+- [x] **T27** `own`, `shared` y `pinned`: líneas `tree:` y `shared:` sin importar los paquetes; negativa
+  con código 2 sin correr ningún test; `pinned_from_pyproject`. Primero los casos. — RF-36, RF-37
+  - Hecho cuando: en `test_runner_config.py`, las dos líneas salen con carpeta, commit y versión; un núcleo falso con otra versión, un paquete propio fuera de la raíz y un compartido sin fijar salen con código 2, ningún test corrido y el porqué; y `pinned_from_pyproject` acierta los casos del plan (etiqueta con y sin `v`, con extras, `==`, intervalo, ausente).
+- [x] **T28** `--dev-core`: acepta el compartido con su versión, `DEV CORE` con las dos versiones antes
+  de la primera línea de test y después de los totales, pasado a los hijos y a corridas lanzadas
+  dentro por una variable de entorno; sin compartidos, dice que no hay nada que aceptar. — RF-38
+  - Hecho cuando: en `test_runner_config.py`, con el núcleo falso a otra versión, `--dev-core` corre, la línea sale dos veces en serie y en paralelo, una corrida lanzada desde un test hereda la aceptación, y en este repositorio `--dev-core` corre diciendo que no hay nada que aceptar.
+
+### Interfaz estable y documentos
+
+- [x] **T29** RF-45 y RF-32 comprobados: un test que exige los nombres estables (`runner.cli`,
+  `runner.main`, `runner.Hooks`, `runner.pinned_from_pyproject`, las claves, las tres funciones de
+  `rule9` y `header_problems`) y otro que exige `ogr_coreblock.testing` en la distribución. Documentos:
+  `AGENTS.md` (regla 3, «Estructura», «Comandos»), `tests/README.md`, `CHANGELOG.md` («Sin publicar»)
+  y `docs/consumidores.md` (cómo monta un programa su `tests/_runner.py`, con un ejemplo). — RF-45, RF-32
+  - Hecho cuando: los dos tests en verde y fallan si se quita un nombre (comprobado a mano una vez); `test_release.py` en verde con la entrada nueva del registro de cambios.
+- [x] **T30** Respuesta en la sección «Respuesta de OGR-CoreBlock» de
+  `../../Promps/2026_12_07_suprablock_pide_runner_y_regla9.md` y aviso
+  `../../Promps/2026_12_07_coreblock_avisa_infrablock_testing.md`: versión que lo trae (`v0.1.0`),
+  nombres finales, lo que cambia respecto a la petición (`cli` en vez de `main(argv)`, `--dev-core`
+  en el runner común, `header`), envoltorio de ejemplo y que la `v0.1.0` espera a su suite. — (petición)
+  - Hecho cuando: los dos archivos están escritos y nombran los mismos nombres que el test de T29.
+
+### Cierre
+
+- [x] **T31** Validación final — RF-32 a RF-45, y RF-16 y RF-21 con su texto nuevo.
+  - Hecho cuando: cada RF tiene su test en verde; la suite entera pasa en serie y en paralelo; el informe de `/sdd-validate` está añadido abajo; y la suite de OGR SupraBlock con `--dev-core` contra este árbol pasa si su envoltorio ya llama a `cli` (si no, queda apuntado como pendiente de la `v0.1.0`, `docs/publicar.md`, paso 2).
+
+### Cobertura del cambio
+
+| RF | Tareas |
+|---|---|
+| RF-16 (texto nuevo) | T24 (sus tests de hoy siguen en verde) |
+| RF-21 (texto nuevo) | T22 |
+| RF-32 | T24, T29 |
+| RF-33 | T26 |
+| RF-34 | T24, T26 |
+| RF-35 | T25 |
+| RF-36 | T27 |
+| RF-37 | T27 |
+| RF-38 | T28 |
+| RF-39 | T26 |
+| RF-40 | T24 |
+| RF-41 | T22 |
+| RF-42 | T22 |
+| RF-43 | T23 |
+| RF-44 | T23 |
+| RF-45 | T29 |
+
+Todos los RF del cambio tienen tarea. Sin textos de interfaz (no hay tarea de español).
+
+### Validación del cambio (2026-12-07, T31)
+
+Suite entera en la rama `spec-001-testing`: **Passed: 900  Failed: 0  Skipped: 0**, en paralelo
+(0 min 54 s, 13 procesos) y en serie (1 min 36 s). Antes del cambio eran 872 tests.
+
+| RF | Test que lo cubre | Resultado |
+|---|---|---|
+| RF-16 (texto nuevo) | `test_runner::test_interface_tests_are_skipped_without_the_extra` | ok |
+| RF-21 (texto nuevo) | `test_rule9::test_this_file_does_not_carry_any_name_whole`, `test_rule9::test_the_module_that_assembles_the_list_does_not_carry_any_name_whole` | ok |
+| RF-32 | `test_package::test_testing_travels_in_the_distribution`; `test_runner_config` entero (otro repositorio usa `cli`); `test_runner_config::test_main_runs_a_suite_for_a_test_that_drives_one` | ok |
+| RF-33 | `test_runner_config::test_the_label_names_the_record_in_the_git_folder_of_the_clone`, `…::test_serial_every_moves_when_the_serial_run_is_due`, `…::test_each_run_folder_is_new_for_each_process_and_removed_at_the_end`, `…::test_the_hooks_are_called_in_every_process_that_runs_tests`, `…::test_an_unknown_key_of_the_configuration_is_a_mistake_of_the_caller` | ok |
+| RF-34 | `test_runner_config::test_the_hooks_are_called_in_every_process_that_runs_tests` (los hijos entran por el envoltorio del repositorio falso y reciben sus `hooks`), `…::test_each_run_folder_is_new_for_each_process_and_removed_at_the_end` | ok |
+| RF-35 | `test_runner::test_a_modal_opened_by_a_test_that_imports_qt_itself_fails_too` (rojo antes: colgaba); `test_layers::test_the_core_does_not_import_the_interface_when_read` y `…_when_run` sobre `ogr_coreblock/testing` sin excepción; los tests de ventanas y modales de hoy | ok |
+| RF-36 | `test_runner_config::test_the_run_names_its_tree_and_its_shared_core` | ok |
+| RF-37 | `test_runner_config::test_a_shared_core_at_another_version_is_refused_before_any_test`, `…::test_a_shared_core_not_pinned_is_refused`, `…::test_an_own_package_outside_the_repository_is_refused`, `…::test_the_pin_is_read_from_a_tag_or_an_exact_version_only` | ok |
+| RF-38 | `test_runner_config::test_dev_core_accepts_another_version_and_says_so_before_and_after_the_totals` (serie, paralelo y corrida lanzada dentro), `…::test_dev_core_without_a_shared_core_has_nothing_to_accept` | ok |
+| RF-39 | `test_runner_config::test_the_label_names_the_record_in_the_git_folder_of_the_clone`, `…::test_without_a_label_nothing_is_recorded_and_the_run_says_so`; los tests de serie de `test_runner` con `ogr-coreblock-serial-run.json` (mismo nombre que antes) | ok |
+| RF-40 | `test_runner` entero (32 tests de hoy más uno nuevo) por el envoltorio, sin cambiar lo que comprueban | ok |
+| RF-41 | `test_rule9` entero, con las funciones del paquete; `test_rule9::test_no_versioned_file_names_them` | ok |
+| RF-42 | `test_rule9::test_the_module_that_assembles_the_list_does_not_carry_any_name_whole` | ok |
+| RF-43 | `test_license::test_a_file_without_the_header_is_named`, `…::test_every_code_file_starts_with_the_licence_and_the_copyright` | ok |
+| RF-44 | `test_license::test_a_file_that_cannot_be_read_is_named_not_raised` | ok |
+| RF-45 | `test_package::test_the_stable_names_of_testing_are_there` (también comprueba que su propia comprobación encuentra un nombre quitado o un parámetro renombrado) | ok |
+| RF-5 | `test_package::test_the_package_and_its_dependencies_do_not_name_ogr_core`, sobre el subpaquete nuevo | ok |
+
+- **UX**: no toca la interfaz. Los mensajes nuevos (negativa, `DEV CORE`, sin `label`) dicen qué
+  pasa, dónde y cómo seguir.
+- **Programas, contra este árbol** (corrida en serie desde fuera de sus repositorios, sin tocarlos,
+  sin `label` y con `PYTHONPATH` en este árbol):
+  - OGR SupraBlock `a53ec96`: 86 pasados y 1 fallo;
+  - OGR InfraBlock `ac6edd5`: 91 pasados y 1 fallo.
+  En los dos, el fallo es su `test_runner.py::test_with_dev_core_…`: su `tests/_runner.py` llama
+  todavía a `main(argv)`. Lo arreglan ellos pasando a `cli`; está avisado en los dos archivos de
+  prompts.
+- **Pendiente de la `v0.1.0`, no de esta spec**: la suite de cada programa con su envoltorio nuevo,
+  contra el árbol que se etiqueta (`docs/publicar.md`, paso 2), y la CI en verde cuando la
+  propietaria pida el push.
+- **Anomalía corregida por el camino** (regla 6, dicha antes de tocarla):
+  `test_runner::test_the_timing_tests_run_at_the_end_with_nothing_else_running` fallaba a veces
+  porque dos procesos falsos escribían en el mismo registro y en Windows esos añadidos no son
+  atómicos. Ahora escribe un archivo por proceso, y lo que el test comprueba no cambia.
+- Tests de tiempos que fallaron en dos corridas intermedias en serie, con el PC ocupado por otras
+  sesiones (0,27 s frente a 0,2 s y similares): el mismo caso que la propietaria aceptó el 2026-12-07
+  (T21). Las corridas finales, en los dos modos, salieron en verde.
+
+**Veredicto: completa.** La propietaria dio el OK el 2026-12-07: el cambio queda marcado como hecho
+en la cabecera de la spec y en el roadmap.

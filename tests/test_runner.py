@@ -46,10 +46,19 @@ def run(folder: Path, *args: str, flags: tuple[str, ...] = (), env: dict | None 
     return done.returncode, text
 
 
+def report(out: str) -> str:
+    """What the runner printed after the lines that name its trees (RF-36), which open every run."""
+
+    lines = out.splitlines()
+    while lines and lines[0].startswith(("tree: ", "shared: ")):
+        lines.pop(0)
+    return "\n".join(lines)
+
+
 def needs_gui() -> None:
     """Skip a test that runs Qt in its fake files when the [gui] extra is not installed (RF-16)."""
 
-    import _suite
+    from ogr_coreblock.testing import _suite
 
     missing = _suite.missing_gui_modules()
     if missing:
@@ -200,7 +209,7 @@ def test_asked_jobs_are_used():
 
 
 def test_worker_count_follows_half_the_logical_processors_and_the_free_share():
-    import _suite
+    from ogr_coreblock.testing import _suite
 
     assert _suite.worker_count(32, 1.0, 100) == 16  # free
     assert _suite.worker_count(32, 0.5, 100) == 8  # half busy
@@ -212,7 +221,7 @@ def test_worker_count_follows_half_the_logical_processors_and_the_free_share():
 
 
 def test_the_mode_line_says_how_many_and_why():
-    import _suite
+    from ogr_coreblock.testing import _suite
 
     assert _suite.workers_text(8, 32, 0.5, None) == (
         "parallel: 8 processes (half of 32 logical processors; CPU 50 % busy)")
@@ -221,7 +230,7 @@ def test_the_mode_line_says_how_many_and_why():
 
 
 def test_the_free_share_is_measured_where_the_system_tells_it():
-    import _suite
+    from ogr_coreblock.testing import _suite
 
     share = _suite.cpu_free_share(0.1)
     if sys.platform in ("win32", "linux"):
@@ -233,8 +242,8 @@ def test_the_free_share_is_measured_where_the_system_tells_it():
 def test_a_real_parallel_run_states_its_processes_and_reason():
     with fake_tests(TWO_FILES) as folder:
         _, out = run(folder, "--parallel")
-    assert out.splitlines()[1].startswith("parallel: "), out  # after the mode, before any test
-    assert "logical processors; CPU" in out.splitlines()[1], out
+    assert report(out).splitlines()[1].startswith("parallel: "), out  # after the mode, before any test
+    assert "logical processors; CPU" in report(out).splitlines()[1], out
 
 
 # ------------------------------------------------------------ T5: a process that dies (RF-14, RF-27)
@@ -291,7 +300,7 @@ def test_a_process_that_exits_badly_after_its_tests_is_a_warning():
 
 
 def test_decide_mode():
-    import _suite
+    from ogr_coreblock.testing import _suite
 
     assert _suite.decide_mode(None, True, None).serial  # no record
     assert not _suite.decide_mode(None, True, 99).serial
@@ -328,7 +337,7 @@ def test_a_green_serial_run_is_recorded_and_due_again_after_100_commits():
         _git(folder, "init", "-q")
         _commits(folder, 1)
         code, out = run(folder)  # nothing recorded yet: serial
-        assert code == 0 and out.startswith("serial: no serial run recorded on this machine"), out
+        assert code == 0 and report(out).startswith("serial: no serial run recorded on this machine"), out
         record = _record(folder)
         assert record.exists(), out
         assert _git(folder, "rev-parse", "HEAD") in record.read_text(encoding="utf-8")
@@ -336,11 +345,11 @@ def test_a_green_serial_run_is_recorded_and_due_again_after_100_commits():
 
         _commits(folder, 99)
         _, out = run(folder)
-        assert out.startswith("parallel: 99 commits since the last serial run"), out
+        assert report(out).startswith("parallel: 99 commits since the last serial run"), out
 
         _commits(folder, 1)
         _, out = run(folder)
-        assert out.startswith("serial: 100 commits since the last serial run"), out
+        assert report(out).startswith("serial: 100 commits since the last serial run"), out
 
 
 def test_a_record_out_of_the_history_makes_the_serial_run_due():
@@ -349,7 +358,7 @@ def test_a_record_out_of_the_history_makes_the_serial_run_due():
         _commits(folder, 1)
         _record(folder).write_text('{"commit": "' + "1" * 40 + '"}', encoding="utf-8")
         _, out = run(folder)
-    assert out.startswith("serial: no serial run recorded on this machine"), out
+    assert report(out).startswith("serial: no serial run recorded on this machine"), out
 
 
 def test_a_serial_run_with_failures_is_not_recorded():
@@ -366,14 +375,14 @@ def test_parallel_asked_says_when_a_serial_run_is_due():
         _git(folder, "init", "-q")
         _commits(folder, 1)
         _, out = run(folder, "--parallel")
-    assert out.startswith("parallel (asked); a serial run is due"), out
+    assert report(out).startswith("parallel (asked); a serial run is due"), out
 
 
 def test_without_git_it_runs_in_parallel_and_says_why():
     with fake_tests({"test_ok.py": "def test_one():\n    pass\n"}) as folder:
         code, out = run(folder, env={"GIT_DIR": str(folder / "no-git-here")})
     assert code == 0, out
-    assert out.startswith("parallel: git is not available here"), out
+    assert report(out).startswith("parallel: git is not available here"), out
 
 
 # ------------------------------------------------------------ T7: interface tests that never block (RF-15, RF-17)
@@ -412,6 +421,14 @@ QT_FILES = {
 
         def test_dialog_exec():
             _app()
+            QDialog().exec()
+        ''',
+    "test_modal_inside.py": '''
+        def test_qt_imported_inside_the_test_then_a_modal():
+            # RF-35: the runner imports no Qt, so the guard is put when the test loads it
+            from PySide6.QtWidgets import QApplication, QDialog
+
+            QApplication.instance() or QApplication([])
             QDialog().exec()
         ''',
     "test_settings.py": '''
@@ -464,6 +481,17 @@ def test_a_modal_dialog_fails_the_test_instead_of_waiting():
     assert "FAIL test_modal.py::test_dialog_exec" in out, out
     assert "a modal dialog was opened in a test: QMessageBox.information" in out, out
     assert "a modal dialog was opened in a test: QDialog.exec" in out, out
+
+
+def test_a_modal_opened_by_a_test_that_imports_qt_itself_fails_too():
+    # RF-35, RF-17: Qt loaded for the first time inside the test function, then a modal dialog
+    needs_gui()
+    with fake_tests({"test_modal_inside.py": QT_FILES["test_modal_inside.py"]}) as folder:
+        for mode in ("--serial", "--parallel"):
+            code, out = run(folder, mode)
+            assert code == 1, out
+            assert "FAIL test_modal_inside.py::test_qt_imported_inside_the_test_then_a_modal" in out, out
+            assert "a modal dialog was opened in a test: QDialog.exec" in out, out
 
 
 def test_settings_go_to_a_temporary_folder_and_the_platform_is_offscreen():
@@ -536,7 +564,9 @@ _LOGGING = textwrap.dedent("""
     import time
 
     def _log(event):
-        with open(os.environ["OGR_FAKE_LOG"], "a", encoding="utf-8") as log:
+        # one file per process: appends of two processes to one file are not atomic on Windows,
+        # and a lost line failed this test now and then (2026-12-07)
+        with open(f"{os.environ['OGR_FAKE_LOG']}.{os.getpid()}", "a", encoding="utf-8") as log:
             log.write(f"{time.time():.6f} {event}\\n")
     """)
 
@@ -550,7 +580,9 @@ TIMED_SUITE = {
 
 def _intervals(log: Path) -> dict[str, tuple[float, float]]:
     times: dict[str, list[float]] = {}
-    for line in log.read_text(encoding="utf-8").splitlines():
+    lines = [line for part in sorted(log.parent.glob(log.name + ".*"))
+             for line in part.read_text(encoding="utf-8").splitlines()]
+    for line in lines:
         stamp, event, name = line.split()
         times.setdefault(name, [0.0, 0.0])[0 if event == "start" else 1] = float(stamp)
     return {name: (a, b) for name, (a, b) in times.items()}
@@ -571,6 +603,7 @@ def test_the_timing_tests_run_at_the_end_with_nothing_else_running():
         results = [line for line in out.splitlines() if line.startswith("ok   ")]
         assert [r.split("::")[1] for r in results[-2:]] == ["test_alpha_timed", "test_beta_timed"], out
         assert len(results) == 5, out
+        assert len(spans) == 5 and all(a and b for a, b in spans.values()), spans
         timed = [spans["test_alpha_timed"], spans["test_beta_timed"]]
         others = [span for name, span in spans.items() if not name.endswith("_timed")]
         for start, end in timed:

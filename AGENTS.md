@@ -48,7 +48,10 @@ python tests/_runner.py -j 8             # en paralelo con 8 procesos
 
 En PowerShell: `.venv\Scripts\python tests\_runner.py`.
 
-El runner (spec 001) corre **en paralelo** por defecto, un proceso por
+El runner es `ogr_coreblock.testing.runner` (spec 001), el mismo que usan
+OGR SupraBlock y OGR InfraBlock: `tests/_runner.py` solo dice lo de este
+repositorio y llama a `runner.cli`. Cada corrida empieza con una línea `tree:`
+y se niega (código 2) si el paquete no resuelve en este árbol. Corre **en paralelo** por defecto, un proceso por
 archivo de test, con la mitad de los procesadores lógicos reducida en lo que
 el procesador ya esté ocupado, y dice cuántos usa y por qué. Corre **en serie**
 él solo cuando han pasado 100 commits desde la última serie sin fallos de este
@@ -83,6 +86,7 @@ Ganará cuando las specs de cálculo añadan archivos.
 | `ogr_coreblock/statistics/` | Distribuciones, muestreo, resultados probabilísticos (spec 010); estadísticas de familias de juntas y pesos de Terzaghi (spec 011) |
 | `ogr_coreblock/io/` | Importación de juntas (spec 011) |
 | `ogr_coreblock/units/` | Unidades de usuario: magnitudes, sistemas, conversión y escritura (spec 012) |
+| `ogr_coreblock/testing/` | Lo que comparten las suites de los tres repositorios: el runner, la regla 9 y la cabecera de licencia (spec 001, RF-32 a RF-45); sin Qt |
 | `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica (`ui/stereonet/`, spec 014), vista 3D (`ui/view3d/`, spec 015), colores de estado y de bloque (`ui/colours.py`), traducciones (`ui/i18n/`); editores comunes (spec 016) |
 | `tests/` | `test_<área>.py`, funciones `test_*` sin argumentos |
 | `docs/decisiones/` | ADR |
@@ -171,7 +175,10 @@ códigos (modo de rotura, motivo de invalidez) que la interfaz traduce.
 ### 3. La interfaz pública es estable y por lotes
 
 Toda función pública acepta y devuelve arrays (un bloque o N muestras con la
-misma llamada), con unidades internas (kN, kPa, m, grados) documentadas. Un
+misma llamada), con unidades internas (kN, kPa, m, grados) documentadas. La
+excepción es `ogr_coreblock.testing`: herramientas de prueba para los
+repositorios de Block, estables pero no de cálculo ni por lotes (spec 001,
+RF-45). Un
 cambio incompatible sigue la regla 5 de «Un núcleo y dos programas».
 
 ### 4. Cabecera de licencia

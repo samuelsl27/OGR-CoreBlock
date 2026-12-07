@@ -210,3 +210,80 @@ def test_the_public_interface_is_declared_in_one_place_and_works_in_batches():
         entries = tuple(e for e in PUBLIC if not e.name.startswith("ogr_coreblock.ui."))
     problems = check_public(entries)
     assert not problems, "\n".join(problems)
+
+
+# ------------------------------------------------------------ T29: ogr_coreblock.testing for the programs (RF-32, RF-45)
+
+#: what OGR SupraBlock and OGR InfraBlock may rely on (RF-45): module -> name -> its parameters, in order
+STABLE = {
+    "ogr_coreblock.testing.runner": {
+        "cli": ["tests_dir", "argv", "config"],
+        "main": ["tests_dir", "serial", "parallel", "jobs", "dev_core", "config"],
+        "pinned_from_pyproject": ["pyproject", "dist"],
+    },
+    "ogr_coreblock.testing.rule9": {
+        "versioned_files": ["root"],
+        "violations": ["root", "files", "metadata"],
+        "binary_metadata": ["path", "data"],
+    },
+    "ogr_coreblock.testing.header": {
+        "header_problems": ["root", "files"],
+    },
+}
+#: the keys of the configuration (RF-33) and the fields of the hooks
+STABLE_KEYS = ("own", "shared", "pinned", "label", "serial_every", "run_folders", "hooks")
+STABLE_HOOKS = ("before_run", "before_file", "after_run")
+
+
+def stable_problems(stable: dict[str, dict[str, list[str]]]) -> list[str]:
+    """``module.name: what is missing or different`` for every stable name of ``stable``."""
+
+    import inspect
+
+    problems = []
+    for module_name, names in stable.items():
+        try:
+            module = importlib.import_module(module_name)
+        except ImportError as error:
+            problems.append(f"{module_name}: {error}")
+            continue
+        for name, parameters in names.items():
+            thing = getattr(module, name, None)
+            if not callable(thing):
+                problems.append(f"{module_name}.{name}: missing")
+                continue
+            have = list(inspect.signature(thing).parameters)
+            if have != parameters:
+                problems.append(f"{module_name}.{name}: parameters {have}, not {parameters}")
+    return problems
+
+
+def test_the_stable_names_of_testing_are_there():
+    import dataclasses
+
+    from ogr_coreblock.testing import runner
+
+    assert stable_problems(STABLE) == [], stable_problems(STABLE)
+    assert tuple(runner._KEYS) == STABLE_KEYS, runner._KEYS
+    assert tuple(f.name for f in dataclasses.fields(runner.Hooks)) == STABLE_HOOKS
+    # the check itself: a name that goes away, or a parameter renamed, is found
+    assert stable_problems({"ogr_coreblock.testing.rule9": {"versions": ["root"]}}) == [
+        "ogr_coreblock.testing.rule9.versions: missing"]
+    assert stable_problems({"ogr_coreblock.testing.header": {"header_problems": ["root", "paths"]}}) == [
+        "ogr_coreblock.testing.header.header_problems: parameters ['root', 'files'], not ['root', 'paths']"]
+
+
+def test_testing_travels_in_the_distribution():
+    # RF-32: what the build packs (setuptools' include) takes the subpackage, and an installed wheel
+    # (the CI's core job) has its modules
+    import fnmatch
+
+    include = _pyproject()["tool"]["setuptools"]["packages"]["find"]["include"]
+    assert any(fnmatch.fnmatch("ogr_coreblock.testing", pattern) for pattern in include), include
+    for name in ("__init__.py", "runner.py", "_suite.py", "rule9.py", "header.py"):
+        assert (ROOT / "ogr_coreblock" / "testing" / name).is_file(), name
+    dist = importlib.metadata.distribution("ogr-coreblock")
+    files = [str(f).replace("\\", "/") for f in dist.files or []]
+    in_tree = Path(dist.locate_file("")).resolve() == ROOT  # the egg-info of the tree, first on the path
+    if not in_tree and any(f.startswith("ogr_coreblock/") for f in files):  # a wheel, not an editable install
+        assert "ogr_coreblock/testing/runner.py" in files and "ogr_coreblock/testing/rule9.py" in files, files

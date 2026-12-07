@@ -26,6 +26,50 @@ Lo comprueba `tests/test_release.py` (spec 001, RF-25).
   extra `[gui]`, y los programas lo reciben por él (pip no admite dos referencias
   git a la misma distribución; decisión de la propietaria del 2026-12-06).
 
+## La suite de un programa: `ogr_coreblock.testing`
+
+Los dos programas prueban con lo mismo que el núcleo (spec 001, RF-32 a
+RF-45), como el resto de la suite con su runner común: el runner, la regla 9 y
+la cabecera de licencia viven en `ogr_coreblock.testing`, solo con la
+biblioteca estándar y sin Qt. Cada programa tiene un `tests/_runner.py` fino
+que dice lo suyo y llama a `runner.cli`:
+
+```python
+import sys
+from pathlib import Path
+
+_TESTS = Path(__file__).resolve().parent
+_ROOT = _TESTS.parent
+sys.path.insert(0, str(_ROOT))  # este árbol primero
+
+from ogr_coreblock.testing import runner  # noqa: E402
+
+CONFIG = {
+    "own": ("ogr_suprablock",),          # sus paquetes: deben resolver dentro de _ROOT
+    "shared": ("ogr_coreblock",),        # el núcleo, en la versión que fija
+    "pinned": {"ogr_coreblock": runner.pinned_from_pyproject(_ROOT / "pyproject.toml", "ogr-coreblock")},
+    "label": "ogr-suprablock",           # su registro de la serie, en su carpeta de git
+    "run_folders": {"OGR_SETTINGS_DIR": "settings"},
+    # "hooks": runner.Hooks(before_run=..., before_file=..., after_run=...),
+}
+
+if __name__ == "__main__":
+    sys.exit(runner.cli(_TESTS, **CONFIG))
+```
+
+- Los procesos de la corrida en paralelo entran por ese mismo archivo, así que
+  cada uno recibe la configuración y los `hooks`.
+- Cada corrida empieza con `tree:` y `shared:`. Si un paquete propio resuelve
+  fuera del repositorio, o el núcleo no tiene la versión fijada, no corre nada
+  y sale con el código 2.
+- `--dev-core` acepta el núcleo de un árbol que se está cambiando
+  (`PYTHONPATH` en ese árbol) y dice `DEV CORE` antes y después de los totales:
+  esa corrida no vale como evidencia de una versión.
+- La regla 9: `rule9.versioned_files(root)`, `rule9.violations(root, files,
+  rule9.binary_metadata)`. La cabecera: `header.header_problems(root, files)`.
+- Lo estable está en `CHANGELOG.md` y en el test de `tests/test_package.py`
+  que lo exige; lo demás de `testing` es interno.
+
 ## Cómo pide un programa un cambio
 
 El código de `ogr_coreblock` solo se cambia en este repositorio. La sesión de un
