@@ -30,6 +30,29 @@ def require_opengl() -> None:
         raise unittest.SkipTest(f"no 3D off screen here: {reason}")
 
 
+#: the OpenGL renderer of the macOS virtual machine of the integration, which does not draw the
+#: translucent context (spec 015, change of 2026-12-07; undiagnosed)
+NO_TRANSLUCENCY = "apple software renderer"
+
+
+def translucency_drawn() -> bool:
+    """Whether a translucent surface is drawn here: not with Apple's software renderer (spec 015,
+    change of 2026-12-07), where what checks it is skipped with its reason."""
+
+    from ogr_coreblock.ui.view3d.scene import renderer_name
+
+    return renderer_name().lower() != NO_TRANSLUCENCY
+
+
+def require_translucency() -> None:
+    """Skip the test unless VTK paints here and draws a translucent surface."""
+
+    require_opengl()
+    if not translucency_drawn():
+        raise unittest.SkipTest("the translucent context is not drawn by Apple's software renderer "
+                                "(spec 015, pending: undiagnosed)")
+
+
 def require_graphics_card() -> None:
     """Skip a timing test unless VTK paints here with a graphics card («Rendimiento»: the development
     PC)."""

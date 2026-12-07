@@ -7,4 +7,4 @@ interface is declared in :mod:`ogr_coreblock.public`; the version below is
 the only place it is written (spec 001, RF-6).
 """
 
-__version__ = "0.0.0"
+__version__ = "0.1.0"

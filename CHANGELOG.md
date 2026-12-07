@@ -10,6 +10,15 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.0 — 2026-12-07 — compatible
+
+Primera versión: no hay ninguna anterior con la que romper. La fijan OGR
+SupraBlock y OGR InfraBlock.
+
+- Conocido: con el renderizador por software de Apple (la máquina virtual de
+  macOS de la integración continua), el contexto translúcido de la vista 3D no
+  se dibuja. Los tests omiten esa comprobación allí, con su motivo, y el
+  diagnóstico sigue pendiente (spec 015, cambio del 2026-12-07).
 - Spec 001: paquete `ogr-coreblock` con la versión escrita una vez
   (`ogr_coreblock.__version__`), el subpaquete `ogr_coreblock.ui` (solo con el
   extra `[gui]`) y la tabla de la interfaz pública (`ogr_coreblock.public`,
