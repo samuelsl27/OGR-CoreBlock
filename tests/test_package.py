@@ -204,5 +204,9 @@ def test_the_public_interface_is_declared_in_one_place_and_works_in_batches():
 
     names = [entry.name for entry in PUBLIC]
     assert len(names) == len(set(names)), "a public name is declared twice"
-    problems = check_public(PUBLIC)
+    entries = PUBLIC
+    if any(importlib.util.find_spec(name) is None for name in GUI_MODULES):
+        # spec 014: the interface pieces exist only with the [gui] extra
+        entries = tuple(e for e in PUBLIC if not e.name.startswith("ogr_coreblock.ui."))
+    problems = check_public(entries)
     assert not problems, "\n".join(problems)

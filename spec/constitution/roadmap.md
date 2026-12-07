@@ -26,7 +26,7 @@ cuanto existe la versión que marca la última columna.
 | 007 | Presiones de agua sobre una junta | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | **Hecho** (2026-12-07) | 0.2.0 |
 | 013 | Escalado de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
-| 014 | Widget de estereográfica | 003 | borrador | 0.2.0 |
+| 014 | Widget de estereográfica | 003 | **Hecho** (2026-12-07) | 0.2.0 |
 | 015 | Vista 3D de bloques | 004 | borrador | 0.2.0 |
 | 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005 | borrador | 0.2.0 |
 | 016b | Editores comunes: bulones y gunita | 008 | borrador | 0.2.0 |
@@ -160,4 +160,16 @@ cuanto existe la versión que marca la última columna.
   14 443,1 kN), la cuña del §9 del manual de túneles (5,208 m³, 5,103 m²) y las reglas del tutorial de
   tamaño de cuña y de las ayudas de escalado. El bloque máximo y la posición del bloque escalado quedan
   en los programas (S-004 RF-2, I-005 RF-2, I-010). Desbloquea S-015 e I-010 y, como blanda, S-004; los
+  programas la reciben con la `v0.2.0`.
+- **014** Widget de estereográfica — 2026-12-07 (`spec/completed/014-ui-estereografica/`):
+  `ogr_coreblock.ui.stereonet` (extra `[gui]`): `StereonetWidget` dibuja con `QPainter` la red de la spec
+  003 con planos (círculo, marca de buzamiento y etiqueta «J1 45/125»), polos con el color de su familia,
+  intersecciones que calcula él, líneas con su trazo radial, conos, nubes de polos y rejillas polar,
+  ecuatorial y personalizada; roturas con el color de estado y un anillo; leyenda que se mueve y no tapa
+  la red; menú contextual con las mismas acciones que el programa pone en su menú; diálogo de opciones no
+  modal; texto para la barra de estado; edición arrastrando el polo o el círculo (1°, libre con Ctrl,
+  Escape cancela) y en campos; PNG, SVG y portapapeles; temas e idiomas en vivo. `ogr_coreblock.ui.colours`
+  (colores de estado por tema, contraste ≥ 3:1) y el español de las piezas. Validada contra las funciones
+  de la spec 003 (1e-12 en el disco), la ec. 12 de las notas de Amadei (Priest 1985) y WCAG 2.1; 20 planos,
+  50 intersecciones y 10⁴ polos en ≈ 25 ms. Desbloquea, con C-015, S-010 e I-011, y con C-016a, I-004; los
   programas la reciben con la `v0.2.0`.

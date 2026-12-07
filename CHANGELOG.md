@@ -112,5 +112,17 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   N, R, K de Fisher, desviación y conos de variabilidad y de confianza, con o
   sin pesos) y `terzaghi_weights` (`TraverseKind`). Códigos nuevos al final de
   `Code` (95-104).
+- Spec 014 (extra `[gui]`): `ogr_coreblock.ui.stereonet`, el widget de
+  estereográfica de los dos programas. `StereonetWidget` dibuja con `QPainter`
+  los planos (círculo, marca y etiqueta «J1 45/125»), polos con el color de su
+  familia, intersecciones que calcula él, líneas con su trazo radial, conos,
+  nubes de polos y rejillas de la spec 003, con las roturas resaltadas con un
+  anillo y una leyenda que se mueve; menú contextual y acciones para el menú
+  del programa, diálogo de opciones no modal, texto para la barra de estado,
+  edición arrastrando el polo o el círculo (paso de 1°, libre con Ctrl,
+  Escape cancela) y en campos, y salida a PNG, SVG y portapapeles; datos y
+  opciones en `StereonetData` y `StereonetOptions` (con diccionario). En
+  `ogr_coreblock.ui`: los colores de estado por tema (`colours`) y el español
+  de las piezas, registrado al importar.
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).

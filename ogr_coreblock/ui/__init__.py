@@ -20,3 +20,11 @@ if _missing:
         + '). Install it with: python -m pip install "ogr-coreblock[gui] @ '
         'git+https://github.com/samuelsl27/OGR-CoreBlock@vX.Y.Z"')
 del _missing
+
+# spec 014, RF-17: the Spanish of the pieces, registered once with OGR-GUI's tr(); it changes no
+# translation of OGR-GUI (tests/test_ui_texts.py)
+from ogr_ui.i18n import add_translations as _add_translations  # noqa: E402
+
+from .i18n import ES as _ES  # noqa: E402
+
+_add_translations("es", _ES)
