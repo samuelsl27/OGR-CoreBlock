@@ -31,6 +31,11 @@ from ogr_coreblock.orientation import (
     unproject,
 )
 
+#: the tests that measure time: the runner runs them at the end, on their own (spec 001, RF-29)
+TIMED = (
+    "test_the_projection_is_fast_enough",
+)
+
 S2 = np.sqrt(2.0)
 
 

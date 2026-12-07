@@ -14,6 +14,11 @@ from ogr_coreblock.orientation import Code
 from ogr_coreblock.public import PUBLIC
 from ogr_coreblock.strength import shear_strength
 
+#: the tests that measure time: the runner runs them at the end, on their own (spec 001, RF-29)
+TIMED = (
+    "test_a_million_mixed_strengths_in_less_than_a_fifth_of_a_second",
+)
+
 
 def _calculations():
     """(name, function, example) of every public calculation of spec 005."""

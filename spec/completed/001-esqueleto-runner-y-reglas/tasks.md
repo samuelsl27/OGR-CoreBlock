@@ -51,6 +51,9 @@ en la misma tarea que el código que prueban, y primero. Toda la suite con
   `test_ui_*.py` (leído del AST, sin cargarlos) sale omitido con el motivo. — RF-16
   - Hecho cuando: el runner lanzado con un `PYTHONPATH` que tapa `PySide6` sobre una carpeta con un `test_ui_x.py` de dos tests da `Skipped: 2` con el motivo «extra [gui] no instalado», y sin taparlo da `Passed: 2`.
 
+- [x] **T21** (cambio del 2026-12-07) Tests de tiempos al final y solos: `TIMED` leído del AST, fase normal sin ellos y fase final en un proceso (paralelo y serie), línea del modo, fallos por nombres que no existen; `TIMED` en los 7 archivos con tests de rendimiento; `AGENTS.md` y `tests/README.md`. — RF-29, RF-30, RF-31
+  - Hecho cuando están en verde en `tests/test_runner.py`: con una suite falsa, los tests de `TIMED` salen después de todos los demás en serie y en paralelo, con el mismo informe; un test de tiempos no coincide con ningún otro en marcha (lo comprueba un archivo falso que apunta en un fichero cuándo empieza y acaba cada test); la línea del modo dice cuántos; un nombre de `TIMED` que no existe y un `TIMED` mal formado son fallos; un archivo que no carga falla una sola vez; y la suite entera en los dos modos.
+
 ## Paquete y capas
 
 - [x] **T9** Versión única y subpaquete de interfaz: `pyproject.toml` con
@@ -193,3 +196,18 @@ queda se comprueba con la primera etiqueta:
       «núcleo», 54 pasados y 7 omitidos por falta del extra).
 - [ ] `pip install` por etiqueta, sin extras y con `[gui]`: con la primera
       etiqueta (`v0.1.0`, que no es de esta spec).
+
+## Cambio del 2026-12-07 (T21)
+
+- RF-29: `test_runner::test_the_timing_tests_run_at_the_end_with_nothing_else_running` (`TIMED` como
+  tupla y como lista). RF-30: el mismo test, en serie y en paralelo (al final, sin solaparse con
+  ningún otro, el mismo informe, la línea del modo), y
+  `test_runner::test_a_suite_without_timing_tests_says_nothing_about_them`. RF-31:
+  `test_runner::test_a_timing_test_that_does_not_exist_or_a_bad_declaration_is_a_failure` (también el
+  archivo que no carga, un solo fallo). Todo en verde; suite entera 489 pasados en serie y en paralelo.
+- `TIMED` declarado en los 10 tests de rendimiento de 7 archivos.
+- Medido al cerrar: el test de la 005 tarda un 20 % más en el proceso común (0,15–0,17 s) que en uno
+  nuevo (0,13–0,14 s), y con el PC ocupado por otros programas falló una vez de cinco corridas
+  (0,217 s). La propietaria decide dejarlo así (2026-12-07): el PC de desarrollo prueba varios
+  programas a la vez y es normal que tarde más.
+

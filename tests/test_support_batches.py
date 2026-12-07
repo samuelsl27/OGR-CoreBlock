@@ -14,6 +14,11 @@ from ogr_coreblock.orientation import Code
 from ogr_coreblock.public import PUBLIC
 from test_support_bolts import slope_wedge
 
+#: the tests that measure time: the runner runs them at the end, on their own (spec 001, RF-29)
+TIMED = (
+    "test_ten_thousand_blocks_with_twenty_bolts_in_less_than_half_a_second",
+)
+
 
 def _calculations():
     """(name, function, example) of every public calculation of spec 008."""

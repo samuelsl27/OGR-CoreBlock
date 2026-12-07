@@ -42,6 +42,10 @@ UI_PREFIX = "test_ui_"
 SERIAL_EVERY = 100
 #: the record of the last green serial run, inside the clone's git folder (RF-11)
 RECORD_NAME = "ogr-coreblock-serial-run.json"
+#: the constant a test file names its timing tests in (RF-29), and the phases of a run (RF-30):
+#: everything, all but the timing tests, only the timing tests
+TIMED_NAME = "TIMED"
+ALL, NORMAL, TIMED = "all", "normal", "timed"
 
 Report = Callable[[str, str, str], None]  # (status, "file::test", trace or reason)
 
@@ -199,24 +203,81 @@ def declared_tests(path: Path) -> list[str]:
                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"))
 
 
-def run_file(path: Path, report: Report, start: Callable[[str], None] = lambda _: None) -> None:
-    """Run the tests of one file in this process, in alphabetical order.
+def declared_timed(path: Path) -> tuple[list[str], str | None]:
+    """The names a file gives in ``TIMED`` (RF-29), read without running it, and what is wrong with
+    the declaration (None when it is a tuple or list of texts, or there is none)."""
+
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except (OSError, SyntaxError, ValueError):
+        return [], None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == TIMED_NAME for t in node.targets):
+            value = node.value
+            if isinstance(value, (ast.Tuple, ast.List)) and all(
+                    isinstance(item, ast.Constant) and isinstance(item.value, str) for item in value.elts):
+                return [item.value for item in value.elts], None
+            return [], f"{TIMED_NAME} must be a tuple of the names of test functions of the file"
+    return [], None
+
+
+def timing_tests(files: list[Path]) -> tuple[list[Path], int, list[tuple[str, str]]]:
+    """The files with timing tests, how many there are, and the failures of their declarations
+    (RF-30, RF-31): a ``TIMED`` that is not a tuple of texts, or a name that is not a test of the
+    file (a file that does not load is not looked at here: its ``<load>`` failure says it)."""
+
+    with_timed, count, problems = [], 0, []
+    for path in files:
+        names, problem = declared_timed(path)
+        if problem:
+            problems.append((f"{path.name}::{TIMED_NAME}", problem + "\n"))
+        tests = set(declared_tests(path))
+        real = [name for name in names if name in tests]
+        for name in names:
+            if name not in tests:
+                problems.append((f"{path.name}::{name}",
+                                 f"declared in {TIMED_NAME} but the file has no test of that name\n"))
+        if real:
+            with_timed.append(path)
+            count += len(real)
+    return with_timed, count, problems
+
+
+def run_file(path: Path, report: Report, start: Callable[[str], None] = lambda _: None, phase: str = ALL) -> None:
+    """Run the tests of one file in this process, in alphabetical order: all of them, all but its
+    timing tests (``NORMAL``) or only them (``TIMED``; RF-30).
 
     ``report`` gets ok, FAIL or SKIP. A file that cannot be loaded is one failure, ``<load>``; one
-    that raises ``unittest.SkipTest`` while loading skips each of its tests."""
+    that raises ``unittest.SkipTest`` while loading skips each of its tests. In the ``TIMED`` phase a
+    file that does not load skips its timing tests: its failure was told in the ``NORMAL`` one."""
 
+    timed = set(declared_timed(path)[0])
+
+    def chosen(name: str) -> bool:
+        return phase == ALL or (name in timed) == (phase == TIMED)
+
+    if phase == TIMED and not timed:
+        return
     try:
         module = _load(path)
     except unittest.SkipTest as skip:
         for name in declared_tests(path):
-            report(SKIP, f"{path.name}::{name}", str(skip))
+            if chosen(name):
+                report(SKIP, f"{path.name}::{name}", str(skip))
         return
     except BaseException as exc:  # noqa: BLE001  (a SystemExit while loading is a failure too)
         if isinstance(exc, KeyboardInterrupt):
             raise
-        report(FAIL, f"{path.name}::<load>", traceback.format_exc())
+        if phase == TIMED:
+            for name in declared_tests(path):
+                if chosen(name):
+                    report(SKIP, f"{path.name}::{name}", f"{path.name} does not load (its <load> failure above)")
+        else:
+            report(FAIL, f"{path.name}::<load>", traceback.format_exc())
         return
     for name, fn in _test_functions(module):
+        if not chosen(name):
+            continue
         label = f"{path.name}::{name}"
         start(label)
         guard_modal_dialogs()
@@ -279,22 +340,27 @@ class Result:
 # ------------------------------------------------------------ serial
 
 
-def run_serial(files: list[Path], out: TextIO) -> Result:
-    """Every test in this process, one after another, file by file."""
+def run_serial(files: list[Path], out: TextIO, timed: list[Path] = ()) -> Result:
+    """Every test in this process, one after another, file by file; the timing tests of ``timed``
+    at the end (RF-30)."""
 
     result = Result()
     folder = prepare_process()
     try:
-        _run_files(files, result, out)
+        _run_files(files, result, out, NORMAL)
+        for path in timed:
+            run_file(path, lambda status, label, trace: (result.add(status, label, trace, out), out.flush()),
+                     phase=TIMED)
     finally:
         end_process(folder)
     return result
 
 
-def _run_files(files: list[Path], result: Result, out: TextIO) -> None:
+def _run_files(files: list[Path], result: Result, out: TextIO, phase: str = ALL) -> None:
     for path in files:
         began = time.perf_counter()
-        run_file(path, lambda status, label, trace: (result.add(status, label, trace, out), out.flush()))
+        run_file(path, lambda status, label, trace: (result.add(status, label, trace, out), out.flush()),
+                 phase=phase)
         result.durations[path.name] = round(time.perf_counter() - began, 1)
 
 
@@ -478,8 +544,9 @@ def commits_since(where: Path) -> tuple[bool, int | None]:
 # ------------------------------------------------------------ the worker: one file, in its own process
 
 
-def worker(path: Path) -> int:
-    """Run one file and say how it goes on stdout, line by line, for the parallel run."""
+def worker(paths: list[Path], phase: str = ALL) -> int:
+    """Run files (one, or the timing tests of several) and say how it goes on stdout, line by line,
+    for the parallel run."""
 
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
@@ -496,7 +563,8 @@ def worker(path: Path) -> int:
 
     folder = prepare_process()
     try:
-        run_file(path, report, start)
+        for path in paths:
+            run_file(path, report, start, phase)
     finally:
         end_process(folder)
     print(f"{MARK}done", flush=True)
@@ -520,18 +588,19 @@ class ParallelRun:
     """One process per test file, ``workers`` at a time; each file printed when it ends."""
 
     def __init__(self, files: list[Path], workers: int, out: TextIO,
-                 durations: dict[str, float] | None = None) -> None:
+                 durations: dict[str, float] | None = None, timed: list[Path] = ()) -> None:
         self.files = _order(files, durations or {})
+        self.timed = list(timed)
         self.workers = workers
         self.out = out
         self.result = Result()
         self._procs: set[subprocess.Popen] = set()
         self._lock = threading.Lock()
 
-    def _one(self, path: Path):
+    def _one(self, paths: list[Path], phase: str):
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
         began = time.perf_counter()
-        proc = subprocess.Popen([sys.executable, str(RUNNER), "--worker", str(path)],
+        proc = subprocess.Popen([sys.executable, str(RUNNER), "--phase", phase, "--worker", *map(str, paths)],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
         with self._lock:
             self._procs.add(proc)
@@ -540,10 +609,12 @@ class ParallelRun:
         finally:
             with self._lock:
                 self._procs.discard(proc)
-        return path, proc.returncode, out, err, time.perf_counter() - began
+        name = paths[0].name if phase == NORMAL else "the timing tests"
+        return name, proc.returncode, out, err, time.perf_counter() - began
 
-    def _take(self, path: Path, code: int, out: bytes, err: bytes, seconds: float) -> None:
-        self.result.durations[path.name] = round(seconds, 1)
+    def _take(self, name: str, code: int, out: bytes, err: bytes, seconds: float) -> None:
+        if name.endswith(".py"):
+            self.result.durations[name] = round(seconds, 1)
         status = label = None
         trace: list[str] = []
         last_start = None
@@ -576,11 +647,11 @@ class ParallelRun:
         if code in (0, 1) and done:
             pass
         elif done:  # RF-27: it ended badly after finishing its tests; their results count
-            self.result.warnings.append(f"{path.name}: the process exited with code {_hex(code)} after "
+            self.result.warnings.append(f"{name}: the process exited with code {_hex(code)} after "
                                         f"finishing its tests; their results count\n{error_tail}")
         else:  # RF-14: it died before finishing
             started = last_start or "none (while loading the file)"
-            self.result.add(FAIL, f"{path.name}::<process>",
+            self.result.add(FAIL, f"{name}::<process>",
                             f"the process ended with code {_hex(code)} before finishing its tests; "
                             f"last test started: {started}\n{error_tail}\n", self.out)
         self.out.flush()
@@ -597,11 +668,13 @@ class ParallelRun:
     def run(self) -> Result:
         pool = ThreadPoolExecutor(self.workers)
         try:
-            pending = {pool.submit(self._one, path) for path in self.files}
+            pending = {pool.submit(self._one, [path], NORMAL) for path in self.files}
             while pending:
                 finished, pending = wait(pending, timeout=0.2, return_when=FIRST_COMPLETED)
                 for future in finished:
                     self._take(*future.result())
+            if self.timed:  # RF-30: one process, with nothing else running
+                self._take(*self._one(self.timed, TIMED))
         except BaseException:
             # never leave test processes behind (Ctrl+C included)
             self._stop()

@@ -116,6 +116,13 @@ Runner de tests:
   tests de `ogr_coreblock.ui` como omitidos con ese motivo, sin contarlos como pasados.
 - **RF-17** (ubicuo): EL SISTEMA correrá los tests de interfaz sin pantalla, sin bloquear (ningún
   diálogo modal esperando) y sin escribir en los ajustes del usuario.
+- **RF-29** (ubicuo): EL SISTEMA permitirá declarar, en su archivo, qué tests miden tiempos (los de
+  «Rendimiento» de cada spec), sin depender de su nombre.
+- **RF-30** (evento): CUANDO la suite tenga tests de tiempos, EL SISTEMA los correrá después de todos
+  los demás, en un solo proceso y sin ningún otro test en marcha, también en paralelo, y dirá en la
+  línea del modo cuántos son y que van al final; su resultado entra en el mismo informe (RF-13).
+- **RF-31** (no deseado): SI un archivo declara como test de tiempos uno que no existe, ENTONCES EL
+  SISTEMA lo contará como fallo, con el archivo y el nombre.
 
 Integración continua:
 
@@ -191,6 +198,9 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
 - macOS, donde el runner no mide la ocupación del procesador: usa la mitad de los lógicos y lo dice.
 - La interfaz pública todavía vacía (RF-7): el mecanismo se demuestra con una tabla de prueba.
 - Equipo con un solo procesador lógico, o ya ocupado al 100 %.
+- Un archivo con todos sus tests de tiempos (no queda nada para la fase en paralelo), y una suite sin
+  ninguno (no hay fase final).
+- Un test de tiempos que falla o mata su proceso: se informa como cualquier otro (RF-13, RF-14).
 
 ## Fuera de alcance
 
@@ -209,6 +219,24 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
 - [x] `docs/consumidores.md` con la columna «Desde» y el procedimiento de cambio; `AGENTS.md`
       con los dos modos de la suite y los tiempos medidos.
 - [ ] Primera etiqueta `v0.1.0` cuando lo pida el roadmap (no con esta spec sola).
+
+## Cambio 2026-12-07: los tests de tiempos, al final y solos (RF-29 a RF-31)
+
+[DECIDIDO 2026-12-07, propietaria: RF-29 a RF-31 aprobados tal como están.] Motivo, medido: el test de rendimiento de la
+spec 005 (10⁶ resistencias en menos de 0,2 s) tarda 0,137 s con la máquina libre, pero con la suite
+corriendo en paralelo su mediana sube a 0,17 s y su máximo a 0,19 s, y su tiempo de CPU sube igual
+que el de reloj: no espera turno, compite por memoria y frecuencia con los procesos vecinos. Desde que
+la spec 008 añadió su test de rendimiento (unos 30 MB por llamada), el de la 005 ha fallado en 4 de
+unas 9 corridas en paralelo y en ninguna en serie ni en la integración continua (un proceso). Los
+tests de tiempos miden la máquina además del código cuando comparten el procesador.
+
+- Se declaran en su archivo, no por el nombre: hoy son 10 en 7 archivos, y no todos dicen «in less
+  than».
+- Corren al final en un solo proceso para que ninguno moleste a otro; en serie el orden también cambia
+  (al final), para que los dos modos den lo mismo.
+- Alternativas descartadas: subir los límites (cambiaría las specs y el código ya cumple), medir
+  tiempo de CPU (también sube con la carga, medido), repetir más veces la medida (lo hace más raro,
+  no lo quita, y alarga la suite).
 
 ## Dudas abiertas
 
