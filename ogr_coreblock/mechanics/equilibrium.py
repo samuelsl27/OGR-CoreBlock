@@ -169,10 +169,11 @@ def sliding_direction(normals, weight, active=0.0, *, seismic=0.0, seismic_direc
 class _Block:
     """The valid blocks of a call, with what does not depend on the passive force."""
 
-    def __init__(self, inward, areas, model, params, waviness, max_angle, force):
+    def __init__(self, inward, areas, model, params, waviness, max_angle, force, factor=None):
         n, m = inward.shape[:2]
         self.n, self.m = n, m
         self.inward, self.areas, self.force = inward, areas, force
+        self.factor = factor  # spec 009 (RF-18): the divisor of the strength of each face, or None
         self.joint = (model.ravel(), params.reshape(-1, 4), waviness.ravel())
         self.max_angle = max_angle.ravel()
         self.mode, self.faces, self.direction = _kinematics.choose(inward, force)
@@ -203,6 +204,9 @@ class _Block:
         for name, value in vars(self).items():
             if name in ("n", "m"):
                 continue
+            if value is None:  # no divisor of the strength (spec 009)
+                setattr(part, name, None)
+                continue
             if name == "joint":
                 value = tuple(v.reshape(self.n, self.m, *v.shape[1:])[rows].reshape(-1, *v.shape[1:])
                               for v in value)
@@ -231,7 +235,11 @@ class _Block:
                             max_angle=self.max_angle)
         shape = (self.n, self.m)
         shear = faces.shear.reshape(shape) * self.cos
-        return (normal, faces.tensile.reshape(shape), faces.normal_stress.reshape(shape), shear)
+        tensile = faces.tensile.reshape(shape)
+        if self.factor is not None:  # spec 009: design strength, shear and tension (RF-18)
+            shear = shear / self.factor
+            tensile = tensile / self.factor
+        return (normal, tensile, faces.normal_stress.reshape(shape), shear)
 
     def unsupported_fs(self):
         """FS = Σ (Jᵢ + Tᵢ) / (A · ŝ) with the normal forces of A (RF-10)."""
@@ -278,7 +286,7 @@ def _check_faces(codes: _batch.Codes, areas, model, params, waviness) -> None:
 
 def block_equilibrium(normals, areas, model, params, waviness, weight, active=0.0, passive=0.0, *,
                       seismic=0.0, seismic_direction=None, exposed=None, design_fs=1.0,
-                      max_angle=None) -> EquilibriumResult:
+                      max_angle=None, strength_factor=None) -> EquilibriumResult:
     """The equilibrium of a rigid block: how it moves and its factors of safety (spec 006, RF-1 to
     RF-22), as the theory manuals of wedges of both reference programs write it (Hoek and Bray
     1981; Wyllie and Mah 2004; Goodman and Shi 1985, ch. 9).
@@ -299,21 +307,28 @@ def block_equilibrium(normals, areas, model, params, waviness, weight, active=0.
     ``seismic_direction`` as :func:`sliding_direction`. ``exposed`` (N, 3), Σ aₖ · n̂ₖ of the
     polygons of the exposed face with their outward normals (m²), asks for the support pressure
     (kPa) that brings ``fs`` to ``design_fs`` (N,) applied as passive, −p · ``exposed``, normal to
-    each polygon and towards the rock (RF-17)."""
+    each polygon and towards the rock (RF-17).
+
+    ``strength_factor`` (N, m), by name, one value per face or one for all (spec 009, RF-18): the
+    divisor of the strength of each face, its Sᵢ and its tension, in the three factors of safety and
+    in the support pressure; what ``ogr_coreblock.design.design_joint`` gives (γRe and the factor of
+    the models that cannot be factored through their parameters). Without it nothing is divided."""
 
     m = _faces_count(normals)
     direction = _direction_or_nan(seismic_direction)
     requested = exposed is not None
     exposed = np.zeros(3) if exposed is None else exposed
     max_angle = np.nan if max_angle is None else max_angle
+    divided = strength_factor is not None
+    strength_factor = 1.0 if strength_factor is None else strength_factor
     (normals, areas, model, params, waviness, weight, active, passive, seismic, direction, exposed,
-     design_fs, max_angle), n = _batch.to_batch(
+     design_fs, max_angle, strength_factor), n = _batch.to_batch(
         (normals, (m, 3)), (_per_face(areas, m), (m,)), (_per_face(model, m), (m,)),
         (_per_face(params, m, (4,)), (m, 4)), (_per_face(waviness, m), (m,)), (weight, 0),
         (_vector(active), 1), (_vector(passive), 1), (seismic, 0), (direction, 1), (exposed, 1),
-        (design_fs, 0), (_per_face(max_angle, m), (m,)))
+        (design_fs, 0), (_per_face(max_angle, m), (m,)), (_per_face(strength_factor, m), (m,)))
     codes = _ordered_codes(normals, areas, model, params, waviness, weight, active, passive, seismic,
-                           direction, exposed, design_fs, max_angle)
+                           direction, exposed, design_fs, max_angle, strength_factor)
     ok = codes.valid
 
     out = _empty(n, m)
@@ -321,7 +336,8 @@ def block_equilibrium(normals, areas, model, params, waviness, weight, active=0.
         rows = np.flatnonzero(ok)
         inward = _inward(normals[rows])
         force = _active_force(inward, weight[rows], active[rows], seismic[rows], direction[rows])
-        block = _Block(inward, areas[rows], model[rows], params[rows], waviness[rows], max_angle[rows], force)
+        block = _Block(inward, areas[rows], model[rows], params[rows], waviness[rows], max_angle[rows], force,
+                       strength_factor[rows] if divided else None)
         _fill(out, rows, block, passive[rows])
         if requested:
             from ._pressure import required_pressure
@@ -339,7 +355,7 @@ def block_equilibrium(normals, areas, model, params, waviness, weight, active=0.
 
 
 def _ordered_codes(normals, areas, model, params, waviness, weight, active, passive, seismic, direction,
-                   exposed, design_fs, max_angle) -> _batch.Codes:
+                   exposed, design_fs, max_angle, strength_factor) -> _batch.Codes:
     """The code of each block: its first bad datum in the order of the arguments (RF-21)."""
 
     codes = _batch.Codes(len(weight))
@@ -351,6 +367,8 @@ def _ordered_codes(normals, areas, model, params, waviness, weight, active, pass
         codes.flag(~(np.isfinite(design_fs) & (design_fs > 0.0)), Code.DESIGN_FS_INVALID)
         codes.flag((~np.isnan(max_angle) & ~((max_angle > 0.0) & (max_angle < 90.0))).any(axis=1),
                    Code.MAX_ANGLE_INVALID)
+        codes.flag(~(np.isfinite(strength_factor) & (strength_factor > 0.0)).all(axis=1),
+                   Code.STRENGTH_FACTOR_INVALID)
     return codes
 
 

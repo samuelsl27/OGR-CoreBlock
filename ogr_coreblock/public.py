@@ -175,6 +175,14 @@ def _random_pressure(rng):
     direction[rng.integers(0, 2, 4).astype(bool)] = np.nan
     return normals, areas, rng.uniform(0.0, 100.0, 4), direction
 
+def _random_factors(rng):
+    """One case of the partial factors of a design standard (spec 009): fifteen factors around 1, the
+    favourable variable one in [0, 1)."""
+
+    factors = rng.uniform(0.8, 1.6, 15)
+    factors[3] = rng.uniform(0.0, 1.0)
+    return factors
+
 #: The public interface, by spec.
 PUBLIC: tuple[Entry, ...] = (
     # spec 002: orientations of planes and lines
@@ -383,4 +391,34 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.support.bolt_crossing", "calculation",
           lambda rng: (*_random_tetrahedron(rng), rng.integers(0, 2, 4), rng.uniform(-3.0, 3.0, (3, 3)),
                        rng.normal(size=(3, 3)), rng.uniform(1.0, 6.0, 3))),
+    # spec 009: design standards and partial factors
+    Entry("ogr_coreblock.design.Factor", "type"),
+    Entry("ogr_coreblock.design.FactorInfo", "type"),
+    Entry("ogr_coreblock.design.FACTORS", "constant"),
+    Entry("ogr_coreblock.design.FACTOR_SLOTS", "constant"),
+    Entry("ogr_coreblock.design.LoadAction", "type"),
+    Entry("ogr_coreblock.design.LoadEffect", "type"),
+    Entry("ogr_coreblock.design.FactorError", "type"),
+    Entry("ogr_coreblock.design.DesignStandard", "type"),
+    Entry("ogr_coreblock.design.STANDARDS", "constant"),
+    Entry("ogr_coreblock.design.NONE", "constant"),
+    Entry("ogr_coreblock.design.StandardsFile", "type"),
+    Entry("ogr_coreblock.design.ImportResult", "type"),
+    Entry("ogr_coreblock.design.StandardFileError", "type"),
+    Entry("ogr_coreblock.design.design_joint", "calculation", lambda rng: (*_random_joint(rng), _random_factors(rng))),
+    Entry("ogr_coreblock.design.design_weight", "calculation",
+          lambda rng: (rng.uniform(0.0, 2000.0), _random_factors(rng))),
+    Entry("ogr_coreblock.design.design_load", "calculation",
+          lambda rng: (rng.normal(scale=100.0, size=3), rng.integers(1, 3), rng.integers(1, 4), _random_factors(rng))),
+    Entry("ogr_coreblock.design.design_water", "calculation",
+          lambda rng: (rng.normal(scale=100.0, size=3), _random_factors(rng))),
+    Entry("ogr_coreblock.design.design_seismic", "calculation",
+          lambda rng: (rng.uniform(0.0, 0.3), _random_factors(rng))),
+    Entry("ogr_coreblock.design.design_bolts", "calculation",
+          lambda rng: (*_random_bolt_property(rng), _random_factors(rng))),
+    Entry("ogr_coreblock.design.design_shotcrete", "calculation",
+          lambda rng: (rng.uniform(500.0, 2000.0, 4), _random_factors(rng))),
+    Entry("ogr_coreblock.design.JointDesignResult", "type"),
+    Entry("ogr_coreblock.design.DesignValueResult", "type"),
+    Entry("ogr_coreblock.design.BoltDesignResult", "type"),
 )

@@ -277,6 +277,14 @@ necesaria». Regla B11 de la guía de interfaz: el resultado dice qué fuerzas f
 - [x] Ningún FS recortado; un lote con bloques estables da infinito y `numpy.isfinite` los separa
   (la cuenta aparte es de la spec 010).
 
+## Cambios posteriores
+
+- **2026-12-07, spec 009 (RF-18 de la 009)**: `block_equilibrium` acepta, por nombre,
+  `strength_factor` (N, m), un divisor de la resistencia de cada cara (Sᵢ y su tracción) en los tres
+  FS y en la presión necesaria, para los coeficientes parciales que no se pueden aplicar a los
+  parámetros (γRe y el de los otros modelos). Opcional: sin él el cálculo es el de esta spec, bit a
+  bit (lo protege su suite).
+
 ## Decisiones de la reevaluación
 
 [PROPUESTO 2026-12-07 en la reevaluación, con su evidencia; la propietaria pidió adaptar la spec y

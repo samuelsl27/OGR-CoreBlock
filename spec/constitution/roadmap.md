@@ -31,7 +31,7 @@ cuanto existe la versión que marca la última columna.
 | 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005 | borrador | 0.2.0 |
 | 016b | Editores comunes: bulones y gunita | 008 | borrador | 0.2.0 |
 | 016c | Editores comunes: distribuciones y normas | 009, 010 | borrador | 0.3.0 |
-| 009 | Normas de diseño y coeficientes parciales | 006 | borrador | 0.3.0 |
+| 009 | Normas de diseño y coeficientes parciales | 006 | **Hecho** (2026-12-07) | 0.3.0 |
 | 010 | Distribuciones y muestreo | 001, 002 | borrador | 0.3.0 |
 | 011 | Importación de juntas | 002, 010 | borrador | 0.3.0 |
 
@@ -101,3 +101,13 @@ cuanto existe la versión que marca la última columna.
   de la tabla 2.1.5 del manual de verificación de cuñas en taludes, el §7 del manual de teoría de
   túneles, la cuenta de la gunita de las ayudas y la presión necesaria de la 006. Desbloquea, con
   C-016b, S-009 e I-009; los programas la reciben con la `v0.2.0`.
+- **009** Normas de diseño y coeficientes parciales — 2026-12-07
+  (`spec/completed/009-normas-de-diseno/`): `ogr_coreblock.design` (los quince coeficientes con su
+  símbolo, grupo y sentido; «none» y el Eurocódigo 7 DA1-C1, DA1-C2, DA2 y DA3 del anejo A de
+  EN 1997-1; normas de usuario y su archivo JSON versionado; y, por lotes, los valores de cálculo de
+  juntas, peso, cargas por su clase, agua, sismo, bulones y gunita) y el divisor de la resistencia de
+  cada cara en `block_equilibrium` (006), validada contra EN 1997-1 (Frank et al. 2004), las capturas
+  de los diálogos de coeficientes de los programas de referencia y el tutorial de diseño con el
+  Eurocódigo 7 del de cuñas en taludes (seis FS con y sin norma a ±0,0001). BS 8006 y el formato de
+  normas del programa de referencia quedaron fuera. Desbloquea C-016c (con C-010) y, como blanda,
+  S-001, S-004, S-008, S-009, I-001, I-003 e I-009; los programas la reciben con la `v0.3.0`.
