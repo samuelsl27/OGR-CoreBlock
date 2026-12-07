@@ -118,3 +118,46 @@ def test_the_core_does_not_load_the_interface_when_run():
     done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "[]", done.stdout
+
+
+# ------------------------------------------------------------ spec 012, RF-11: no calculation converts
+
+#: where the units of the user may be imported: the subpackage of units itself and the interface
+UNITS = "ogr_coreblock.units"
+
+
+def units_violations(root: Path, package: str = "ogr_coreblock") -> list[str]:
+    """``file:line imports name`` for every import of the units outside ``units`` and ``ui``: the
+    core computes in internal units and never converts (spec 012, RF-11)."""
+
+    problems = []
+    for path in sorted((root / package).rglob("*.py")):
+        relative = path.relative_to(root)
+        if relative.parts[:2] in ((package, "ui"), (package, "units")):
+            continue
+        module = _module_name(path, root)
+        for line, name in imports_of(path.read_text(encoding="utf-8"), module, path.name == "__init__.py"):
+            if name == UNITS or name.startswith(UNITS + "."):
+                problems.append(f"{relative.as_posix()}:{line} imports {name}")
+    return problems
+
+
+def test_reading_finds_a_calculation_that_imports_the_units():
+    with tempfile.TemporaryDirectory() as folder:
+        package = Path(folder, "ogr_coreblock")
+        for sub in ("units", "ui", "water"):
+            (package / sub).mkdir(parents=True)
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "units" / "__init__.py").write_text("from .systems import Quantity\n", encoding="utf-8")
+        (package / "ui" / "__init__.py").write_text("from ogr_coreblock.units import Quantity\n",
+                                                    encoding="utf-8")
+        (package / "water" / "__init__.py").write_text("import numpy\nfrom ..units import to_internal\n",
+                                                       encoding="utf-8")
+        found = units_violations(Path(folder))
+    assert found == ["ogr_coreblock/water/__init__.py:2 imports ogr_coreblock.units",
+                     "ogr_coreblock/water/__init__.py:2 imports ogr_coreblock.units.to_internal"], found
+
+
+def test_no_calculation_of_the_core_imports_the_units():
+    found = units_violations(ROOT)
+    assert not found, "\n".join(found)

@@ -76,7 +76,10 @@ def set_statistics(dip, dip_direction, quantity, weight, levels=DEFAULT_CONE_LEV
     ``TERZAGHI_WEIGHT_INVALID`` (a weight of a pole that counts, not a finite positive number), those of
     a plane of spec 002 for a pole that counts (``DIP_NOT_FINITE``, ``DIP_OUT_OF_RANGE``,
     ``DIP_DIRECTION_NOT_FINITE``), ``PROBABILITY_INVALID`` (a level outside (0, 1), for every set) and
-    ``NOT_ENOUGH_VALUES`` (no pole that counts)."""
+    ``NOT_ENOUGH_VALUES`` (no pole that counts).
+
+    Units: dip, dip direction, trend, plunge, the deviation and the semi-angles of the cones in degrees;
+    quantities, weights, N, R, R̄, K and ``levels`` without unit."""
 
     dip = np.asarray(dip, dtype=float)
     size = dip.shape[-1] if dip.ndim else 1
@@ -146,7 +149,9 @@ def terzaghi_weights(dip, dip_direction, traverse_kind, traverse_orientation,
     Codes, in the order of the data: those of the plane of the pole (``DIP_NOT_FINITE``,
     ``DIP_OUT_OF_RANGE``, ``DIP_DIRECTION_NOT_FINITE``), ``TRAVERSE_KIND_UNKNOWN``, those of the
     traverse (of a line: ``TREND_NOT_FINITE``, ``PLUNGE_NOT_FINITE``, ``PLUNGE_OUT_OF_RANGE``; of a
-    plane, those of a plane) and ``BIAS_ANGLE_INVALID``."""
+    plane, those of a plane) and ``BIAS_ANGLE_INVALID``.
+
+    Units: dip, dip direction, ``traverse_orientation`` and ``min_bias`` in degrees; the weights without unit."""
 
     (dip, dip_direction, kind, orientation, min_bias), n = _batch.to_batch(
         (dip, 0), (dip_direction, 0), (traverse_kind, 0), (traverse_orientation, (2,)), (min_bias, 0))

@@ -22,7 +22,7 @@ cuanto existe la versión que marca la última columna.
 | 004 | Poliedros convexos y códigos de semiespacios | 002 | **Hecho** (2026-12-06) | 0.1.0 |
 | 005 | Resistencia de juntas | 001 | **Hecho** (2026-12-07) | 0.1.0 |
 | 006 | Equilibrio de bloque rígido | 004, 005 | **Hecho** (2026-12-07) | 0.1.0 |
-| 012 | Unidades | 001 | borrador | 0.1.0 |
+| 012 | Unidades | 001 | **Hecho** (2026-12-07) | 0.1.0 |
 | 007 | Presiones de agua sobre una junta | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | **Hecho** (2026-12-07) | 0.2.0 |
 | 013 | Escalado de bloques | 004 | borrador | 0.2.0 |
@@ -140,3 +140,13 @@ cuanto existe la versión que marca la última columna.
   filas de testigos orientados, sondeos curvos y clinorregla no se importan (la clinorregla, sin
   fuente que la reproduzca). Desbloquea, como blanda, S-003, S-012, I-004 e I-012; los programas la
   reciben con la `v0.3.0`.
+- **012** Unidades — 2026-12-07 (`spec/completed/012-unidades/`): `ogr_coreblock.units` (las trece
+  magnitudes y los seis sistemas de los programas de referencia con sus claves y símbolos, los de la
+  suite; factores exactos desde el pie, la libra y g_n; peso específico del agua de cada sistema;
+  `to_internal` y `from_internal` por lotes, con exponente para el a de la curva potencial;
+  `Quantity.of_unit` para los símbolos de las tablas del núcleo; decimales por magnitud y
+  `UnitSystem.format`, que escribe como `ogr_ui.numbers`, sin ceros falsos), validada contra NIST SP
+  811 (2008), Wyllie y Mah (2004, apéndice IV) y las ayudas de los programas de referencia. Ningún
+  cálculo del núcleo importa `units` (test de capas) y los 97 cálculos públicos anteriores dicen sus
+  unidades en un párrafo «Units:» (test). Tabla en `docs/unidades.md`. Desbloquea S-001, S-002 e
+  I-001 y, como blanda, S-005; los programas la reciben con la `v0.1.0`.

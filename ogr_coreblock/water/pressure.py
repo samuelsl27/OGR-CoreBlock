@@ -84,7 +84,9 @@ def water_table_pressure(points, elevation, hu=1.0, unit_weight=WATER_UNIT_WEIGH
     multiplying the height of water); ``unit_weight`` γw (N,) in kN/m³. Pressures in kPa.
 
     Codes: ``POINT_NOT_FINITE``, ``WATER_ELEVATION_NOT_FINITE``, ``HU_INVALID``,
-    ``UNIT_WEIGHT_INVALID`` (RF-12), the first in this order."""
+    ``UNIT_WEIGHT_INVALID`` (RF-12), the first in this order.
+
+    Units: points and ``elevation`` in m; ``unit_weight`` in kN/m³; pressures in kPa; ``hu`` without unit."""
 
     return _hydrostatic(points, elevation, hu, unit_weight, per_point=False)
 
@@ -98,7 +100,9 @@ def water_surface_pressure(points, surface, hu=1.0, unit_weight=WATER_UNIT_WEIGH
     the program interpolates it; ``hu`` and ``unit_weight`` as in :func:`water_table_pressure`.
 
     Codes as in :func:`water_table_pressure`, with ``WATER_ELEVATION_NOT_FINITE`` for a surface NaN
-    or infinite at some point."""
+    or infinite at some point.
+
+    Units: points and ``surface`` in m; ``unit_weight`` in kN/m³; pressures in kPa; ``hu`` without unit."""
 
     return _hydrostatic(points, surface, hu, unit_weight, per_point=True)
 
@@ -116,7 +120,9 @@ def linear_pressure(points, at, values) -> PressureResult:
     Codes: ``POINT_NOT_FINITE`` (``points`` or ``at``), ``PRESSURE_NOT_FINITE`` (``values``),
     ``POINTS_COLLINEAR`` (``at`` does not span a plane) and ``PRESSURE_NOT_LINEAR`` (no linear
     pressure takes the values within 1e-6 of the largest of them). Fewer than three points is the
-    caller's mistake (``ValueError``)."""
+    caller's mistake (``ValueError``).
+
+    Units: ``points`` and ``at`` in m; ``values`` and the pressures in kPa."""
 
     k = _points_count(points)
     j = _points_count(at)

@@ -56,7 +56,9 @@ def plane_equation(normal, point) -> PlaneEquationResult:
     """The plane n · x = d through a point (spec 002, RF-11).
 
     ``normal`` may have any length and sense: n is the canonical unit normal of RF-4 (pointing up;
-    a horizontal one keeps its sense) and d = n · point, in metres."""
+    a horizontal one keeps its sense) and d = n · point, in metres.
+
+    Units: ``point`` and ``d`` in m; the normal without unit."""
 
     (normal, point), n = _batch.to_batch((normal, 1), (point, 1))
     codes = _batch.Codes(n)
@@ -73,7 +75,9 @@ def normal_towards(normal, d, point) -> VectorResult:
     It is the normal of RF-4 or its opposite: the one that makes n · P > d. ``normal`` and ``d``
     describe the plane with any length and sense of the normal (they are scaled together). A point
     within ``ON_PLANE_TOL_M`` (1e-9 m) of the plane is ``POINT_ON_PLANE``: it has no side. This is
-    how a block turns a normal inwards, outwards or towards an excavation."""
+    how a block turns a normal inwards, outwards or towards an excavation.
+
+    Units: ``d`` and ``point`` in m; the normals without unit."""
 
     (normal, d, point), n = _batch.to_batch((normal, 1), (d, 0), (point, 1))
     codes = _batch.Codes(n)
@@ -97,7 +101,10 @@ def project_on_plane(vector, normal) -> ProjectionResult:
 
     normal = (v · n̂) n̂ and tangential = v − (v · n̂) n̂, so that their sum is the vector. The
     tangential component of the weight on a joint is the direction of sliding on it (Hoek and Bray
-    1981). The vector may be null; the normal may not."""
+    1981). The vector may be null; the normal may not.
+
+    Units: the two components in the unit of ``vector`` (a force in kN, a direction without unit); the normal
+    without unit."""
 
     (vector, normal), n = _batch.to_batch((vector, 1), (normal, 1))
     codes = _batch.Codes(n)
@@ -119,7 +126,9 @@ def apparent_dip(dip, dip_direction, direction) -> AngleResult:
     ψ = atan2(sin δ · cos(α − β), cos δ) so that a vertical plane gives ±90°. ψ is the dip of the
     line where the plane meets the vertical plane of direction β: negative when the plane rises in
     that direction. A vertical plane looked at along its strike (δ = 90°, β = α ± 90°) is that
-    vertical plane itself: ``APPARENT_DIP_UNDEFINED``. One direction may serve a batch of planes."""
+    vertical plane itself: ``APPARENT_DIP_UNDEFINED``. One direction may serve a batch of planes.
+
+    Units: dip, dip direction, direction and apparent dip in degrees."""
 
     (dip, dip_direction, direction), n = _batch.to_batch((dip, 0), (dip_direction, 0), (direction, 0))
     codes = _batch.Codes(n)
@@ -142,7 +151,9 @@ def intersection_line(normal_1, normal_2, tol: float = DEFAULT_TOL_DEG) -> Inter
     not matter. A horizontal line (|l_z| <= sin(tol)) is given with its trend in [0°, 180°).
 
     Two planes are parallel when |n̂₁ × n̂₂| < sin(tol), or exactly parallel: ``PARALLEL`` for that
-    case, without stopping the batch. ``tol`` is in degrees, 1e-4° by default."""
+    case, without stopping the batch. ``tol`` is in degrees, 1e-4° by default.
+
+    Units: trend, plunge and ``tol`` in degrees; the normals and the direction without unit."""
 
     sin_tol = _sin_tol(tol)
     (normal_1, normal_2), n = _batch.to_batch((normal_1, 1), (normal_2, 1))
@@ -177,7 +188,9 @@ def three_plane_point(normals, ds, tol: float = DEFAULT_TOL_DEG) -> PointResult:
     (Cramer's rule for the 3 × 3 system written with cross products: Goldman 1990, «Intersection
     of three planes», Graphics Gems), case by case, so that a singular case does not stop the
     batch. When |n̂₁ · (n̂₂ × n̂₃)| < sin(tol) (two planes parallel, or the three through one line)
-    there is no single point: ``NO_UNIQUE_POINT``. ``tol`` in degrees, 1e-4° by default."""
+    there is no single point: ``NO_UNIQUE_POINT``. ``tol`` in degrees, 1e-4° by default.
+
+    Units: ``ds`` and the point in m; ``tol`` in degrees; the normals without unit."""
 
     sin_tol = _sin_tol(tol)
     (normals, ds), n = _batch.to_batch((normals, 2), (ds, 1))
@@ -214,7 +227,9 @@ def angle_between_planes(normal_1, normal_2) -> AngleResult:
 
     θ = atan2(|n̂₁ × n̂₂|, |n̂₁ · n̂₂|) (Priest 1985): the sense of the normals does not matter. The
     dihedral angle inside a block, from its outward normals, is 180° minus
-    :func:`angle_between_lines` with ``directed=True``."""
+    :func:`angle_between_lines` with ``directed=True``.
+
+    Units: the angle in degrees; the normals without unit."""
 
     sin, cos, codes = _sin_cos(normal_1, normal_2)
     return AngleResult(codes.nan(atan2d(sin, np.abs(cos))), codes.valid, codes.code)
@@ -225,7 +240,9 @@ def angle_between_lines(direction_1, direction_2, directed: bool = False) -> Ang
 
     Without sense (``directed=False``, axes and poles): in [0°, 90°]. With sense (``directed=True``,
     vectors): in [0°, 180°]. θ = atan2(|â × b̂|, â · b̂) (Priest 1985), with atan2 and not arccos so
-    that it keeps its precision near 0° and 180° (plan 002)."""
+    that it keeps its precision near 0° and 180° (plan 002).
+
+    Units: the angle in degrees; the directions without unit."""
 
     sin, cos, codes = _sin_cos(direction_1, direction_2)
     angle = atan2d(sin, cos if directed else np.abs(cos))
@@ -237,7 +254,9 @@ def angle_line_plane(direction, normal) -> AngleResult:
 
     The complement of the angle between the line and the normal: θ = atan2(|l̂ · n̂|, |l̂ × n̂|)
     (Priest 1985): 0° for a line in the plane, 90° for a line along its normal. With the line of
-    intersection of two joints and the third joint, it is the apex angle of a wedge (I-005)."""
+    intersection of two joints and the third joint, it is the apex angle of a wedge (I-005).
+
+    Units: the angle in degrees; the direction and the normal without unit."""
 
     sin, cos, codes = _sin_cos(direction, normal)
     return AngleResult(codes.nan(atan2d(np.abs(cos), sin)), codes.valid, codes.code)

@@ -157,7 +157,11 @@ def bolt_capacity(kind, params, inside, anchored, lengths, table=None) -> Capaci
     ``kind`` (N, M) :class:`BoltType`; ``params`` (N, M, 6) in the order of :data:`BOLT_PARAMETERS`;
     ``inside`` Lw, ``anchored`` La and ``lengths`` L (N, M) in m; ``table`` (N, M, K, 2), distance
     (m) and capacity (kN) with rows of NaN at the end, only for user-defined bolts. A datum per bolt
-    (M, …) is spread to the N cases."""
+    (M, …) is spread to the N cases.
+
+    Units: ``inside``, ``anchored``, ``lengths`` and the distances of ``table`` in m; capacities (T, P, A, S,
+    F and those of ``table``) in kN; the bond strength B in kN/m; the bonded length Lb in m; kinds and failure
+    modes without unit."""
 
     m = _bolts_count(params)
     table, k = _table(table, m)
@@ -186,7 +190,10 @@ def force_diagram(kind, params, lengths, distances, table=None) -> CapacityResul
 
     ``kind`` (N,), ``params`` (N, 6), ``lengths`` (N,) in m, ``distances`` (N, K) in m within
     [0, L], ``table`` (N, Kt, 2) for a user-defined bolt. The result is (N, K). A distance outside
-    the bolt gives ``BOLT_LENGTH_INVALID``."""
+    the bolt gives ``BOLT_LENGTH_INVALID``.
+
+    Units: ``lengths``, ``distances`` and the distances of ``table`` in m; capacities in kN; the parameters as
+    :func:`bolt_capacity`."""
 
     shape = np.shape(distances)
     if len(shape) not in (1, 2):
@@ -264,7 +271,10 @@ def bolt_crossing(normals, ds, kinds, heads, directions, lengths, *, layout: Blo
     (N, m) or (m,): the :class:`~ogr_coreblock.geometry.FaceKind` of each half-space; ``layout`` (by
     name): its convex parts, for a block that is not convex (its kinds must be ``kinds``);
     ``heads`` (N, M, 3) in m, ``directions`` (N, M, 3) from the head into the rock (any length) and
-    ``lengths`` (N, M) in m, or (M, …) for the same bolts in every block."""
+    ``lengths`` (N, M) in m, or (M, …) for the same bolts in every block.
+
+    Units: ``ds``, ``heads``, ``lengths``, ``inside``, ``anchored``, ``entry`` and ``exit`` in m; the normals
+    and ``directions`` without unit; faces and reasons without unit."""
 
     m = _count(normals, 2, "normals", "(m, 3) or (N, m, 3)")
     k = _count(heads, 2, "heads", "(M, 3) or (N, M, 3)")
@@ -402,7 +412,11 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
     each block (:func:`~ogr_coreblock.mechanics.sliding_direction`, with the active forces without
     the active bolts; NaN when stable); by name, per bolt (N, M) or (M,): ``efficiency``
     (:class:`EfficiencyMethod`), ``shear`` (use the shear capacity) and ``active`` (its force goes
-    to the active sum, Method A; else to the passive one, Method B)."""
+    to the active sum, Method A; else to the passive one, Method B).
+
+    Units: capacities, ``magnitude``, ``force`` and the sums ``active`` and ``passive`` in kN; lengths in m;
+    the parameters as :func:`bolt_capacity`; ``directions``, ``normals``, ``movement`` and the efficiency
+    without unit."""
 
     m = _bolts_count(params)
     table, k = _table(table, m)

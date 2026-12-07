@@ -62,7 +62,10 @@ def value_statistics(values, valid=None) -> ValueStatisticsResult:
     valid, finite and infinite among the valid ones and invalid (or NaN), and the mean, the standard
     deviation with n − 1 (Hoek 2007, ch. 8), the minimum and the maximum of the valid finite ones (NaN
     when there are none; the deviation, when fewer than two). Any array of results: factor of safety,
-    required pressure, weight, depth of a wedge."""
+    required pressure, weight, depth of a wedge.
+
+    Units: mean, deviation, minimum and maximum in the internal unit of the values (a factor of safety without
+    unit, a weight in kN, a pressure in kPa); counts without unit."""
 
     values, valid, _, m = _sets(values, valid)
     codes = _batch.Codes(m)
@@ -84,7 +87,9 @@ def reliability_index(mean, std) -> ReliabilityResult:
     With the normal hypothesis β = (μ − 1)/σ, the number of deviations between the mean and the
     critical factor of safety 1; with the lognormal one β_LN = ln(μ/√(1 + V²))/√(ln(1 + V²)), V = σ/μ
     (the reliability index of the helps of the reference programs; Hoek 2007, ch. 8). NaN where it is
-    not defined: a deviation that is not positive, and for the lognormal a mean that is not positive."""
+    not defined: a deviation that is not positive, and for the lognormal a mean that is not positive.
+
+    Units: mean, deviation and indices without unit (factors of safety)."""
 
     (mean, std), n = _batch.to_batch((mean, 0), (std, 0))
     codes = _batch.Codes(n)
@@ -101,7 +106,10 @@ def fs_statistics(fs, valid=None, design_fs=1.0) -> FsStatisticsResult:
     of infinitely stable and of invalid blocks over the generated ones; and both reliability indices of
     :func:`reliability_index` with the mean and deviation of the valid finite ones. A division by no
     blocks is NaN. ``design_fs`` (M,) or one for all; one that is not a finite positive number is
-    ``DESIGN_FS_INVALID`` (spec 006's code)."""
+    ``DESIGN_FS_INVALID`` (spec 006's code).
+
+    Units: factors of safety, ``design_fs``, counts, probabilities, fractions and reliability indices without
+    unit."""
 
     values, valid, (design,), m = _sets(fs, valid, (design_fs, ()))
     codes = _batch.Codes(m)
@@ -134,7 +142,10 @@ def histogram(values, valid=None, bins: int = DEFAULT_BINS, lower=np.nan, upper=
     but still divide); ``cumulative``, the relative frequency up to the upper edge of each interval.
     A limit given that is infinite, or limits that do not grow, is ``HISTOGRAM_RANGE_INVALID``; no
     valid finite value and no range is ``NOT_ENOUGH_VALUES``. ``bins`` that is not a positive integer
-    raises ``ValueError``."""
+    raises ``ValueError``.
+
+    Units: ``lower``, ``upper`` and ``edges`` in the internal unit of the values (a factor of safety without
+    unit, a weight in kN, a pressure in kPa); counts and frequencies without unit."""
 
     if isinstance(bins, bool) or not isinstance(bins, (int, np.integer)) or bins < 1:
         raise ValueError(f"the number of intervals must be a positive integer, got {bins!r}")
@@ -170,7 +181,10 @@ def percentiles(values, valid=None, q=(50.0,)) -> PercentileResult:
     """K percentiles in [0, 100] of M sets of results (spec 010, RF-18), of their valid finite values,
     by linear interpolation between the sorted values (Hyndman and Fan 1996, definition 7; NumPy's).
     ``q`` (K,) or (M, K). A percentile that is NaN or outside [0, 100] is ``PERCENTILE_INVALID``; no
-    valid finite value, ``NOT_ENOUGH_VALUES``."""
+    valid finite value, ``NOT_ENOUGH_VALUES``.
+
+    Units: the percentiles in the internal unit of the values (a factor of safety without unit, a weight in
+    kN, a pressure in kPa); ``q`` in percent, without unit."""
 
     q = np.asarray(q, dtype=float)
     width = q.shape[-1] if q.ndim else 1
@@ -200,7 +214,10 @@ def best_fit(values, valid=None) -> BestFitResult:
     1991, the test of the helps of the reference programs) is that of :func:`ks_statistic`. A candidate
     those values do not define (RF-6), or one that is only positive when there is a negative value, has
     no statistic (NaN). The best is the smallest D (the first in that order if they tie). Values all
-    equal are «Ninguna» with their value; no valid finite value is ``NOT_ENOUGH_VALUES``."""
+    equal are «Ninguna» with their value; no valid finite value is ``NOT_ENOUGH_VALUES``.
+
+    Units: the parameters in the internal unit of the values (a factor of safety without unit, a weight in kN,
+    a pressure in kPa); the statistic without unit."""
 
     values, valid, _, m = _sets(values, valid)
     codes = _batch.Codes(m)

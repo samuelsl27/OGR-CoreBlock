@@ -82,7 +82,7 @@ Ganará cuando las specs de cálculo añadan archivos.
 | `ogr_coreblock/design/` | Normas de diseño y coeficientes parciales (spec 009) |
 | `ogr_coreblock/statistics/` | Distribuciones, muestreo, resultados probabilísticos (spec 010); estadísticas de familias de juntas y pesos de Terzaghi (spec 011) |
 | `ogr_coreblock/io/` | Importación de juntas (spec 011) |
-| `ogr_coreblock/units/` | Unidades (spec 012) |
+| `ogr_coreblock/units/` | Unidades de usuario: magnitudes, sistemas, conversión y escritura (spec 012) |
 | `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica, vista 3D, editores comunes (spec 014–016) |
 | `tests/` | `test_<área>.py`, funciones `test_*` sin argumentos |
 | `docs/decisiones/` | ADR |
@@ -94,7 +94,10 @@ Ganará cuando las specs de cálculo añadan archivos.
 
 Capas en un solo sentido: **todo `ogr_coreblock` salvo `ui` no importa Qt ni
 VTK**, ni sabe de idiomas o unidades de usuario; `ui` importa el núcleo y
-`ogr_ui`; el núcleo nunca importa `ui`. Los programas importan los dos.
+`ogr_ui`; el núcleo nunca importa `ui`. Los programas importan los dos. Las
+unidades de usuario viven solo en `units` (spec 012), sin Qt, para que los
+programas conviertan en su frontera (interfaz, API, MCP): ningún otro módulo
+del núcleo lo importa, porque ningún cálculo convierte (`tests/test_layers.py`).
 
 Fuera del repositorio, en la carpeta del contenedor: `../Referencias/`
 (material de terceros: nunca se publica). Los programas tienen sus propias

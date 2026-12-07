@@ -44,7 +44,9 @@ def normalize_azimuth(azimuth) -> AzimuthResult:
     """An azimuth taken to [0°, 360°) (spec 002, RF-6).
 
     Any finite azimuth describes the same direction modulo 360°; a valid one does not change. A NaN
-    or infinite azimuth is ``AZIMUTH_NOT_FINITE``."""
+    or infinite azimuth is ``AZIMUTH_NOT_FINITE``.
+
+    Units: azimuths in degrees."""
 
     (azimuth,), n = _batch.to_batch((azimuth, 0))
     codes = _batch.Codes(n)
@@ -56,7 +58,9 @@ def azimuth_difference(azimuth_from, azimuth_to) -> AngleResult:
     """The signed difference ``azimuth_to − azimuth_from`` in (−180°, 180°] (spec 002, RF-22).
 
     Positive when ``azimuth_to`` is clockwise from ``azimuth_from``: 0.0001° from 359.9999° to 0°.
-    Its absolute value is the angle between two directions on the compass, for lateral limits."""
+    Its absolute value is the angle between two directions on the compass, for lateral limits.
+
+    Units: azimuths and the difference in degrees."""
 
     (start, end), n = _batch.to_batch((azimuth_from, 0), (azimuth_to, 0))
     codes = _batch.Codes(n)
@@ -69,7 +73,9 @@ def azimuth_difference(azimuth_from, azimuth_to) -> AngleResult:
 
 
 def opposite_azimuth(azimuth) -> AzimuthResult:
-    """The opposite azimuth, ``azimuth + 180°`` in [0°, 360°) (spec 002, RF-22)."""
+    """The opposite azimuth, ``azimuth + 180°`` in [0°, 360°) (spec 002, RF-22).
+
+    Units: azimuths in degrees."""
 
     (azimuth,), n = _batch.to_batch((azimuth, 0))
     codes = _batch.Codes(n)
@@ -89,7 +95,9 @@ def plane_normal(dip, dip_direction) -> VectorResult:
     horizontal towards α: 90/α and 90/(α + 180°) are the same plane with U and L swapped.
 
     A dip outside [0°, 90°] is ``DIP_OUT_OF_RANGE`` (a negative dip is not read as the opposite
-    plane); NaN or infinite data have their ``*_NOT_FINITE`` code (RF-7)."""
+    plane); NaN or infinite data have their ``*_NOT_FINITE`` code (RF-7).
+
+    Units: dip and dip direction in degrees; the normal is a unit vector, without unit."""
 
     (dip, dip_direction), n = _batch.to_batch((dip, 0), (dip_direction, 0))
     codes = _batch.Codes(n)
@@ -106,7 +114,9 @@ def plane_from_normal(normal) -> PlaneResult:
     normal may have any length and sense: it is scaled to 1 and turned upwards (z >= 0); a
     horizontal one keeps its sense, so a vertical plane keeps its dip direction (RF-4). A vertical
     normal gives a horizontal plane with dip direction 0° and ``horizontal`` True (RF-8). A null
-    normal is ``VECTOR_ZERO``; a NaN or infinite one, ``VECTOR_NOT_FINITE``."""
+    normal is ``VECTOR_ZERO``; a NaN or infinite one, ``VECTOR_NOT_FINITE``.
+
+    Units: the normal without unit (any length); dip and dip direction in degrees."""
 
     (normal,), n = _batch.to_batch((normal, 1))
     codes = _batch.Codes(n)
@@ -124,7 +134,9 @@ def line_vector(trend, plunge) -> VectorResult:
     v = (cos p · sin t, cos p · cos t, −sin p) in the axes x East, y North, z up, for trend t and
     plunge p in degrees, the plunge positive downwards (Hoek and Bray 1981, appendix 2; Wyllie and
     Mah 2004, eq. III.6). A negative plunge points up. A plunge outside [−90°, 90°] is
-    ``PLUNGE_OUT_OF_RANGE``."""
+    ``PLUNGE_OUT_OF_RANGE``.
+
+    Units: trend and plunge in degrees; the vector is a unit vector, without unit."""
 
     (trend, plunge), n = _batch.to_batch((trend, 0), (plunge, 0))
     codes = _batch.Codes(n)
@@ -140,7 +152,9 @@ def line_from_vector(vector) -> LineResult:
     The inverse of :func:`line_vector` (Priest 1985): trend = atan2(v_x, v_y),
     plunge = atan2(−v_z, √(v_x² + v_y²)).
     A vector that points up has a negative plunge. A vertical vector has trend 0°, plunge ±90° and
-    ``vertical`` True (RF-8). The vector may have any length; a null one is ``VECTOR_ZERO``."""
+    ``vertical`` True (RF-8). The vector may have any length; a null one is ``VECTOR_ZERO``.
+
+    Units: the vector without unit (any length); trend and plunge in degrees."""
 
     (vector,), n = _batch.to_batch((vector, 1))
     codes = _batch.Codes(n)
@@ -154,7 +168,9 @@ def to_lower_hemisphere(trend, plunge) -> LineResult:
 
     A negative plunge goes to the opposite line (trend + 180°, −plunge); a plunge of 0° keeps the
     trend given. The trend is normalised (RF-6) and otherwise kept: a vertical line keeps its trend
-    (``vertical`` True), so the axis of a shaft still orients its section."""
+    (``vertical`` True), so the axis of a shaft still orients its section.
+
+    Units: trend and plunge in degrees."""
 
     (trend, plunge), n = _batch.to_batch((trend, 0), (plunge, 0))
     codes = _batch.Codes(n)
@@ -173,7 +189,9 @@ def pole_from_plane(dip, dip_direction) -> LineResult:
     """The pole of a plane: the line of its normal pointing down (spec 002, RF-4).
 
     Trend α + 180° (modulo 360°) and plunge 90° − δ (Priest 1985; Hoek and Bray 1981). The pole of
-    a horizontal plane is vertical (``vertical`` True) with the trend α + 180°."""
+    a horizontal plane is vertical (``vertical`` True) with the trend α + 180°.
+
+    Units: dip, dip direction, trend and plunge in degrees."""
 
     (dip, dip_direction), n = _batch.to_batch((dip, 0), (dip_direction, 0))
     codes = _batch.Codes(n)
@@ -188,7 +206,9 @@ def plane_from_pole(trend, plunge) -> PlaneResult:
 
     A pole is a line without sense: one with a negative plunge is taken to the lower hemisphere
     first (RF-23). A vertical pole gives a horizontal plane (``horizontal`` True) that keeps the dip
-    direction trend + 180°."""
+    direction trend + 180°.
+
+    Units: trend, plunge, dip and dip direction in degrees."""
 
     (trend, plunge), n = _batch.to_batch((trend, 0), (plunge, 0))
     codes = _batch.Codes(n)
@@ -218,7 +238,9 @@ def strike_from_dip_direction(dip_direction, rule: str = "right") -> AzimuthResu
 
     ``rule="right"``: right-hand rule, strike = α − 90° (the dip is to the right of the strike,
     looking along it); ``rule="left"``: left-hand rule, strike = α + 90° (Priest 1985). The dip is
-    the same in the two notations."""
+    the same in the two notations.
+
+    Units: dip direction and strike in degrees."""
 
     offset = _strike_offset(rule)
     (dip_direction,), n = _batch.to_batch((dip_direction, 0))
@@ -229,7 +251,9 @@ def strike_from_dip_direction(dip_direction, rule: str = "right") -> AzimuthResu
 
 def dip_direction_from_strike(strike, rule: str = "right") -> AzimuthResult:
     """The dip direction of a plane from its strike (spec 002, RF-9): the inverse of
-    :func:`strike_from_dip_direction` with the same ``rule``."""
+    :func:`strike_from_dip_direction` with the same ``rule``.
+
+    Units: strike and dip direction in degrees."""
 
     offset = _strike_offset(rule)
     (strike,), n = _batch.to_batch((strike, 0))
@@ -244,7 +268,9 @@ def apply_declination(azimuth, declination) -> AzimuthResult:
     true = magnetic + declination, with the declination positive to the East and negative to the
     West (the usual convention of magnetic declination, also the one of the help of the stereonet
     reference program), normalised to [0°, 360°). Which orientations take it (dip directions, strikes, trends) is
-    the caller's choice. One declination may serve a whole batch."""
+    the caller's choice. One declination may serve a whole batch.
+
+    Units: azimuths and declination in degrees."""
 
     (azimuth, declination), n = _batch.to_batch((azimuth, 0), (declination, 0))
     codes = _batch.Codes(n)

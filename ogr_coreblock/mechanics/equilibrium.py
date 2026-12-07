@@ -143,7 +143,10 @@ def sliding_direction(normals, weight, active=0.0, *, seismic=0.0, seismic_direc
     in that order, unconditionally stable if none. A candidate of zero length does not count.
 
     ``normals`` (N, m, 3) outward, ``weight`` (N,) kN, ``active`` (N, 3) kN, ``seismic`` (N,) and
-    ``seismic_direction`` (N, 3): see the module. A = W · (0, 0, −1) + active + k · W · d̂."""
+    ``seismic_direction`` (N, 3): see the module. A = W · (0, 0, −1) + active + k · W · d̂.
+
+    Units: ``weight``, ``active`` and the resultant ``force`` in kN; trend and plunge in degrees; ``seismic``
+    (a fraction of the weight), the normals and the directions without unit."""
 
     m = _faces_count(normals)
     direction = _direction_or_nan(seismic_direction)
@@ -312,7 +315,12 @@ def block_equilibrium(normals, areas, model, params, waviness, weight, active=0.
     ``strength_factor`` (N, m), by name, one value per face or one for all (spec 009, RF-18): the
     divisor of the strength of each face, its Sᵢ and its tension, in the three factors of safety and
     in the support pressure; what ``ogr_coreblock.design.design_joint`` gives (γRe and the factor of
-    the models that cannot be factored through their parameters). Without it nothing is divided."""
+    the models that cannot be factored through their parameters). Without it nothing is divided.
+
+    Units: forces (``weight``, ``active``, ``passive``, normal, shear, tensile, driving and resisting) in kN;
+    ``areas`` and ``exposed`` in m²; stresses and ``required_pressure`` in kPa; trend, plunge, waviness and
+    ``max_angle`` in degrees; factors of safety, ``design_fs``, ``strength_factor``, ``seismic`` and the
+    normals without unit; the joint parameters as spec 005."""
 
     m = _faces_count(normals)
     direction = _direction_or_nan(seismic_direction)
@@ -446,7 +454,9 @@ def mode_allowed(mode, faces, *, falls=True, lifts=True, stable=True, single=Tru
 
     A block that does not pass is excluded, not invalid: its calculation stays as it is and the
     programs count it among the blocks that are not valid (S-015, I-010). A mode that is not one of
-    :class:`FailureMode` (``NONE`` included) or faces out of range give ``FAILURE_MODE_UNKNOWN``."""
+    :class:`FailureMode` (``NONE`` included) or faces out of range give ``FAILURE_MODE_UNKNOWN``.
+
+    Units: modes, faces and flags without unit."""
 
     single = np.asarray(single, dtype=bool)
     double = np.asarray(double, dtype=bool)

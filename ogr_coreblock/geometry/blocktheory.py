@@ -77,7 +77,9 @@ def pyramid(normals, tol: float = DEFAULT_TOL_DEG) -> PyramidResult:
     length. It is empty when no direction satisfies every aᵢ · v ≤ 0 within the angular tolerance
     ``tol`` (degrees, 1e-4° by default, as the decisions «parallel» of spec 002); otherwise
     ``direction`` is a unit vector inside it. A joint pyramid that is empty is a tapered block
-    (Brady and Brown 2004, §9.2)."""
+    (Brady and Brown 2004, §9.2).
+
+    Units: ``tol`` in degrees; the normals and ``direction`` without unit."""
 
     sin_tol = _sin_tol(tol)
     normals = np.asarray(normals, dtype=float)
@@ -119,7 +121,9 @@ def code_digits(codes, n_joints: int = 3) -> DigitsResult:
     """The digits of half-space codes (spec 004, RF-11): one per joint, joint 1 first (the most
     significant), 0 for its upper half-space and 1 for the lower one (Brady and Brown 2004, §9.2),
     so that 011 = 3 is the block ULL. ``np.arange(2 ** n)`` enumerates the 2ⁿ codes in order. A code
-    that is not an integer in [0, 2ⁿ) is ``BLOCK_CODE_OUT_OF_RANGE``, with digits −1."""
+    that is not an integer in [0, 2ⁿ) is ``BLOCK_CODE_OUT_OF_RANGE``, with digits −1.
+
+    Units: codes and digits are integers, without unit."""
 
     n = _n_joints(n_joints)
     (codes,), size = _batch.to_batch((codes, 0))
@@ -131,7 +135,9 @@ def code_digits(codes, n_joints: int = 3) -> DigitsResult:
 
 def code_number(digits) -> CodeNumberResult:
     """The half-space codes (N,) of digits (N, n), joint 1 first (spec 004, RF-11). A digit that is
-    neither 0 nor 1 is ``BLOCK_CODE_OUT_OF_RANGE``, with number −1."""
+    neither 0 nor 1 is ``BLOCK_CODE_OUT_OF_RANGE``, with number −1.
+
+    Units: digits and codes are integers, without unit."""
 
     digits = np.asarray(digits, dtype=float)
     n = digits.shape[-1] if digits.ndim >= 1 else 0
@@ -168,7 +174,9 @@ def code_half_spaces(joint_normals, joint_ds, codes) -> HalfSpacesResult:
     :func:`~ogr_coreblock.orientation.plane_normal` turns to its dip direction), the upper
     half-space (digit 0) is n̂ · x ≥ d̂ and the lower one (digit 1) n̂ · x ≤ d̂ (Brady and Brown 2004,
     §9.2). The result is the block's outward form nᵢ · x ≤ dᵢ: −n̂ and −d̂ for a 0, n̂ and d̂ for a
-    1."""
+    1.
+
+    Units: ``joint_ds`` and the ``ds`` of the result in m; the normals without unit; codes without unit."""
 
     joint_normals = np.asarray(joint_normals, dtype=float)
     n = joint_normals.shape[-2] if joint_normals.ndim >= 2 else 0
@@ -195,7 +203,9 @@ def removability(joint_normals, codes, ep_normals, tol: float = DEFAULT_TOL_DEG)
     normals), the theorems of Goodman and Shi (1985) as given by Brady and Brown (2004, §9.2): the
     block is finite if and only if JP ∩ EP is only the origin, and it is removable if it is finite
     and JP is not only its apex (a block with an empty JP is tapered). ``tol``: the angular
-    tolerance of :func:`pyramid`."""
+    tolerance of :func:`pyramid`.
+
+    Units: the normals and ``direction`` without unit; ``tol`` in degrees; codes and reasons without unit."""
 
     sin_tol = _sin_tol(tol)
     joint_normals = np.asarray(joint_normals, dtype=float)
