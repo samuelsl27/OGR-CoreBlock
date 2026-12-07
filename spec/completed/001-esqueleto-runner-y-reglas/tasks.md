@@ -353,3 +353,15 @@ Suite entera en la rama `spec-001-testing`: **Passed: 900  Failed: 0  Skipped: 0
 
 **Veredicto: completa.** La propietaria dio el OK el 2026-12-07: el cambio queda marcado como hecho
 en la cabecera de la spec y en el roadmap.
+
+---
+
+## Cambio del 2026-12-07: `--skip-timed` (RF-46)
+
+> Estado: aprobadas (2026-12-07; decisión delegada por la propietaria).
+
+- [x] **T32** `--skip-timed` en el runner (y `skip_timed` en `main`), primero sus tests en
+  `tests/test_runner.py`; la integración continua la usa en sus dos trabajos (`tests/test_ci.py`); lista
+  estable, `AGENTS.md`, `tests/README.md`, `docs/consumidores.md` y `CHANGELOG.md`. — RF-46, RF-18, RF-45
+  - Hecho cuando: con una suite falsa con dos tests de tiempos, `--skip-timed` da los dos como omitidos con su motivo, en serie y en paralelo, y la línea del modo lo dice; sin la opción corren como antes; un `TIMED` que nombra un test que no existe sigue siendo fallo con la opción; `test_ci.py` y la suite entera en verde; y la integración continua en verde en la PR sin relanzar ningún trabajo.
+

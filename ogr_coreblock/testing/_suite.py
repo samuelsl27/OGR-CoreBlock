@@ -233,6 +233,21 @@ def split_interface_files(files: list[Path]) -> tuple[list[Path], list[Path], st
             [p for p in files if p.name.startswith(UI_PREFIX)], reason)
 
 
+#: why a timing test is skipped with --skip-timed (RF-46)
+SKIP_TIMED_REASON = "timing test, skipped (--skip-timed): the times of the specs are those of the development PC"
+
+
+def skip_timing_tests(files: list[Path], result: "Result", out: TextIO) -> None:
+    """Report the timing tests of ``files`` as skipped, without running them (RF-46): only the names
+    of ``TIMED`` that are tests of their file (the others are failures, RF-31)."""
+
+    for path in files:
+        tests = set(declared_tests(path))
+        for name in declared_timed(path)[0]:
+            if name in tests:
+                result.add(SKIP, f"{path.name}::{name}", SKIP_TIMED_REASON, out)
+
+
 def skip_files(files: list[Path], reason: str, result: "Result", out: TextIO) -> None:
     for path in files:
         for name in declared_tests(path):

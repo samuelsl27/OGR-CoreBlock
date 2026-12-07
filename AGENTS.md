@@ -44,6 +44,7 @@ python tests/_runner.py                  # toda la suite: la puerta de cada tare
 python tests/_runner.py --serial         # en serie, en un solo proceso
 python tests/_runner.py --parallel       # en paralelo aunque toque la serie
 python tests/_runner.py -j 8             # en paralelo con 8 procesos
+python tests/_runner.py --skip-timed     # sin los tests de tiempos (la integración continua)
 ```
 
 En PowerShell: `.venv\Scripts\python tests\_runner.py`.

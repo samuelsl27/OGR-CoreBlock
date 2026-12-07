@@ -218,7 +218,7 @@ def test_the_public_interface_is_declared_in_one_place_and_works_in_batches():
 STABLE = {
     "ogr_coreblock.testing.runner": {
         "cli": ["tests_dir", "argv", "config"],
-        "main": ["tests_dir", "serial", "parallel", "jobs", "dev_core", "config"],
+        "main": ["tests_dir", "serial", "parallel", "jobs", "dev_core", "skip_timed", "config"],
         "pinned_from_pyproject": ["pyproject", "dist"],
     },
     "ogr_coreblock.testing.rule9": {
