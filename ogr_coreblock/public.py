@@ -217,6 +217,13 @@ def _random_results(rng, n=12):
     fs[rng.random(n) < 0.15] = np.inf
     return fs, rng.random(n) > 0.15
 
+def _random_conversion(rng):
+    """One value to convert (spec 012): any quantity, any system and, now and then, a power other than
+    1 (a compound unit)."""
+
+    power = 1.0 if rng.random() < 0.5 else rng.uniform(-1.0, 2.0)
+    return rng.uniform(-1e3, 1e3), rng.integers(1, 14), rng.integers(1, 7), power
+
 #: The public interface, by spec.
 PUBLIC: tuple[Entry, ...] = (
     # spec 002: orientations of planes and lines
@@ -524,4 +531,18 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.io.ImportSummary", "type"),
     Entry("ogr_coreblock.io.JointImportError", "type"),
     Entry("ogr_coreblock.io.JointImport", "type"),
+    # spec 012: units of the user
+    Entry("ogr_coreblock.units.UnitError", "type"),
+    Entry("ogr_coreblock.units.Quantity", "type"),
+    Entry("ogr_coreblock.units.QuantityInfo", "type"),
+    Entry("ogr_coreblock.units.QUANTITIES", "constant"),
+    Entry("ogr_coreblock.units.UnitSystem", "type"),
+    Entry("ogr_coreblock.units.SystemInfo", "type"),
+    Entry("ogr_coreblock.units.SYSTEMS", "constant"),
+    Entry("ogr_coreblock.units.DEFAULT_SYSTEM", "constant"),
+    Entry("ogr_coreblock.units.to_internal", "calculation", _random_conversion),
+    Entry("ogr_coreblock.units.from_internal", "calculation", _random_conversion),
+    Entry("ogr_coreblock.units.Decimals", "type"),
+    Entry("ogr_coreblock.units.DEFAULT_DECIMALS", "constant"),
+    Entry("ogr_coreblock.units.MAX_DECIMALS", "constant"),
 )

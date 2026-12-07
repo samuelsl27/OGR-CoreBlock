@@ -30,14 +30,18 @@ def _dispersion(values, convert) -> DispersionResult:
 
 def fisher_k(deviation) -> DispersionResult:
     """The Fisher K of an angular standard deviation θ in degrees (spec 010, RF-8): K = (81°/θ)²
-    (Butler 1992). A deviation that is not a finite positive number is ``FISHER_DISPERSION_INVALID``."""
+    (Butler 1992). A deviation that is not a finite positive number is ``FISHER_DISPERSION_INVALID``.
+
+    Units: the deviation in degrees; K without unit."""
 
     return _dispersion(deviation, lambda theta: (BUTLER_DEGREES / theta) ** 2)
 
 
 def fisher_deviation(k) -> DispersionResult:
     """The angular standard deviation in degrees of a Fisher K (spec 010, RF-8): θ = 81°/√K (Butler
-    1992). A K that is not a finite positive number is ``FISHER_DISPERSION_INVALID``."""
+    1992). A K that is not a finite positive number is ``FISHER_DISPERSION_INVALID``.
+
+    Units: K without unit; the deviation in degrees."""
 
     return _dispersion(k, lambda kappa: BUTLER_DEGREES / np.sqrt(kappa))
 
@@ -58,7 +62,9 @@ def fisher_orientations(dip, dip_direction, k, u) -> FisherSampleResult:
 
     Codes, in the order of the data: those of a plane of spec 002 (``DIP_NOT_FINITE``,
     ``DIP_OUT_OF_RANGE``, ``DIP_DIRECTION_NOT_FINITE``), ``FISHER_DISPERSION_INVALID``,
-    ``PROBABILITY_INVALID``."""
+    ``PROBABILITY_INVALID``.
+
+    Units: dip, dip direction and ``angle`` in degrees; ``k`` and ``u`` without unit."""
 
     u = np.asarray(u, dtype=float)
     pairs = u.shape[-2] if u.ndim >= 2 else 1
@@ -97,7 +103,9 @@ def normalize_plane(dip, dip_direction) -> PlaneResult:
     The normal (sin δ sin α, sin δ cos α, cos δ) (spec 002, RF-4) is taken for any δ, not only in
     [0°, 90°], and turned into its plane (spec 002, RF-5): a negative dip, or one over 90°, is the plane
     that dips the other way, and the dip direction is taken to [0°, 360°). Codes: ``DIP_NOT_FINITE``,
-    ``DIP_DIRECTION_NOT_FINITE``."""
+    ``DIP_DIRECTION_NOT_FINITE``.
+
+    Units: dip and dip direction in degrees."""
 
     (dip, dip_direction), n = _batch.to_batch((dip, 0), (dip_direction, 0))
     codes = _batch.Codes(n)

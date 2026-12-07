@@ -258,7 +258,10 @@ def water_force(polygons, pressure, *, outward=None, wet=None, rel_tol: float = 
     ``VECTOR_NOT_FINITE``, ``VECTOR_ZERO`` and ``OUTWARD_IN_PLANE`` for ``outward``, the first in
     this order (a function is only asked for the cases without another code). A ``rel_tol`` outside (0, 1), a ``max_edge`` that is not a finite positive length, or a
     function that gives another shape is the caller's mistake (``ValueError``). See :class:`WaterForceResult` for what it gives;
-    ``total`` is the force spec 006 takes among the active forces (RF-18)."""
+    ``total`` is the force spec 006 takes among the active forces (RF-18).
+
+    Units: polygons, centres and ``max_edge`` in m; pressures in kPa; forces in kN; areas in m²; ``outward``
+    without unit; ``rel_tol`` and ``error`` (relative) without unit."""
 
     f, k = _shape(polygons)
     rel_tol, max_edge = _check_options(rel_tol, max_edge)
@@ -330,7 +333,9 @@ def face_polygons(vertices, faces) -> PolygonsResult:
     its vertices in that order (so its right-hand normal is the outward one) and NaN after the last;
     a half-space that gives no face in a part (a partition, or one the part does not use) gives a
     polygon all NaN. Codes: ``POINT_NOT_FINITE`` for a vertex used by a face that is NaN or infinite.
-    An index below −1 or beyond the vertices is the caller's mistake (``ValueError``)."""
+    An index below −1 or beyond the vertices is the caller's mistake (``ValueError``).
+
+    Units: vertices and polygons in m; indices without unit."""
 
     vertices = np.asarray(vertices, dtype=float)
     faces = np.asarray(faces)

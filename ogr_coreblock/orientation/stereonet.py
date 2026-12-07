@@ -102,7 +102,10 @@ def project(vectors, method: str = "equal_angle", hemisphere: str = "lower",
     other hemisphere is drawn by its opposite (spec 002, RF-23); with ``keep_sense=True`` it is
     drawn at the same point and marked ``other_hemisphere``. Equal angle r = tan((90° − plunge)/2),
     equal area r = √2 · sin((90° − plunge)/2) (Priest 1985; Amadei, eq. 1-2 and 8); the upper
-    hemisphere is the lower turned 180° (Amadei, eq. 4)."""
+    hemisphere is the lower turned 180° (Amadei, eq. 4).
+
+    Units: the vectors without unit (any length); the points of the net without unit (the net is the unit
+    disc)."""
 
     side = _side(method, hemisphere)
     (vectors,), n = _batch.to_batch((vectors, 1))
@@ -121,7 +124,10 @@ def unproject(points, method: str = "equal_angle", hemisphere: str = "lower") ->
     plunge in the lower net; :func:`~ogr_coreblock.orientation.to_lower_hemisphere` gives its
     usual form. In equal area a point farther than √2 is ``BEYOND_PROJECTION``. The centre gives
     trend 0° and ``vertical`` (spec 002, RF-8); the plane of which the line is the pole comes from
-    spec 002 (``plane_from_normal`` or ``plane_from_pole``)."""
+    spec 002 (``plane_from_normal`` or ``plane_from_pole``).
+
+    Units: the points of the net without unit (the net is the unit disc); trend and plunge in degrees; the
+    vector is a unit vector, without unit."""
 
     side = _side(method, hemisphere)
     (points,), n = _batch.to_batch((points, (2,)))
@@ -213,7 +219,10 @@ def small_circle(axes, semi_angles, method: str = "equal_angle", hemisphere: str
     crosses the horizontal plane the polyline is cut at the border and goes on from the opposite
     side (the lines of the other hemisphere by their opposites), with NaN between the pieces.
     θ = 0° is one point; θ = 90° the great circle of the plane normal to the axis; θ > 90° the cone
-    of 180° − θ about the opposite axis. A semi-angle out of range is ``SEMI_ANGLE_OUT_OF_RANGE``."""
+    of 180° − θ about the opposite axis. A semi-angle out of range is ``SEMI_ANGLE_OUT_OF_RANGE``.
+
+    Units: semi-angles and ``step`` in degrees; the axes and the points of the curve without unit (the net is
+    the unit disc)."""
 
     side, samples = _side(method, hemisphere), _samples(step)
     (axes, theta), n = _batch.to_batch((axes, 1), (semi_angles, 0))
@@ -230,7 +239,10 @@ def great_circle(normals, method: str = "equal_angle", hemisphere: str = "lower"
 
     The lines of the plane from border to border, every ``step`` degrees at most: the cone of 90°
     about the normal, so (N, ⌈360/step⌉ + 7, 2) like :func:`small_circle`; its other half retraces
-    the same arc. The great circle of a horizontal plane is the whole border."""
+    the same arc. The great circle of a horizontal plane is the whole border.
+
+    Units: ``step`` in degrees; the normals and the points of the curve without unit (the net is the unit
+    disc)."""
 
     side, samples = _side(method, hemisphere), _samples(step)
     (normals,), n = _batch.to_batch((normals, 1))
@@ -247,7 +259,10 @@ def friction_cone(friction_angles, kind: str = "poles", method: str = "equal_ang
 
     Both have a vertical axis. ``kind="poles"``: semi-angle φ from the centre; the poles of the
     planes that dip less than φ fall inside. ``kind="planes"``: semi-angle 90° − φ, φ from the
-    border, for great circles and intersections. φ out of range is ``FRICTION_ANGLE_OUT_OF_RANGE``."""
+    border, for great circles and intersections. φ out of range is ``FRICTION_ANGLE_OUT_OF_RANGE``.
+
+    Units: friction angles and ``step`` in degrees; the points of the curve without unit (the net is the unit
+    disc)."""
 
     if kind not in ("poles", "planes"):
         raise ValueError(f"kind must be 'poles' or 'planes', not {kind!r}")
@@ -277,7 +292,10 @@ def small_circle_arc(axes, semi_angles, hemisphere: str = "lower") -> CircleResu
     When one end is infinite the cone passes through the focus of the projection (the zenith for the
     lower hemisphere, the nadir for the upper) and projects as a straight line: ``straight`` True,
     centre and radius NaN. The upper hemisphere is computed with the axis reflected in the
-    horizontal plane."""
+    horizontal plane.
+
+    Units: semi-angles in degrees; the axes, the centre and the radius without unit (the net is the unit
+    disc)."""
 
     side = _side("equal_angle", hemisphere)
     (axes, theta), n = _batch.to_batch((axes, 1), (semi_angles, 0))
@@ -309,7 +327,9 @@ def great_circle_arc(normals, hemisphere: str = "lower") -> CircleResult:
     Radius R / cos δ and centre at R · tan δ towards α + 180° in the lower hemisphere and towards α
     in the upper (Amadei, eq. 9-11; the thesis of the stereonet reference program, figure 3.4, after
     Priest 1985): the cone of 90° about the normal. A vertical plane projects as a diameter
-    (``straight``)."""
+    (``straight``).
+
+    Units: the normals, the centre and the radius without unit (the net is the unit disc)."""
 
     (normals,), n = _batch.to_batch((normals, 1))
     return small_circle_arc(normals, np.full(n, 90.0), hemisphere=hemisphere)
@@ -327,7 +347,10 @@ def net(axes, interval: float = 10.0, method: str = "equal_angle", hemisphere: s
     multiples of the interval below 90° (N, K₂, M, 2); each one draws both of its sides, since the
     cones of θ and 180° − θ are the same lines without sense. The polar net is the one of the axis
     000/90 and the equatorial net the one of the axis 000/00 (the help of the stereonet reference
-    program: «Polar, Equatorial or Custom axis»; Amadei, §3-4). The interval is in (0°, 90°]."""
+    program: «Polar, Equatorial or Custom axis»; Amadei, §3-4). The interval is in (0°, 90°].
+
+    Units: ``interval`` and ``step`` in degrees; the axes and the points of the curves without unit (the net
+    is the unit disc)."""
 
     interval = _angle_parameter(interval, "interval", 90.0)
     side, samples = _side(method, hemisphere), _samples(step)
@@ -359,7 +382,9 @@ def border_point(azimuths) -> DiscPointResult:
     """The point of the border of each azimuth, for the ticks of the border (spec 003, RF-14).
 
     (sin α, cos α), exact at the multiples of 90°, the same in both hemispheres (the net is always
-    seen from above). The letters N, E, S, W are text: spec 014."""
+    seen from above). The letters N, E, S, W are text: spec 014.
+
+    Units: azimuths in degrees; the points without unit (the net is the unit disc)."""
 
     (azimuth,), n = _batch.to_batch((azimuths, 0))
     codes = _batch.Codes(n)
@@ -372,7 +397,9 @@ def azimuth_line(azimuths, hemisphere: str = "lower", diameter: bool = False) ->
     """The radial line of each azimuth (spec 003, RF-16): the projection of the lines of that trend
     from horizontal to vertical, from the centre to the border (towards the azimuth in the lower
     hemisphere, towards the opposite one in the upper). With ``diameter=True`` it goes on to the
-    other side. For the axis of a tunnel and the lateral limits of planar sliding and toppling."""
+    other side. For the axis of a tunnel and the lateral limits of planar sliding and toppling.
+
+    Units: azimuths in degrees; the points without unit (the net is the unit disc)."""
 
     side = _side("equal_angle", hemisphere)
     (azimuth,), n = _batch.to_batch((azimuths, 0))

@@ -67,7 +67,10 @@ def shotcrete_force(normals, areas, edge_lengths, kinds, shotcrete, thickness=SH
     spec 004 (``face_normal``, ``face_area``, ``edge_length``); ``kinds`` (N, m) or (m,): the
     :class:`~ogr_coreblock.geometry.FaceKind` of each half-space; ``shotcrete`` (N, m): the faces with
     shotcrete; per face, or one value: ``thickness`` t (m), ``strength`` τ, the shear strength (kPa),
-    ``unit_weight`` γ (kN/m³). A face without shotcrete is not looked at."""
+    ``unit_weight`` γ (kN/m³). A face without shotcrete is not looked at.
+
+    Units: ``areas`` and the area in m²; ``edge_lengths``, the perimeter and ``thickness`` in m; ``strength``
+    in kPa; ``unit_weight`` in kN/m³; the capacity, the force and the weight in kN; the normals without unit."""
 
     m = _faces_count(normals)
     thickness, strength, unit_weight = (_per_face(v, m) for v in (thickness, strength, unit_weight))
@@ -119,7 +122,9 @@ def pressure_force(normals, areas, pressure, direction=None, *, active=False) ->
     in kPa, 0 on a face without it; ``direction`` (N, m, 3): the direction the pressure pushes the
     block along (any length), a row of NaN for the normal; ``active`` (N, m) or one value, by name:
     the face goes to the active sum (Method A), else to the passive one (Method B). A face without
-    pressure is not looked at."""
+    pressure is not looked at.
+
+    Units: ``areas`` in m²; ``pressure`` in kPa; the forces in kN; the normals and ``direction`` without unit."""
 
     m = _faces_count(normals)
     if direction is None:

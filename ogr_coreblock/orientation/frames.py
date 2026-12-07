@@ -49,7 +49,9 @@ from .results import AxesResult, LineResult, PlaneResult, PointResult, TensorRes
 
 def local_axes(trend, plunge) -> AxesResult:
     """The local axes of a line of trend t and plunge p (spec 002, RF-18), as the rows X, Y, Z of
-    an (N, 3, 3) matrix in the global axes. See the module for the convention."""
+    an (N, 3, 3) matrix in the global axes. See the module for the convention.
+
+    Units: trend and plunge in degrees; the axes are unit vectors, without unit."""
 
     (trend, plunge), n = _batch.to_batch((trend, 0), (plunge, 0))
     codes = _batch.Codes(n)
@@ -73,7 +75,9 @@ def _rotate(axes, values, core: int, code: Code) -> tuple[np.ndarray, np.ndarray
 
 
 def vectors_to_local(axes, vectors) -> VectorResult:
-    """Vectors from the global axes to the local ones: v' = R v (spec 002, RF-18)."""
+    """Vectors from the global axes to the local ones: v' = R v (spec 002, RF-18).
+
+    Units: the vectors keep their unit (a force in kN, a direction without unit); the axes without unit."""
 
     axes, vectors, codes = _rotate(axes, vectors, 1, Code.VECTOR_NOT_FINITE)
     with np.errstate(invalid="ignore"):
@@ -82,7 +86,9 @@ def vectors_to_local(axes, vectors) -> VectorResult:
 
 
 def vectors_to_global(axes, vectors) -> VectorResult:
-    """Vectors from the local axes to the global ones: v = Rᵀ v' (spec 002, RF-18)."""
+    """Vectors from the local axes to the global ones: v = Rᵀ v' (spec 002, RF-18).
+
+    Units: the vectors keep their unit (a force in kN, a direction without unit); the axes without unit."""
 
     axes, vectors, codes = _rotate(axes, vectors, 1, Code.VECTOR_NOT_FINITE)
     with np.errstate(invalid="ignore"):
@@ -101,7 +107,9 @@ def _points(axes, origin, points):
 
 def points_to_local(axes, origin, points) -> PointResult:
     """Points from the global axes to the local ones with their origin O (given in global
-    coordinates, metres): x' = R (x − O) (spec 002, RF-18)."""
+    coordinates, metres): x' = R (x − O) (spec 002, RF-18).
+
+    Units: points and origin in m; the axes without unit."""
 
     axes, origin, points, codes = _points(axes, origin, points)
     with np.errstate(invalid="ignore"):
@@ -110,7 +118,9 @@ def points_to_local(axes, origin, points) -> PointResult:
 
 
 def points_to_global(axes, origin, points) -> PointResult:
-    """Points from the local axes to the global ones: x = Rᵀ x' + O (spec 002, RF-18)."""
+    """Points from the local axes to the global ones: x = Rᵀ x' + O (spec 002, RF-18).
+
+    Units: points and origin in m; the axes without unit."""
 
     axes, origin, points, codes = _points(axes, origin, points)
     with np.errstate(invalid="ignore"):
@@ -121,7 +131,9 @@ def points_to_global(axes, origin, points) -> PointResult:
 
 def tensors_to_local(axes, tensors) -> TensorResult:
     """Second-order tensors (stresses) from the global axes to the local ones: σ' = R σ Rᵀ (spec
-    002, RF-18)."""
+    002, RF-18).
+
+    Units: the tensors keep their unit (stresses in kPa); the axes without unit."""
 
     axes, tensors, codes = _rotate(axes, tensors, 2, Code.TENSOR_NOT_FINITE)
     with np.errstate(invalid="ignore"):
@@ -130,7 +142,9 @@ def tensors_to_local(axes, tensors) -> TensorResult:
 
 
 def tensors_to_global(axes, tensors) -> TensorResult:
-    """Second-order tensors from the local axes to the global ones: σ = Rᵀ σ' R (spec 002, RF-18)."""
+    """Second-order tensors from the local axes to the global ones: σ = Rᵀ σ' R (spec 002, RF-18).
+
+    Units: the tensors keep their unit (stresses in kPa); the axes without unit."""
 
     axes, tensors, codes = _rotate(axes, tensors, 2, Code.TENSOR_NOT_FINITE)
     with np.errstate(invalid="ignore"):
@@ -150,7 +164,9 @@ def _orientation(axes, first, second, check) -> tuple[np.ndarray, np.ndarray, np
 
 
 def planes_to_local(axes, dip, dip_direction) -> VectorResult:
-    """The canonical normals of planes (RF-4) written in the local axes (spec 002, RF-18)."""
+    """The canonical normals of planes (RF-4) written in the local axes (spec 002, RF-18).
+
+    Units: dip and dip direction in degrees; the axes and the normals without unit."""
 
     axes, dip, dip_direction, codes = _orientation(axes, dip, dip_direction, _check_plane)
     normal = plane_normal(np.where(codes.valid, dip, 0.0), np.where(codes.valid, dip_direction, 0.0)).vector
@@ -160,7 +176,9 @@ def planes_to_local(axes, dip, dip_direction) -> VectorResult:
 
 def planes_from_local(axes, normals) -> PlaneResult:
     """The dip and dip direction (in the global convention) of planes whose normals are given in
-    the local axes (spec 002, RF-18, RF-5)."""
+    the local axes (spec 002, RF-18, RF-5).
+
+    Units: the axes and the normals without unit; dip and dip direction in degrees."""
 
     axes, normals, codes = _rotate(axes, normals, 1, Code.VECTOR_NOT_FINITE)
     u = unit(normals, codes)
@@ -171,7 +189,9 @@ def planes_from_local(axes, normals) -> PlaneResult:
 
 
 def lines_to_local(axes, trend, plunge) -> VectorResult:
-    """The unit vectors of lines (RF-3) written in the local axes (spec 002, RF-18)."""
+    """The unit vectors of lines (RF-3) written in the local axes (spec 002, RF-18).
+
+    Units: trend and plunge in degrees; the axes and the vectors without unit."""
 
     axes, trend, plunge, codes = _orientation(axes, trend, plunge, _check_line)
     vector = line_vector(np.where(codes.valid, trend, 0.0), np.where(codes.valid, plunge, 0.0)).vector
@@ -181,7 +201,9 @@ def lines_to_local(axes, trend, plunge) -> VectorResult:
 
 def lines_from_local(axes, vectors) -> LineResult:
     """The trend and plunge (in the global convention) of vectors given in the local axes, keeping
-    their sense (spec 002, RF-18, RF-5)."""
+    their sense (spec 002, RF-18, RF-5).
+
+    Units: the axes and the vectors without unit; trend and plunge in degrees."""
 
     axes, vectors, codes = _rotate(axes, vectors, 1, Code.VECTOR_NOT_FINITE)
     u = unit(vectors, codes)

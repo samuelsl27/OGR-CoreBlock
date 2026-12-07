@@ -189,7 +189,10 @@ def check_distribution(kind, params) -> DistributionCheckResult:
 
     Codes in this order (RF-6): ``DISTRIBUTION_UNKNOWN``, ``DISTRIBUTION_PARAMETER_NOT_FINITE``,
     ``RELATIVE_LIMIT_NEGATIVE``, ``STANDARD_DEVIATION_INVALID``, ``MEAN_NOT_POSITIVE``,
-    ``TRIANGULAR_MODE_OUTSIDE``, ``BETA_MOMENTS_INVALID``, ``TRUNCATION_EMPTY``."""
+    ``TRIANGULAR_MODE_OUTSIDE``, ``BETA_MOMENTS_INVALID``, ``TRUNCATION_EMPTY``.
+
+    Units: the mean, the deviation, the relative limits, ``minimum`` and ``maximum`` in the internal unit of
+    the datum (kPa, kN, m, degrees, or without unit); ``mass`` without unit."""
 
     return _Cases(kind, params).limits()
 
@@ -199,7 +202,9 @@ def three_sigma(kind, params) -> ParametersResult:
 
     The exponential, whose deviation is its mean, takes three means; uniform, triangular and «Ninguna»
     have no deviation and do not change. The result is checked as :func:`check_distribution` does,
-    with its codes."""
+    with its codes.
+
+    Units: the parameters in the internal unit of the datum (kPa, kN, m, degrees, or without unit)."""
 
     (kind, params), n = _batch.to_batch((kind, ()), (params, (4,)))
     out = np.array(params, dtype=float)
@@ -234,7 +239,10 @@ def distribution_density(kind, params, x) -> DensityResult:
     F_t(x) = (F(x) − F(a))/m, or (S(a) − S(x))/m when F(a) > 1/2 (the survival function keeps the
     precision in the upper tail), with m the mass of :func:`check_distribution`. A fixed value has the
     step 0/1 at its mean and no density (NaN). A point that is NaN gives NaN. The codes of
-    :func:`check_distribution`."""
+    :func:`check_distribution`.
+
+    Units: the parameters and ``x`` in the internal unit of the datum (kPa, kN, m, degrees, or without unit);
+    ``pdf`` in its inverse; ``cdf`` without unit."""
 
     cases, x = _with_points(kind, params, x)
     return DensityResult(*_density(cases, x), cases.codes.valid, cases.codes.code)
@@ -279,7 +287,10 @@ def distribution_quantile(kind, params, u) -> QuantileResult:
 
     x = F⁻¹(F(a) + u·m), or S⁻¹(S(a) − u·m) in the upper tail, kept inside [a, b]; u = 0 gives a and
     u = 1 gives b. A fixed value gives its mean. ``u`` (K,) or (N, K) in [0, 1]; one that is NaN or
-    outside is ``PROBABILITY_INVALID`` for its case, after the codes of :func:`check_distribution`."""
+    outside is ``PROBABILITY_INVALID`` for its case, after the codes of :func:`check_distribution`.
+
+    Units: the parameters and the values in the internal unit of the datum (kPa, kN, m, degrees, or without
+    unit); ``u`` without unit."""
 
     cases, u = _with_points(kind, params, u)
     bad = ~np.all((u >= 0.0) & (u <= 1.0), axis=1)
@@ -309,7 +320,10 @@ def ks_statistic(kind, params, values) -> KsResult:
     D = max over the n sorted values of max(F_t(xᵢ) − (i − 1)/n, i/n − F_t(xᵢ)), with F_t the
     distribution function of :func:`distribution_density` (Massey 1951; Law and Kelton 1991). Values
     that are NaN do not count (``count`` says how many did); none left is ``NOT_ENOUGH_VALUES``, after
-    the codes of :func:`check_distribution`. ``values`` (K,) or (N, K), in the units of the datum."""
+    the codes of :func:`check_distribution`. ``values`` (K,) or (N, K), in the units of the datum.
+
+    Units: the parameters and ``values`` in the internal unit of the datum (kPa, kN, m, degrees, or without
+    unit); the statistic and the count without unit."""
 
     cases, values = _with_points(kind, params, values)
     count = np.sum(~np.isnan(values), axis=1)

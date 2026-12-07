@@ -76,7 +76,10 @@ def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_T
     be split by the program. An edge of a re-entrant corner, which lies between two parts, is not
     an edge of either: it is not in ``edge_length`` (it only joins two free faces).
 
-    ``rel_tol``: the relative tolerance of RF-15 (1e-9 by default), in (0, 1e-3]."""
+    ``rel_tol``: the relative tolerance of RF-15 (1e-9 by default), in (0, 1e-3].
+
+    Units: ``ds``, vertices, centroids, edge lengths and persistence in m; face areas in m²; the volume in m³;
+    the normals and ``unbounded_direction`` without unit; ``rel_tol`` without unit."""
 
     rel_tol = _check_rel_tol(rel_tol)
     normals, ds, m, n, codes = _half_spaces(normals, ds)
@@ -184,7 +187,9 @@ def cut(normals, ds, cut_normals, cut_ds) -> HalfSpacesResult:
     """The half-spaces of a block cut by a plane (spec 004, RF-3): those of the block and, at the
     end, n · x ≤ d, the side of the plane that is kept (n its outward normal, of any length; to
     keep the side of a point, :func:`~ogr_coreblock.orientation.normal_towards`). The layout of the
-    result is ``layout.cut()`` (a «clip» unless another kind is given)."""
+    result is ``layout.cut()`` (a «clip» unless another kind is given).
+
+    Units: ``ds`` and ``cut_ds`` in m; the normals without unit."""
 
     normals = np.asarray(normals, dtype=float)
     m = normals.shape[-2] if normals.ndim >= 2 else 0
@@ -215,7 +220,9 @@ def trace_lengths(edge_length, over=None) -> TraceResult:
     (:class:`BlockResult`). ``over``: the faces of the set, as m booleans (by default, all). For
     each face i, ``total`` is Σ_{j in the set} edge_length[i, j], the trace along the excavation of
     the tunnel program, and ``longest`` the largest of them, the trace of the slope program (the
-    larger on the slope face and on the upper face)."""
+    larger on the slope face and on the upper face).
+
+    Units: edge lengths and traces in m."""
 
     edge_length = np.asarray(edge_length, dtype=float)
     m = edge_length.shape[-1] if edge_length.ndim >= 2 else 0
@@ -250,7 +257,10 @@ def apex_height(vertices, plane_normals, plane_ds) -> HeightResult:
     vertex farthest from the free surface; on one flat free face, the height of the pyramid. Also
     the index of that vertex in ``vertices`` and the vertex itself. The apex height of the tunnel
     program, measured in the plane of the section to the whole contour, is computed by OGR
-    InfraBlock (I-005, RF-12)."""
+    InfraBlock (I-005, RF-12).
+
+    Units: vertices, ``plane_ds``, the height, the vertex and the point in m; the normals without unit; the
+    index without unit."""
 
     vertices = np.asarray(vertices, dtype=float)
     plane_normals = np.asarray(plane_normals, dtype=float)
@@ -283,7 +293,9 @@ def extent(points, direction) -> LengthResult:
     """The extent of a set of points in a direction (spec 004, RF-9): max − min of their projection
     on it. ``points`` (N, K, 3), with NaN as padding (the vertices of a block, or those of the faces
     the program chooses: the «z length» and the «out-of-plane length» of a tunnel wedge);
-    ``direction`` (N, 3), of any non-zero length."""
+    ``direction`` (N, 3), of any non-zero length.
+
+    Units: points and the length in m; the direction without unit."""
 
     points = np.asarray(points, dtype=float)
     count = points.shape[-2] if points.ndim >= 2 else 0
@@ -315,7 +327,9 @@ def face_angle(face_normals, normals_g, normals_h, tol: float = DEFAULT_TOL_DEG)
     (n_h · u <= 0), and likewise for the trace on h (n_g · w <= 0). The angle between those two
     directions, atan2(|u × w|, u · w), is in [0°, 180°]: it needs no vertex, so it does not depend
     on the tolerance of the block. Two parallel planes, or two parallel traces, have no vertex in
-    common: ``PARALLEL`` (with the angular tolerance ``tol`` of spec 002, 1e-4° by default)."""
+    common: ``PARALLEL`` (with the angular tolerance ``tol`` of spec 002, 1e-4° by default).
+
+    Units: the angle and ``tol`` in degrees; the normals without unit."""
 
     sin_tol = _sin_tol(tol)
     (face_normals, normals_g, normals_h), n = _batch.to_batch((face_normals, 1), (normals_g, 1), (normals_h, 1))
@@ -372,7 +386,10 @@ def segment_crossing(normals, ds, starts, ends, layout: BlockLayout | None = Non
     away from above. The pieces of the parts are put together: the entry is the first, the exit the
     last, the length their sum, and a partition is never a face of entry or exit. A segment that
     starts (ends) inside has ``face_in`` (``face_out``) −1; one that misses has ``hits`` False,
-    length 0 and NaN parameters. ``rel_tol`` (RF-15) is a fraction of the length of the segment."""
+    length 0 and NaN parameters. ``rel_tol`` (RF-15) is a fraction of the length of the segment.
+
+    Units: ``ds``, ``starts``, ``ends``, the points of entry and exit and the length in m; the normals, the
+    parameters ``t_in`` and ``t_out`` (fractions of the segment) and ``rel_tol`` without unit."""
 
     rel_tol = _check_rel_tol(rel_tol)
     normals = np.asarray(normals, dtype=float)

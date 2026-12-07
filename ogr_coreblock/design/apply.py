@@ -72,7 +72,10 @@ def design_joint(model, params, waviness, factors) -> JointDesignResult:
     ``strength_factor``, to pass per face to ``block_equilibrium``.
 
     ``model`` (N,), ``params`` (N, 4) and ``waviness`` (N,) in degrees, as spec 005 takes them;
-    ``factors`` (N, 15) or (15,). Bad joint data have the codes of spec 005."""
+    ``factors`` (N, 15) or (15,). Bad joint data have the codes of spec 005.
+
+    Units: the parameters as spec 005 (stresses in kPa, angles in degrees); the waviness in degrees;
+    ``factors`` and ``strength_factor`` without unit."""
 
     (model, params, waviness, factors), n = _batch.to_batch(
         (model, 0), (params, (4,)), (waviness, 0), (_values(factors), (FACTOR_SLOTS,)))
@@ -114,7 +117,9 @@ def design_weight(weight, factors) -> DesignValueResult:
     stabilises the block at once, and the actions of a single source take one factor (EN 1997-1:2004,
     2.4.2(9)P, note), as the tutorials of design of the reference programs do (the unit weight ×1.35
     in DA2). ``weight`` (N,) kN, as spec 006 takes it; a weight NaN, infinite or negative is
-    ``WEIGHT_INVALID``."""
+    ``WEIGHT_INVALID``.
+
+    Units: ``weight`` and the value in kN; ``factors`` without unit."""
 
     (weight, factors), n = _batch.to_batch((weight, 0), (_values(factors), (FACTOR_SLOTS,)))
     codes = _batch.Codes(n)
@@ -145,7 +150,9 @@ def design_load(force, action, effect, factors) -> DesignValueResult:
 
     ``force`` (N, 3) kN; ``action`` (N,) :class:`LoadAction`; ``effect`` (N,) :class:`LoadEffect`. A
     force NaN or infinite is ``FORCE_NOT_FINITE``; an unknown class, ``LOAD_ACTION_UNKNOWN`` or
-    ``LOAD_EFFECT_UNKNOWN``."""
+    ``LOAD_EFFECT_UNKNOWN``.
+
+    Units: ``force`` and the value in kN; ``factors``, ``action`` and ``effect`` without unit."""
 
     (force, action, effect, factors), n = _batch.to_batch(
         (force, 1), (action, 0), (effect, 0), (_values(factors), (FACTOR_SLOTS,)))
@@ -165,7 +172,9 @@ def design_water(force, factors) -> DesignValueResult:
     """The design force of the water on a block (spec 009, RF-12): the force times the factor of the
     water pressure, a row of the dialogues of the reference programs (1 in their Eurocode 7; EN
     1997-1:2004, 2.4.6.1, lets the design water be set by a margin on its level instead). ``force``
-    (N, 3) kN, the sum spec 007 gives; NaN or infinite is ``FORCE_NOT_FINITE``."""
+    (N, 3) kN, the sum spec 007 gives; NaN or infinite is ``FORCE_NOT_FINITE``.
+
+    Units: ``force`` and the value in kN; ``factors`` without unit."""
 
     (force, factors), n = _batch.to_batch((force, 1), (_values(factors), (FACTOR_SLOTS,)))
     codes = _batch.Codes(n)
@@ -176,7 +185,9 @@ def design_water(force, factors) -> DesignValueResult:
 
 def design_seismic(coefficient, factors) -> DesignValueResult:
     """The design seismic coefficient (spec 009, RF-12): the coefficient k times its factor, for
-    spec 006. ``coefficient`` (N,); NaN, infinite or negative is ``SEISMIC_COEFFICIENT_INVALID``."""
+    spec 006. ``coefficient`` (N,); NaN, infinite or negative is ``SEISMIC_COEFFICIENT_INVALID``.
+
+    Units: the coefficient (a fraction of the weight), the value and ``factors`` without unit."""
 
     (coefficient, factors), n = _batch.to_batch((coefficient, 0), (_values(factors), (FACTOR_SLOTS,)))
     codes = _batch.Codes(n)
@@ -198,7 +209,10 @@ def design_bolts(kind, params, table, factors) -> BoltDesignResult:
 
     ``kind`` (N, M) :class:`~ogr_coreblock.support.BoltType`, ``params`` (N, M, 6) in the order of
     ``BOLT_PARAMETERS`` and ``table`` (N, M, K, 2) or None, as spec 008 takes them (a datum per bolt
-    (M, …) is spread to the N cases); bad bolts have the codes of spec 008."""
+    (M, …) is spread to the N cases); bad bolts have the codes of spec 008.
+
+    Units: the parameters and ``table`` as spec 008 (capacities in kN, the bond strength in kN/m, lengths and
+    distances in m); ``factors`` without unit."""
 
     shape = np.shape(params)
     if len(shape) not in (2, 3) or shape[-1] != BOLT_PARAMETER_SLOTS:
@@ -237,7 +251,9 @@ def design_bolts(kind, params, table, factors) -> BoltDesignResult:
 def design_shotcrete(strength, factors) -> DesignValueResult:
     """The design shear strength of shotcrete (spec 009, RF-13), kPa: τ divided by its factor, a row
     of the dialogues of the reference programs (1 in their Eurocode 7). ``strength`` per face,
-    (N, m) or (m,), as spec 008 takes it; NaN, infinite or negative is ``SHOTCRETE_INVALID``."""
+    (N, m) or (m,), as spec 008 takes it; NaN, infinite or negative is ``SHOTCRETE_INVALID``.
+
+    Units: ``strength`` and the value in kPa; ``factors`` without unit."""
 
     shape = np.shape(strength)
     if len(shape) not in (1, 2):

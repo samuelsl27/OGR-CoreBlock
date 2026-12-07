@@ -73,7 +73,10 @@ def shear_strength(model, params, waviness, normal_stress, *, max_angle=None) ->
     - Power curve: τ = c + a · (σn + d)^b (Miller 1988).
 
     Any model adds the waviness σn · tan i (Miller 1988). σn < 0 gives τ = 0 (Brady and Brown
-    2004, §9.1); τ is never negative. A batch may mix models."""
+    2004, §9.1); τ is never negative. A batch may mix models.
+
+    Units: stresses (σn, τ, c, σt, JCS, d) in kPa; angles (φ, φr, the waviness, ``max_angle``) in degrees; JRC
+    and b without unit; the a of the power curve in kPa^(1−b)."""
 
     arrays, codes = _prepare(model, params, waviness, [(normal_stress, 0, Code.NORMAL_STRESS_NOT_FINITE, None)],
                              max_angle)
@@ -93,7 +96,10 @@ def shear_force(model, params, waviness, normal_force, area, in_contact, *, max_
     the face can give, σt · A with Mohr-Coulomb, d · A with the power curve and 0 with
     Barton-Bandis, with or without contact: spec 006 projects it on the faces the block leaves.
     ``normal_stress`` is N / A (0 when A = 0). A negative area is bad data; see
-    :func:`shear_strength` for the models, the marks and ``max_angle``."""
+    :func:`shear_strength` for the models, the marks and ``max_angle``.
+
+    Units: forces (N, S, the tensile force) in kN; the area in m²; stresses in kPa; the parameters as
+    :func:`shear_strength`."""
 
     contact = np.asarray(in_contact, dtype=bool)
     arrays, codes = _prepare(model, params, waviness, [
@@ -125,7 +131,10 @@ def instantaneous(model, params, waviness, normal_stress, *, max_angle=None) -> 
     ``cohesion`` cᵢ = τ − σn · tan φᵢ. Where the curve has a kink (70°, JCS, the maximum angle) the
     slope is the right-hand one; where it is infinite (the power curve with b < 1 at σn + d = 0)
     φᵢ = 90° and cᵢ = τ; with σn < 0, τ = 0 and φᵢ = cᵢ = 0. See :func:`shear_strength` for the
-    models and ``max_angle``."""
+    models and ``max_angle``.
+
+    Units: stresses (σn, τ, cᵢ) in kPa; φᵢ in degrees; the slope dτ/dσn without unit; the parameters as
+    :func:`shear_strength`."""
 
     arrays, codes = _prepare(model, params, waviness, [(normal_stress, 0, Code.NORMAL_STRESS_NOT_FINITE, None)],
                              max_angle)
@@ -143,7 +152,9 @@ def strength_curve(model, params, waviness, stress_min, stress_max, *, points: i
     """The curve τ(σn) of joints at ``points`` equally spaced stresses from ``stress_min`` to
     ``stress_max`` (kPa), for drawing it (spec 005, RF-15): the same τ as :func:`shear_strength`,
     with its limits and τ = 0 for σn < 0. A range that is not finite or goes backwards is bad data;
-    fewer than two points is the caller's mistake (``ValueError``)."""
+    fewer than two points is the caller's mistake (``ValueError``).
+
+    Units: stresses (σn, τ) in kPa; the parameters as :func:`shear_strength`."""
 
     points = int(points)
     if points < 2:
