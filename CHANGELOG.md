@@ -61,5 +61,16 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   suma por caso para `active` de la spec 006; y los polígonos de las caras de un
   bloque de la spec 004 (`face_polygons`). `WATER_UNIT_WEIGHT` = 9,81 kN/m³.
   Códigos nuevos al final de `Code` (55-64).
+- Spec 008: `ogr_coreblock.support`, el sostenimiento de un bloque por lotes de
+  N bloques con M bulones: los siete tipos de bulón (`BoltType`) con su tabla
+  de parámetros y valores por defecto (`BOLT_TYPES`); cómo cruza cada bulón su
+  bloque, con la longitud dentro y la anclada y el motivo si no actúa
+  (`bolt_crossing`); su capacidad a tracción por el diagrama de fuerza
+  (`bolt_capacity`, `force_diagram`); su modo de deformación (Windsor 1996),
+  su eficiencia («Cosine», «Linear» o la binaria), la fuerza que aplica (la
+  tabla de tracción y corte), su modo de fallo y las sumas activa y pasiva
+  para la spec 006 (`bolt_forces`); la capacidad a corte y el peso de la
+  gunita (`shotcrete_force`) y la fuerza de una presión de sostenimiento, con
+  dirección (`pressure_force`). Códigos nuevos al final de `Code` (65-77).
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).

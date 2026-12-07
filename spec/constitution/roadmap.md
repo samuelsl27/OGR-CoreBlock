@@ -24,7 +24,7 @@ cuanto existe la versión que marca la última columna.
 | 006 | Equilibrio de bloque rígido | 004, 005 | **Hecho** (2026-12-07) | 0.1.0 |
 | 012 | Unidades | 001 | borrador | 0.1.0 |
 | 007 | Presiones de agua sobre una junta | 004 | **Hecho** (2026-12-07) | 0.2.0 |
-| 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | borrador | 0.2.0 |
+| 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | **Hecho** (2026-12-07) | 0.2.0 |
 | 013 | Escalado de bloques | 004 | borrador | 0.2.0 |
 | 014 | Widget de estereográfica | 003 | borrador | 0.2.0 |
 | 015 | Vista 3D de bloques | 004 | borrador | 0.2.0 |
@@ -92,3 +92,12 @@ cuanto existe la versión que marca la última columna.
   y sin grieta), Wyllie y Mah (2004), apéndice III, y el manual de verificación de cuñas en taludes (agua
   embalsada y juntas llenas, 16 FS, y Priest 1993). Desbloquea, con C-006, S-007 e I-007; los programas
   la reciben con la `v0.2.0`.
+- **008** Sostenimiento: bulones, gunita y presión — 2026-12-07
+  (`spec/completed/008-sostenimiento/`): `ogr_coreblock.support` (siete tipos de bulón con su tabla de
+  parámetros y valores por defecto; cómo cruza cada bulón su bloque, Lw, La y el motivo si no actúa;
+  diagrama de fuerza y capacidad; modos de deformación de Windsor, eficiencia «Cosine», «Linear» y la
+  binaria, tabla de la fuerza aplicada, modo de fallo y sumas activa y pasiva para la 006; gunita con
+  su capacidad a corte y su peso; presión de sostenimiento con dirección), validada contra los 18 FS
+  de la tabla 2.1.5 del manual de verificación de cuñas en taludes, el §7 del manual de teoría de
+  túneles, la cuenta de la gunita de las ayudas y la presión necesaria de la 006. Desbloquea, con
+  C-016b, S-009 e I-009; los programas la reciben con la `v0.2.0`.

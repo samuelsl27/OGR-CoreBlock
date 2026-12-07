@@ -106,6 +106,75 @@ def _random_faces(rng):
     return result.vertices[0], result.faces[0]
 
 
+
+def _random_bolt_property(rng, m=3, k=4):
+    """One case of the properties of m bolts (spec 008): a type each (any of the seven), parameters
+    within range, and a user table of k growing distances (with a row of padding)."""
+
+    kind = rng.integers(1, 8, size=m)
+    params = rng.uniform(0.0, 300.0, (m, 6))
+    params[:, 4] = rng.uniform(0.0, 12.0, m)
+    table = np.full((m, k, 2), np.nan)
+    table[:, :-1, 0] = np.cumsum(rng.uniform(0.5, 3.0, (m, k - 1)), axis=1) - 0.5
+    table[:, :-1, 1] = rng.uniform(0.0, 200.0, (m, k - 1))
+    return kind, params, table
+
+
+def _random_capacity(rng, m=3):
+    """One case of the capacity of m bolts (spec 008): their property, Lw, La and L."""
+
+    kind, params, table = _random_bolt_property(rng, m)
+    length = rng.uniform(2.0, 10.0, m)
+    anchored = length * rng.uniform(0.0, 1.0, m)
+    inside = (length - anchored) * rng.uniform(0.0, 1.0, m)
+    return kind, params, inside, anchored, length, table
+
+
+def _random_diagram(rng, k=5):
+    """One case of a force diagram (spec 008): one bolt property, its length and k distances on it."""
+
+    kind, params, table = _random_bolt_property(rng, 1)
+    length = rng.uniform(2.0, 10.0)
+    return kind[0], params[0], length, np.sort(rng.uniform(0.0, length, k)), table[0]
+
+
+def _random_bolt_forces(rng, m=3):
+    """One case of the forces of m bolts (spec 008): their capacity case, their directions, the
+    normals of the joints they leave by and the direction of movement of the block."""
+
+    kind, params, inside, anchored, length, table = _random_capacity(rng, m)
+    movement = rng.normal(size=3)
+    return (kind, params, inside, anchored, length, rng.normal(size=(m, 3)), rng.normal(size=(m, 3)),
+            movement / np.linalg.norm(movement), table)
+
+
+def _random_block_faces(rng):
+    """One case of the faces of a block of spec 004 (spec 008): the normals, areas and edge lengths of
+    a random tetrahedron."""
+
+    from ogr_coreblock.geometry import block
+
+    result = block(*_random_tetrahedron(rng))
+    return result.face_normal[0], result.face_area[0], result.edge_length[0]
+
+
+def _random_shotcrete(rng):
+    """One case of shotcrete on a block (spec 008): its faces, their kinds, which have shotcrete and
+    the properties of each."""
+
+    return (*_random_block_faces(rng), rng.integers(0, 2, 4), rng.integers(0, 2, 4).astype(bool),
+            rng.uniform(0.05, 0.3, 4), rng.uniform(500.0, 2000.0, 4), rng.uniform(22.0, 26.0, 4))
+
+
+def _random_pressure(rng):
+    """One case of a support pressure on a block (spec 008): its faces, a pressure and a direction
+    for each (half of them along the normal)."""
+
+    normals, areas, _ = _random_block_faces(rng)
+    direction = rng.normal(size=(4, 3))
+    direction[rng.integers(0, 2, 4).astype(bool)] = np.nan
+    return normals, areas, rng.uniform(0.0, 100.0, 4), direction
+
 #: The public interface, by spec.
 PUBLIC: tuple[Entry, ...] = (
     # spec 002: orientations of planes and lines
@@ -288,4 +357,30 @@ PUBLIC: tuple[Entry, ...] = (
                        rng.uniform(-50.0, 200.0, 3))),
     Entry("ogr_coreblock.water.water_force", "calculation", _random_polygons),
     Entry("ogr_coreblock.water.face_polygons", "calculation", _random_faces),
+    # spec 008: support (bolts, shotcrete and pressure)
+    Entry("ogr_coreblock.support.BoltType", "type"),
+    Entry("ogr_coreblock.support.EfficiencyMethod", "type"),
+    Entry("ogr_coreblock.support.DeformationMode", "type"),
+    Entry("ogr_coreblock.support.BoltFailure", "type"),
+    Entry("ogr_coreblock.support.BoltParameter", "type"),
+    Entry("ogr_coreblock.support.BoltTypeInfo", "type"),
+    Entry("ogr_coreblock.support.BOLT_PARAMETER_SLOTS", "constant"),
+    Entry("ogr_coreblock.support.BOLT_PARAMETERS", "constant"),
+    Entry("ogr_coreblock.support.BOLT_TYPES", "constant"),
+    Entry("ogr_coreblock.support.SHOTCRETE_THICKNESS", "constant"),
+    Entry("ogr_coreblock.support.SHOTCRETE_STRENGTH", "constant"),
+    Entry("ogr_coreblock.support.SHOTCRETE_UNIT_WEIGHT", "constant"),
+    Entry("ogr_coreblock.support.BoltCrossingResult", "type"),
+    Entry("ogr_coreblock.support.CapacityResult", "type"),
+    Entry("ogr_coreblock.support.BoltForceResult", "type"),
+    Entry("ogr_coreblock.support.ShotcreteResult", "type"),
+    Entry("ogr_coreblock.support.PressureForceResult", "type"),
+    Entry("ogr_coreblock.support.bolt_capacity", "calculation", _random_capacity),
+    Entry("ogr_coreblock.support.force_diagram", "calculation", _random_diagram),
+    Entry("ogr_coreblock.support.bolt_forces", "calculation", _random_bolt_forces),
+    Entry("ogr_coreblock.support.shotcrete_force", "calculation", _random_shotcrete),
+    Entry("ogr_coreblock.support.pressure_force", "calculation", _random_pressure),
+    Entry("ogr_coreblock.support.bolt_crossing", "calculation",
+          lambda rng: (*_random_tetrahedron(rng), rng.integers(0, 2, 4), rng.uniform(-3.0, 3.0, (3, 3)),
+                       rng.normal(size=(3, 3)), rng.uniform(1.0, 6.0, 3))),
 )
