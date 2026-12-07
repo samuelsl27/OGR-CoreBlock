@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Spec 010: every calculation of ``ogr_coreblock.statistics`` in batches, and the performance (RF-22,
+"""Specs 010 and 011: every calculation of ``ogr_coreblock.statistics`` in batches, and the performance (RF-22,
 «Rendimiento»)."""
 
 from __future__ import annotations
@@ -34,7 +34,8 @@ def test_every_calculation_of_the_spec_is_checked():
     assert sorted(name for name, _, _ in _calculations()) == [
         "best_fit", "check_distribution", "distribution_density", "distribution_quantile", "fisher_deviation",
         "fisher_k", "fisher_orientations", "fs_statistics", "histogram", "ks_statistic", "normalize_plane",
-        "percentiles", "reliability_index", "three_sigma", "value_statistics"]
+        "percentiles", "reliability_index", "set_statistics", "terzaghi_weights", "three_sigma",
+        "value_statistics"]
 
 
 def test_an_empty_batch_gives_empty_results():
@@ -51,7 +52,8 @@ def test_an_empty_batch_gives_empty_results():
 SPOIL = {"check_distribution": (0, 9.0), "three_sigma": (1, -1.0), "distribution_density": (0, 0.0),
          "distribution_quantile": (2, 2.0), "ks_statistic": (2, np.nan), "fisher_k": (0, 0.0),
          "fisher_deviation": (0, -1.0), "fisher_orientations": (2, 0.0), "normalize_plane": (0, np.nan),
-         "fs_statistics": (2, 0.0), "histogram": (0, np.nan), "percentiles": (2, 200.0), "best_fit": (0, np.nan)}
+         "fs_statistics": (2, 0.0), "histogram": (0, np.nan), "percentiles": (2, 200.0), "best_fit": (0, np.nan),
+         "set_statistics": (2, -1.0), "terzaghi_weights": (4, 0.0)}
 
 
 def test_an_invalid_case_inside_a_batch_does_not_change_the_others():

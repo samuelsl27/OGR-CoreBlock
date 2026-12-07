@@ -52,6 +52,24 @@ def _random_axes(rng):
     return local_axes(rng.uniform(0.0, 360.0), rng.uniform(0.0, 90.0)).axes[0]
 
 
+def _random_joint_set(rng):
+    """One set of 12 joints (spec 011): their planes about a mean, their quantities (0 to 3, at least
+    one that counts) and their Terzaghi weights."""
+
+    quantity = rng.integers(0, 4, 12).astype(float)
+    quantity[0] = 1.0
+    return (rng.uniform(20.0, 60.0, 12), rng.uniform(80.0, 140.0, 12), quantity, rng.uniform(1.0, 3.0, 12))
+
+
+def _random_traverse_pole(rng):
+    """One pole and its traverse (spec 011): a plane, the kind of traverse (a line or a plane), its
+    orientation and a minimum bias angle."""
+
+    kind = int(rng.integers(1, 3))
+    orientation = [rng.uniform(0.0, 360.0), rng.uniform(-90.0, 90.0)] if kind == 1 else         [rng.uniform(0.0, 90.0), rng.uniform(0.0, 360.0)]
+    return rng.uniform(0.0, 90.0), rng.uniform(0.0, 360.0), kind, np.array(orientation), rng.uniform(5.0, 25.0)
+
+
 def _random_joint(rng):
     """One case of a joint property (spec 005): a model, its four parameters within range and a
     waviness angle."""
@@ -490,4 +508,20 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.statistics.Sampling", "type"),
     Entry("ogr_coreblock.statistics.normalize_plane", "calculation",
           lambda rng: (rng.uniform(-30.0, 120.0), rng.uniform(-90.0, 450.0))),
+    # spec 011: importing joints and the statistics of a set
+    Entry("ogr_coreblock.statistics.TraverseKind", "type"),
+    Entry("ogr_coreblock.statistics.DEFAULT_CONE_LEVELS", "constant"),
+    Entry("ogr_coreblock.statistics.DEFAULT_MIN_BIAS", "constant"),
+    Entry("ogr_coreblock.statistics.SetStatisticsResult", "type"),
+    Entry("ogr_coreblock.statistics.WeightResult", "type"),
+    Entry("ogr_coreblock.statistics.set_statistics", "calculation", _random_joint_set),
+    Entry("ogr_coreblock.statistics.terzaghi_weights", "calculation", _random_traverse_pole),
+    Entry("ogr_coreblock.io.JointSource", "type"),
+    Entry("ogr_coreblock.io.OrientationFormat", "type"),
+    Entry("ogr_coreblock.io.JointSet", "type"),
+    Entry("ogr_coreblock.io.UserPlane", "type"),
+    Entry("ogr_coreblock.io.RowIssue", "type"),
+    Entry("ogr_coreblock.io.ImportSummary", "type"),
+    Entry("ogr_coreblock.io.JointImportError", "type"),
+    Entry("ogr_coreblock.io.JointImport", "type"),
 )

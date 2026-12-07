@@ -1,0 +1,145 @@
+# Tareas 011 — Importación de juntas
+
+> Estado: aprobadas y hechas (2026-12-07), todas seguidas, a petición de la propietaria.
+
+En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca `[x]` al terminarla con la
+suite en verde. Una tarea cada vez.
+
+Comprobación previa (regla 10 de `AGENTS.md`, 2026-12-07): C-002 y C-010, las dependencias duras,
+están hechas; no hay blandas.
+
+**Lo que vale para todas las tareas** (plan, «Decisiones» y «Capas y archivos»):
+
+- Los tests se escriben antes que el código y se ven en rojo; cada caso de contraste externo va en
+  `tests/test_io_validation.py`, con su fuente en el docstring y sin nombrar el programa de
+  referencia (regla 9).
+- Cada nombre público entra en `ogr_coreblock/public.py` en la misma tarea; los cálculos, con su
+  ejemplo de un caso.
+- Cada función pública tiene un docstring con la referencia de sus fórmulas y las unidades.
+- Hecho, en todas: la suite entera con `Failed: 0`.
+
+---
+
+- [x] **T1** Códigos y tipos: `Code` gana 95–104; `TraverseKind`, `DEFAULT_CONE_LEVELS`,
+  `DEFAULT_MIN_BIAS`, `SetStatisticsResult`, `WeightResult` en `statistics`; el subpaquete
+  `ogr_coreblock/io/` con `JointSource`, `OrientationFormat`, `JointSet`, `UserPlane`, `RowIssue`,
+  `ImportSummary`, `JointImportError` y `JointImport` (sin métodos aún); sus entradas en `public.py`;
+  la fila de `statistics/` en `AGENTS.md`. — RF-11, RF-15 (forma)
+  - Hecho cuando están en verde: `test_the_code_values_are_fixed` con los diez valores nuevos; los
+    enums sin valor 0; los campos de los resultados y de los tipos son los del plan; `test_layers`
+    sigue en verde con `io`.
+
+- [x] **T2** `set_statistics`: media alineada por el eje principal, N, Σw, R̄, R, K, desviación y
+  conos. — RF-8, RF-9, RF-15
+  - Hecho cuando están en verde: la media de 10 planos del manual de verificación a 1e-4°; polos casi
+    horizontales a los dos lados; K = (N − 1)/(N − R) a mano y con pesos normalizados; los conos con
+    las fórmulas cerradas (K = 2 y 50) a 1e-10; N = 1 (NaN, válido), polos iguales (∞ y 0), sin polos
+    (`NOT_ENOUGH_VALUES`); cantidad 0 no cuenta y no se comprueba; los niveles mueven los conos
+    (regla 7) y uno fuera de (0, 1) da `PROBABILITY_INVALID`; cantidad y peso malos con su código; K
+    de 10⁴ muestras de Fisher con K = 20 a ±5 %.
+
+- [x] **T3** `terzaghi_weights`. — RF-10, RF-15
+  - Hecho cuando están en verde: tres polos y una línea a mano; un tramo plano a mano; el ángulo
+    mínimo limita el peso y lo mueve (regla 7); tipo de tramo, ángulo mínimo y orientaciones malas con
+    su código; el lote, en `tests/test_io_batches.py` y `test_statistics_batches`.
+
+- [x] **T4** El texto de datos: ajustes, tramos, columnas y filas; formatos global y de tramo,
+  declinación, normalización, cantidad, tramo, familia; filas omitidas y avisos. — RF-1 (texto), RF-2,
+  RF-3, RF-6, RF-10 (pesos de cada polo), RF-14 (filas de tramos que no se importan)
+  - Hecho cuando están en verde, con textos sintéticos: los tres formatos globales dan el mismo plano;
+    el formato de un tramo manda sobre el global; la declinación se suma a datos y tramos; un valor
+    fuera de rango se normaliza con aviso; cantidad 0 y no entera; sin familia es 0; cada motivo de
+    RF-6 con su línea y su código; un tramo de testigo orientado, de sondeo curvo y de clinorregla
+    omite sus filas; los pesos de Terzaghi de cada polo.
+
+- [x] **T5** El texto de vistas y el ZIP: familias y nombres, planos de usuario, varias vistas, el
+  ZIP en memoria y sus límites, `views` aparte, `declination` y `min_bias` del programa, errores de
+  RF-7. — RF-1, RF-3, RF-4, RF-7, RF-14
+  - Hecho cuando están en verde, con archivos sintéticos: el ZIP con datos y vistas, el texto de datos
+    solo, las vistas aparte; familias con nombre y sin él, y la que solo está en la columna; el plano
+    de usuario sin declinación; aviso con varias vistas; cada motivo de `JointImportError` con lo que
+    encontró (tipo, versión, formato, ZIP inseguro, demasiado grande, sin datos); la declinación y el
+    ángulo mínimo dados por el programa mueven el resultado (regla 7).
+
+- [x] **T6** `JointImport.set_statistics`, `without_duplicates` y `summary`; `not_imported`. — RF-11,
+  RF-12, RF-13, RF-14
+  - Hecho cuando están en verde: las estadísticas de cada familia con y sin pesos son las de
+    `set_statistics` con sus polos; los duplicados se quitan y se cuentan, y el original no cambia; el
+    resumen cuenta familias, polos, medidas, planos de usuario, omitidas y avisos, dice la declinación
+    y las claves de lo que no se importa (columnas extra, ventanas, filtros, vistas, herramientas,
+    informe, imágenes, tramos de testigo).
+
+- [x] **T7** `read_joint_csv` (`JointImport.from_csv`; `OrientationFormat.STRIKE_LEFT` para el CSV). — RF-5, RF-6
+  - Hecho cuando están en verde: cabeceras en inglés y en español; dip/dip direction, rumbo con las dos
+    reglas y trend/plunge; coma, punto y coma y tabulador; coma decimal; BOM; filas vacías; sin
+    cabecera con `orientation`; familias por nombre; cantidad; declinación; filas malas con su línea y
+    código; columnas que no se reconocen en `not_imported`; sin columnas de orientación,
+    `csv_columns_unknown`.
+
+- [x] **T8** Validación con los archivos de muestra. — RF-1–RF-4, RF-8–RF-10 (NFR «Validación
+  numérica»)
+  - Hecho cuando están en verde (u omitidos con su motivo si no están los archivos): los cinco
+    archivos con familias como sus informes; los dos sin familias por su media global; el tutorial de
+    importación de túneles con su diferencia de 0,5° explicada; el plano de usuario del tutorial de
+    análisis de rasgos; los ejemplos con testigos orientados omiten sus filas con su código.
+
+- [x] **T9** Rendimiento y lotes: 10⁴ polos leídos y sus estadísticas en menos de 1 s (en `TIMED`); el
+  lote vacío y el caso inválido de los dos cálculos. — RF-15, «Rendimiento»
+  - Hecho cuando están en verde `tests/test_io_batches.py` y la suite entera.
+
+- [x] **T10** Validación final — todos los RF
+  - Hecho cuando: cada RF tiene su test en verde (tabla RF → test), la suite entera pasa, la spec y el
+    roadmap dicen «Hecho» y la carpeta pasa a `spec/completed/`.
+
+---
+
+## Validación (`/sdd-validate`, 2026-12-07)
+
+Dependencias duras (regla 10): C-002 y C-010 hechas (`spec/completed/`, «Hecho» en el roadmap).
+Suite entera: `Passed: 678  Failed: 0  Skipped: 0`, en paralelo y en serie. Los archivos de muestra
+estaban todos (ningún test de validación omitido).
+
+Archivos de test: S = `test_statistics_sets.py`, E = `test_io_stereonet.py`, C = `test_io_table.py`,
+V = `test_io_validation.py`, B = `test_io_batches.py`, L = `test_statistics_batches.py`.
+
+| RF | Test que lo cubre | Resultado |
+|---|---|---|
+| RF-1 | E `test_a_data_text_alone_is_read_with_its_settings`, `test_an_archive_with_its_data_and_its_views` (miembros con cualquier nombre), `test_a_data_text_with_its_views_given_apart`, `test_the_views_given_apart_replace_those_of_the_archive`; V los siete archivos de muestra | verde |
+| RF-2 | E `test_the_three_global_formats_give_the_same_plane`, `test_the_declination_is_added_to_every_azimuth`, `test_an_orientation_out_of_its_range_is_normalised_with_a_notice`, `test_a_traverse_data_format_overrides_the_global_one_and_weights_its_poles`; V `test_the_tutorial_of_sets_with_windows` (formatos mixtos, −5,5°), `test_the_example_of_joint_spacing` (53,9°), `test_the_files_without_sets_by_their_global_mean` (trend/plunge) | verde |
+| RF-3 | E `test_the_quantity_the_traverse_and_the_set_columns`, `test_a_set_that_is_not_a_whole_number_leaves_the_pole_without_set_with_a_notice`, `test_an_archive_with_its_data_and_its_views`, `test_a_data_text_with_its_views_given_apart`, `test_only_the_first_view_state_is_read_and_the_others_are_said`; V `test_the_tutorial_of_multiple_joint_sets_of_the_slope_program` (nombres) | verde |
+| RF-4 | E `test_an_archive_with_its_data_and_its_views` (sin declinación); V `test_the_tutorial_of_feature_analysis_and_its_user_plane` | verde |
+| RF-5 | C `test_english_headers_with_commas`, `test_spanish_headers_semicolons_decimal_comma_bom_and_empty_rows`, `test_tabs_and_the_three_orientation_columns`, `test_the_strike_rule_moves_the_plane` (regla 7), `test_without_header_the_orientation_is_given`, `test_the_declination_is_added` | verde |
+| RF-6 | E `test_unreadable_rows_are_skipped_with_their_line_and_code`; C `test_bad_rows_are_skipped_with_their_line_and_code_and_out_of_range_ones_noted`, `test_spanish_headers_semicolons_decimal_comma_bom_and_empty_rows` (filas vacías) | verde |
+| RF-7 | E `test_a_file_that_is_not_read_says_why_and_what_it_found`, `test_an_unsafe_or_too_large_archive_is_refused_without_reading_it`; C `test_unknown_columns_are_said_and_without_orientation_nothing_is_read` | verde |
+| RF-8 | S `test_the_mean_of_the_verification_problem`, `test_poles_near_the_horizontal_on_both_sides_are_brought_to_one_hemisphere`, `test_a_quantity_counts_the_pole_that_many_times`; V los cinco archivos con familias | verde |
+| RF-9 | S `test_k_r_and_the_deviation_by_hand`, `test_the_cones_are_the_quantiles_of_fisher`, `test_the_levels_move_the_cones_and_a_bad_one_has_its_code` (regla 7), `test_one_pole_equal_poles_and_no_poles`, `test_a_pole_of_quantity_zero_does_not_count_and_is_not_checked`, `test_bad_data_of_a_counted_pole_have_their_codes`, `test_the_k_of_ten_thousand_fisher_samples`; V K y conos de 23 familias de seis archivos, con y sin pesos | verde |
+| RF-10 | S `test_the_weights_along_a_line_by_hand`, `test_the_weight_over_a_plane_by_hand`, `test_the_minimum_bias_angle_limits_the_weight_and_moves_it` (regla 7), `test_bad_data_of_a_weight_have_their_codes`; E `test_a_traverse_data_format_overrides_the_global_one_and_weights_its_poles`, `test_a_televiewer_borehole_weights_as_a_line`, `test_the_declination_and_the_minimum_bias_angle_given_by_the_program_move_the_result` (regla 7); V las medias y K con pesos | verde |
+| RF-11 | E `test_the_types_have_the_fields_of_the_plan`, `test_the_statistics_of_the_sets_with_and_without_weights`, `test_a_set_without_poles_has_no_statistics` | verde |
+| RF-12 | E `test_duplicates_are_left_out_and_counted_and_the_import_does_not_change` | verde |
+| RF-13 | E `test_the_summary_says_what_came_and_what_did_not` | verde |
+| RF-14 | E `test_the_rows_of_oriented_core_curved_boreholes_and_clinorule_are_not_imported`, `test_the_summary_says_what_came_and_what_did_not`; V `test_the_oriented_core_and_curved_boreholes_are_not_imported_and_said` | verde |
+| RF-15 | L `test_every_calculation_of_the_spec_is_checked`, `test_an_empty_batch_gives_empty_results`, `test_an_invalid_case_inside_a_batch_does_not_change_the_others`; S `test_m_sets_at_once_are_each_set_alone`; B `test_the_calculations_of_the_spec_are_in_the_public_table`, `test_an_import_without_poles_or_sets_gives_empty_arrays`; `test_package::test_the_public_interface_is_declared_in_one_place_and_works_in_batches`; `test_orientation_batches::test_the_code_values_are_fixed` | verde |
+
+«Validación numérica», «Seguridad» y «Rendimiento»:
+
+| Caso | Fuente | Tolerancia | Resultado |
+|---|---|---|---|
+| Media de 10 planos: 65,4771/111,4391 | Manual de verificación del programa de redes estereográficas | 1e-4° | verde |
+| Los 5 archivos con familias de la spec y el tutorial de túneles (23 familias; media, N, Σw, K y 8 conos, sin y con pesos) | Sus informes (el de túneles, con los números de la versión 8.022) | ±0,005°; ±0,5; media unidad de la 6.ª cifra | verde |
+| Tutorial de importación de túneles: su informe de la versión 6.016 | Su informe | acimutes +0,5 ± 0,005°, buzamientos ±0,005° | verde |
+| 2 archivos sin familias (114 y 60 polos) | Media global de sus informes | ±0,005° | verde |
+| K de 10⁴ muestras de Fisher con K = 20 | Fisher (1953), spec 010 | ±5 % | verde |
+| Conos | Función de distribución de Fisher (1953) | 1e-10 | verde |
+| Terzaghi a mano (línea, plano, ángulo mínimo) | Terzaghi (1965) | 1e-12 | verde |
+| ZIP con «..», ruta absoluta o 20 MB de ceros | «Seguridad» | rechazado sin extraer | verde |
+| Leer 10⁴ polos y sus estadísticas con y sin pesos | «Rendimiento» | < 1 s | verde (0,07 s el mejor) |
+
+Criterios de finalización: todos los RF con su test en verde y la suite entera en verde; la media del
+manual a 1e-4°; las estadísticas de los cinco archivos con familias como sus informes y los tutoriales
+leídos sin error; las muestras no se versionan (se buscan en `../Referencias/` y en las de los
+programas; los textos y ZIP sintéticos de `test_io_stereonet.py` y los CSV de `test_io_table.py`
+cubren la suite sin ellas).
+
+Veredicto: **completa**. Queda para la propietaria revisar las decisiones de la reevaluación (spec,
+«Decisiones»), en especial la marcada **[SIN FUENTE]** (clinorregla), y decidir si se pide una muestra
+con rumbo de mano izquierda en los archivos del programa.

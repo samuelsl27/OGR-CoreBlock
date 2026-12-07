@@ -80,7 +80,7 @@ Ganará cuando las specs de cálculo añadan archivos.
 | `ogr_coreblock/water/` | Presiones de agua sobre una junta (spec 007) |
 | `ogr_coreblock/support/` | Bulones, gunita, presión (spec 008) |
 | `ogr_coreblock/design/` | Normas de diseño y coeficientes parciales (spec 009) |
-| `ogr_coreblock/statistics/` | Distribuciones, muestreo, resultados probabilísticos (spec 010) |
+| `ogr_coreblock/statistics/` | Distribuciones, muestreo, resultados probabilísticos (spec 010); estadísticas de familias de juntas y pesos de Terzaghi (spec 011) |
 | `ogr_coreblock/io/` | Importación de juntas (spec 011) |
 | `ogr_coreblock/units/` | Unidades (spec 012) |
 | `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica, vista 3D, editores comunes (spec 014–016) |

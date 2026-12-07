@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Distributions, sampling and probabilistic results (spec 010).
+"""Distributions, sampling and probabilistic results (spec 010), and the statistics of a set of joints
+(spec 011).
 
 Any datum of a block can carry a distribution (normal, uniform, triangular, beta, exponential,
 lognormal, gamma; Fisher for orientations) given by its mean, standard deviation and relative
@@ -39,6 +40,7 @@ from .sampling import (
     SamplingError,
     SamplingMethod,
 )
+from .sets import DEFAULT_CONE_LEVELS, DEFAULT_MIN_BIAS, TraverseKind, set_statistics, terzaghi_weights
 from .summary import DEFAULT_BINS, best_fit, fs_statistics, histogram, percentiles, reliability_index, value_statistics
 from .results import (
     BestFitResult,
@@ -54,11 +56,15 @@ from .results import (
     QuantileResult,
     ReliabilityResult,
     SampleResult,
+    SetStatisticsResult,
     ValueStatisticsResult,
+    WeightResult,
 )
 
 __all__ = [
     "DEFAULT_BINS",
+    "DEFAULT_CONE_LEVELS",
+    "DEFAULT_MIN_BIAS",
     "DEFAULT_CORRELATION",
     "DEFAULT_SEED",
     "DISTRIBUTIONS",
@@ -78,7 +84,10 @@ __all__ = [
     "QuantileResult",
     "ReliabilityResult",
     "SampleResult",
+    "SetStatisticsResult",
+    "TraverseKind",
     "ValueStatisticsResult",
+    "WeightResult",
     "Correlation",
     "FisherVariable",
     "PlaneVariable",
@@ -99,6 +108,8 @@ __all__ = [
     "normalize_plane",
     "percentiles",
     "reliability_index",
+    "set_statistics",
+    "terzaghi_weights",
     "three_sigma",
     "value_statistics",
 ]

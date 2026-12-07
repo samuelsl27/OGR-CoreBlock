@@ -99,5 +99,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   con las probabilidades de rotura y de deslizamiento y los infinitamente
   estables aparte, `reliability_index`, `histogram`, `percentiles`,
   `best_fit`). Códigos nuevos al final de `Code` (82-94).
+- Spec 011: `ogr_coreblock.io`, la importación de juntas. `JointImport.from_file`
+  lee el formato de proyecto de la versión 8 del programa de redes
+  estereográficas (el ZIP con los textos de datos y de vistas, o el de datos
+  con el de vistas aparte, reconocidos por su contenido, con límites de tamaño
+  y sin extraer nada al disco): formatos dip/dip direction, rumbo derecho y
+  trend/plunge del polo, global o por tramo, declinación, cantidad, tramos,
+  familias con su nombre y planos de usuario. `JointImport.from_csv` lee CSV
+  con cabeceras en inglés o español. Las filas omitidas y los avisos van con su
+  línea y su código; hay duplicados (`without_duplicates`) y resumen
+  (`summary`). En `ogr_coreblock.statistics`, `set_statistics` (media vectorial,
+  N, R, K de Fisher, desviación y conos de variabilidad y de confianza, con o
+  sin pesos) y `terzaghi_weights` (`TraverseKind`). Códigos nuevos al final de
+  `Code` (95-104).
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).
