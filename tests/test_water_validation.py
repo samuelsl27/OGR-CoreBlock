@@ -267,23 +267,32 @@ def _ponded(pond, full, cohesion=0.0, tension=0.0):
     return wedge, on_free, result
 
 
+#: a water force that is zero but for the rounding of the vertices of the faces (MN; the forces of
+#: the manual are ~1 MN)
+ZERO_FORCE = 1e-12
+
+
 def test_the_ponded_wedge_of_the_slope_verification_manual():
     """Problem 1: the slope face, 58.438 m², under 10 m of ponded water: 0.0981 MPa at the toe,
     1.9109 MN into the wedge; driving force 1.916 → 1.359 MN, resisting force 1.766 → 3.309 MN and
     FS 0.9218 → 2.4348 (printed to the last digit). The manual prints the inward normal of the face
     60/0 as (0, −0.8663, −0.5): it is (0, −cos 30°, −sin 30°) = (0, −0.8660, −0.5), a slip of the
-    print that its own product −0.557 MN does not have."""
+    print that its own product −0.557 MN does not have.
+
+    Without water, and on the upper face above the pond, the force is zero up to the rounding of the
+    vertices: the toe (z = 0) and the crest (z = 10) come out of cutting planes and may lie 1e-16 m
+    below the level on some processors, which leaves ~1e-51 MN; hence ``ZERO_FORCE``, not ``== 0``."""
 
     wedge, dry_water, dry = _ponded(0.0, False)
     _, ponded_water, ponded = _ponded(10.0, False)
     assert abs(wedge.face_area[0, 3] - 58.438) <= 5e-4
-    assert dry_water.magnitude[0].sum() == 0.0
+    assert dry_water.magnitude[0].sum() <= ZERO_FORCE
     assert abs(ponded_water.max_pressure[0, 3] - 0.0981) <= 5e-5
     assert abs(ponded_water.magnitude[0, 3] - 1.9109) <= 5e-5
     inward = [0.0, -np.cos(np.radians(30.0)), -0.5]
     assert np.allclose(ponded_water.force[0, 3] / ponded_water.magnitude[0, 3], inward, rtol=0.0, atol=1e-12)
     assert abs(dry.driving_force[0] - ponded.driving_force[0] - 0.557) <= 5e-4
-    assert ponded_water.magnitude[0, 2] == 0.0  # the upper face is above the pond
+    assert ponded_water.magnitude[0, 2] <= ZERO_FORCE  # the upper face is above the pond
     assert abs(dry.driving_force[0] - 1.916) <= 5e-4 and abs(ponded.driving_force[0] - 1.359) <= 5e-4
     assert abs(dry.resisting_force[0] - 1.766) <= 5e-4 and abs(ponded.resisting_force[0] - 3.309) <= 5e-4
     assert abs(dry.fs[0] - 0.9218) <= 1e-4 and abs(ponded.fs[0] - 2.4348) <= 1e-4
