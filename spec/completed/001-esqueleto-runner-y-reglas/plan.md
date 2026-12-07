@@ -173,3 +173,116 @@ abiertas».
 - **S-8** CI con la matriz entera en el repositorio privado.
 - **S-9** PDF con compresión que no sea Flate: aviso con el archivo.
 - **S-10** La regla 9 no mira los mensajes de commit.
+
+---
+
+## Cambio del 2026-12-07: `ogr_coreblock.testing` (RF-32 a RF-45)
+
+> Estado: **aprobado (2026-12-07)** por la propietaria. Spec aprobada el mismo día (RF-32 a RF-45).
+
+Sin código. El montaje es el del runner común de la suite (OGR-Core, OGR Slip2D, OGR FEM2D), leído
+el 2026-12-07; el comportamiento, el de C-001 (RF-8 a RF-31), que no cambia.
+
+### Dependencias (regla 10)
+
+Ninguna dura ni blanda. Reevaluada el 2026-12-07 con `/sdd-clarify` (spec, «Última reevaluación»);
+nada ha cambiado desde entonces. `../../00_ROADMAP.md` coincide: S-001 e I-001 citan esta petición
+como dependencia de su RF-1 y RF-2.
+
+### Decisiones
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| Subpaquete `ogr_coreblock/testing/` con cuatro módulos: `runner.py` (lo estable: `cli`, `main`, `Hooks`, `pinned_from_pyproject`, la configuración, las líneas `tree:`/`shared:` y `--dev-core`), `_suite.py` (lo interno de hoy, movido: descubrir, correr, omitir, procesos, registro, informe), `rule9.py` y `header.py`. `__init__.py` no importa ninguno, para que pedir `rule9` no cargue el runner | Un solo módulo con todo: mezcla la interfaz estable (RF-45) con la interna y no deja ver qué se puede cambiar sin avisar | RF-32, RF-41, RF-43, RF-45 |
+| `cli(tests_dir, argv=None, **config)` lee las opciones y devuelve el código de salida; `main(tests_dir, *, serial, parallel, jobs, dev_core, **config)` hace la corrida, para un test que la lance. Mismos nombres y reparto que en la suite | `main(argv)` con `--tests`, como pedía la petición: sin configuración no hay versión fijada ni `tree:`/`shared:` (decidido en la spec) | RF-32 |
+| La configuración son argumentos con nombre: `own`, `shared`, `pinned`, `label`, `serial_every` (100), `run_folders` y `hooks`. `Hooks` tiene `before_run` (una vez por proceso, tras comprobar los árboles), `before_file` (antes de cada archivo) y `after_run` (en `cli`, al final, con los flujos ya vaciados). Una clave desconocida es error de uso | Un archivo de configuración (`pyproject.toml`, una sección propia): los `hooks` son funciones del programa y no se escriben en un TOML | RF-33 |
+| Cada clave mueve algo y tiene su test (regla 7): `own` y `shared` las líneas y la negativa, `pinned` la versión que se exige, `label` el nombre del registro, `serial_every` cuándo toca la serie, `run_folders` qué variable recibe carpeta, `hooks` qué se llama | — | RF-33 |
+| La raíz del repositorio es la carpeta madre de `tests_dir`. Los procesos hijos arrancan con `sys.executable tests_dir/_runner.py --phase … --worker …`: entran por el envoltorio y reciben su configuración y sus `hooks`, como en la suite | Arrancarlos con `python -m ogr_coreblock.testing.runner`: no tendrían la configuración del programa (sus `hooks`, sus `run_folders`) | RF-34 |
+| `--tests <carpeta>` sigue como opción **oculta y no estable**: cambia solo de dónde salen los archivos de test y en qué clon se guarda el registro; la raíz, la entrada de los hijos y la configuración siguen siendo las del envoltorio. La usan los tests del propio runner (aquí y en los dos programas) con carpetas falsas | Quitarla: los tests del runner necesitarían un envoltorio falso por caso | RF-34, RF-39 |
+| Sin importar Qt: las ventanas y los diálogos se toman de `sys.modules` (`PySide6.QtWidgets`, `PySide6.QtCore`, `pyvista`) cuando ya están cargados. La guarda de modales se pone **cuando** un test carga `PySide6.QtWidgets`: un buscador en `sys.meta_path` envuelve su carga y pone la guarda al terminar; si ya estaba cargado al empezar el proceso, se pone en ese momento | Poner la guarda solo antes de cada test: un test que importa Qt dentro de su función y abre un modal en la misma función colgaría la suite. Una excepción en RF-4: descartada en la spec | RF-35 |
+| Antes de cargar nada, cada proceso localiza sus paquetes propios y compartidos con `importlib.util.find_spec` (sin ejecutarlos) y escribe `tree: <carpeta> @ <commit>` y una línea `shared: <paquete> <versión> <ruta> @ <commit>` o `(installed, no git tree)` por compartido. La versión se lee del `__version__` del código fuente, sin importarlo | Importar los paquetes para preguntarles: ejecutaría su código antes del primer test (regla 5) | RF-36 |
+| Negativa con código 2, sin correr ningún test, si un propio resuelve fuera de la raíz o no se localiza, si un compartido no se localiza, si no tiene versión fijada (`pinned` vacío para él) o si su versión no es la fijada. El mensaje nombra paquete, ruta y las dos versiones, y dice cómo seguir (el entorno del proyecto, o `--dev-core`) | Avisar y correr igual: una suite que mide otro árbol en silencio es el peor fallo posible (lo vivió OGR Slip2D, v0.1.84–v0.1.89) | RF-37 |
+| `pinned_from_pyproject(pyproject, dist)` da la versión de una referencia git a una etiqueta (`…@vX.Y.Z`, con o sin extras) o de un `==X.Y.Z`; un intervalo no es fijar y da `None` | Comparar con el límite inferior de un intervalo: aceptaría árboles que el programa nunca dijo soportar | RF-37, RF-45 |
+| `--dev-core` acepta el compartido con la versión que tenga, y la línea `DEV CORE — ogr_coreblock <tiene> runs in place of the pinned <fija>; not evidence of a version` sale antes de la primera línea de test y después de los totales. La corrida lo pasa a sus hijos y a las corridas lanzadas dentro de ella por una variable de entorno, como en la suite. En un repositorio sin compartidos dice que no hay nada que aceptar y corre normal | Aceptar solo una versión de desarrollo posterior, como la suite: antes de la `v0.1.0` el árbol dice `0.0.0` (decidido en la spec) | RF-38 |
+| El registro de la serie se llama `<label>-serial-run.json`, en la carpeta de git del clon de la carpeta de tests (`git rev-parse --git-path`), con el formato de hoy. Sin `label` no se lee ni se escribe ningún registro y la corrida va en paralelo diciéndolo | En la carpeta temporal por `label`, como la suite: RF-11 lo puso en git para que no se pierda al reiniciar | RF-39, RF-11, RF-12 |
+| `tests/_runner.py` de este repositorio: pone la raíz primero en `sys.path` (como los envoltorios de la suite) y llama a `cli` con `own=("ogr_coreblock",)`, sin compartidos, `label="ogr-coreblock"`, `run_folders={"OGR_SETTINGS_DIR": "settings"}`. `tests/_suite.py` desaparece | Dejar `_suite.py` como reexportación: dos sitios donde mirar | RF-40 |
+| La raíz primero en `sys.path` hace que el trabajo «núcleo» de la CI (instalado con `pip install .`, sin `[gui]`) pruebe el árbol y no la rueda instalada; RF-19 sigue demostrado, porque lo que prueba es que faltan las dependencias de interfaz | No poner la raíz y exigir instalación en editable: el trabajo «núcleo» se negaría por RF-37 | RF-37, RF-19 |
+| `rule9.py` recibe tal cual de `tests/test_rule9.py` los fragmentos, `FORBIDDEN`, `versioned_files`, `violations` y `binary_metadata` con sus auxiliares; el test se queda con sus casos y los importa del paquete. «Ningún nombre entero» se comprueba sobre el módulo y sobre el test | Dejar la lista en el test y que el módulo la lea de allí: los programas no tienen el test | RF-41, RF-42, RF-21 |
+| `header.py`: `SPDX`, `COPYRIGHT` y `header_problems(root, files)`, con la regla de hoy (`.py` y YAML de `.github/`). Un archivo que no es UTF-8 sale como `ruta: not UTF-8`; uno con marca de orden de bytes, `ruta: starts with a byte order mark` | Leer con `errors="replace"`: un archivo cp1252 con la cabecera bien escrita pasaría, y uno mal codificado se colaría | RF-43, RF-44 |
+| `testing` no entra en `ogr_coreblock.public` (la tabla es de cálculo); la regla 3 de `AGENTS.md` añade que `ogr_coreblock.testing` es interfaz estable para los repositorios de Block y no trabaja por lotes | Declararlo en la tabla con un tipo nuevo: el test de RF-7 tendría que saltarlo | RF-45 |
+| Los textos del runner que hoy nombran el runner común de la suite se reescriben sin nombrar su paquete (RF-5): «el runner común de la suite» | — | RF-5 |
+
+### Capas y archivos
+
+Todo fuera de `ui` y sin Qt ni VTK (RF-35, test de capas sin cambios). Solo biblioteca estándar.
+
+- `ogr_coreblock/testing/__init__.py` — documentación del subpaquete; no importa nada.
+- `ogr_coreblock/testing/runner.py` — `cli`, `main`, `Hooks`, `pinned_from_pyproject`, opciones,
+  árboles (`tree:`, `shared:`, negativa), `--dev-core`, modo trabajador.
+- `ogr_coreblock/testing/_suite.py` — lo de `tests/_suite.py`, con `run_folders`, `label`,
+  `serial_every`, los `hooks` y la guarda por `sys.meta_path`.
+- `ogr_coreblock/testing/rule9.py`, `ogr_coreblock/testing/header.py`.
+- `tests/_runner.py` — envoltorio; `tests/_suite.py` — se borra.
+- `tests/test_runner.py` — los 32 tests de hoy, con las funciones internas tomadas del paquete.
+- `tests/test_runner_config.py` — nuevo: RF-32 a RF-39 sobre un repositorio falso.
+- `tests/test_rule9.py`, `tests/test_license.py` — usan el paquete; RF-44.
+- `tests/test_package.py` — RF-32: `ogr_coreblock.testing` viaja en la distribución.
+- `AGENTS.md` (regla 3, «Estructura», «Comandos»), `tests/README.md`, `CHANGELOG.md` («Sin
+  publicar»), `docs/consumidores.md` (cómo monta un programa su `tests/_runner.py`, con un ejemplo de
+  configuración).
+- Fuera del repositorio: la respuesta en `../../Promps/2026_12_07_suprablock_pide_runner_y_regla9.md`
+  y `../../Promps/2026_12_07_coreblock_avisa_infrablock_testing.md`.
+
+Interfaz pública que cambia: ninguna de cálculo. Nueva para los programas: la de RF-45. Efecto en
+los dos programas: su `tests/_runner.py` pasa de `runner.main(argv)` a `runner.cli(_TESTS, argv,
+**config())` y deja de hacer su `--dev-core`; `_shared.rule9()` sigue igual; su `header_problems`
+local puede pasar a `ogr_coreblock.testing.header`.
+
+### Modelo de datos
+
+El registro de la serie, sin cambios de formato: `{"commit": "<sha>", "date": "AAAA-MM-DD",
+"durations": {"test_x.py": s}}`, ahora en `<label>-serial-run.json`. El de este repositorio conserva
+su nombre (`ogr-coreblock-serial-run.json`), así que su cuenta sigue.
+
+### Validación numérica
+
+No hay fórmulas. La referencia de proceso es el runner común de la suite: mismas claves, mismos
+nombres de entrada y el mismo sentido de `tree:`, `shared:` y `DEV CORE`. `pinned_from_pyproject` se
+comprueba con casos escritos a mano (etiqueta con y sin `v`, con extras, `==`, intervalo, ausente).
+
+### Estrategia de tests
+
+- **Lo que ya hay**: `tests/test_runner.py` (RF-8 a RF-17, RF-27, RF-29 a RF-31) corre por el
+  envoltorio sin tocar sus aserciones de comportamiento; que pase igual es la prueba de RF-40.
+- **Repositorio falso** (`test_runner_config.py`): en un temporal, un clon de git con `tests/` y su
+  propio `_runner.py` que llama a `cli` con configuración, un paquete propio dentro y un «núcleo»
+  falso fuera con su `__version__` y un `pyproject.toml` que lo fija. Casos: líneas `tree:` y
+  `shared:`; versión distinta → código 2 sin tests; propio fuera de la raíz → código 2; sin fijar →
+  código 2; `--dev-core` → corre y `DEV CORE` antes y después de los totales, también en paralelo y
+  en una corrida lanzada dentro; `hooks` que dejan marcas (antes de la corrida, antes de cada
+  archivo, al final) en serie y en cada hijo en paralelo; `run_folders` con una variable propia que
+  cada proceso ve con una carpeta vacía distinta y que desaparece al terminar; `label` que da nombre
+  al registro en la carpeta de git del clon falso; `serial_every=2` que pide la serie tras 2 commits.
+- **Qt** (offscreen, se omite sin el extra): un test que importa Qt dentro de su función y abre un
+  modal falla en vez de colgar.
+- **Reglas**: capas (el subpaquete nuevo, sin excepción), RF-5 (el subpaquete no nombra el paquete
+  común), regla 9 y cabecera contra archivos sintéticos y contra el repositorio; RF-44 con un `.py`
+  en cp1252 y uno con BOM.
+- **SupraBlock**: al final, su suite con `--dev-core` contra este árbol, cuando su envoltorio llame a
+  `cli` (ver riesgos).
+- **Idioma y tema**: no aplica.
+
+### Riesgos
+
+- **Los envoltorios de los programas se rompen contra este árbol en cuanto exista
+  `ogr_coreblock.testing`**: los dos prueban primero el runner del paquete y le llaman
+  `main(argv)`, que pasa a ser `main(tests_dir, …)`. Hasta que cambien a `cli`, su suite con
+  `--dev-core` contra este árbol falla. Por eso la respuesta a SupraBlock y el aviso a InfraBlock
+  salen en cuanto la interfaz está hecha, con el envoltorio de ejemplo, y la `v0.1.0` espera a que
+  la suite de SupraBlock pase contra el árbol (`docs/publicar.md`, paso 2).
+- **El runner se prueba con el runner**, como en la 001: tras mover el código, la suite entera se
+  corre en serie y en paralelo y se compara el total con el de antes (mismo número de tests).
+- **`test_runner.py` ya es casi todo el tiempo de la suite**: los casos nuevos lanzan pocas corridas
+  y sobre carpetas de un test cada una.
+- **La guarda por `sys.meta_path`** toca cómo se cargan los módulos en los procesos de test: se
+  limita a `PySide6.QtWidgets`, delega en los buscadores normales y no cambia nada más.

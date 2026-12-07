@@ -2,6 +2,10 @@
 
 > Estado: hecha (2026-12-06), validada con la suite y la CI de la PR #1. La
 > instalación por etiqueta se comprueba con la `v0.1.0`.
+>
+> Cambio del 2026-12-07 (RF-32 a RF-45, las piezas de prueba dentro del paquete, con el
+> montaje del runner de la suite): **hecho** (2026-12-07), validado con la suite
+> (`tasks.md`, «Validación del cambio»). Llega con la `v0.1.0`.
 
 ## Dependencias
 
@@ -21,12 +25,19 @@ repositorio; no se versiona).
 |---|---|---|---|
 | — | — | — | Ninguna: es la primera de su repositorio |
 
-La necesitan (dependencia dura): C-002, C-005, C-010, C-012, I-001, S-001.
+La necesitan (dependencia dura): C-002, C-005, C-010, C-012, I-001, S-001. El cambio del
+2026-12-07 (RF-32 a RF-45) es además dependencia dura de los RF-1 (runner) y RF-2 (regla 9) de S-001
+y de I-001. Las dependencias de esta spec no cambian: ninguna.
 
 Última reevaluación: 2026-12-06, con `/sdd-clarify`. Sin dependencias; contrastada con el código
 de hoy (solo `ogr_coreblock/__init__.py` y `pyproject.toml`), con OGR Data (runner de su spec 035)
 y con OGR-GUI `v0.2.0` (público; su runner viene de `ogr_core`, que aquí no se puede usar).
 Decisiones de la propietaria del mismo día en «Dudas abiertas» (S-1 a S-10 del plan).
+Reevaluada otra vez el 2026-12-07, con `/sdd-clarify`, para el cambio de RF-32 a RF-45: contrastada
+con `tests/_runner.py`, `tests/_suite.py`, `tests/test_rule9.py`, `tests/test_license.py`,
+`tests/test_layers.py` y `tests/test_package.py` de hoy, y con los `tests/_runner.py`,
+`tests/_shared.py` y `tests/test_rules.py` de OGR SupraBlock y OGR InfraBlock. Lo que salió está en
+«Cambio 2026-12-07: las piezas de prueba dentro del paquete».
 
 ## Contexto y objetivo
 
@@ -113,7 +124,8 @@ Runner de tests:
 - **RF-15** (evento): CUANDO termine un test de interfaz, pase o falle, EL SISTEMA cerrará y
   destruirá las ventanas que haya dejado abiertas antes del siguiente.
 - **RF-16** (no deseado): SI el extra `[gui]` no está instalado, ENTONCES EL SISTEMA marcará los
-  tests de `ogr_coreblock.ui` como omitidos con ese motivo, sin contarlos como pasados.
+  tests de interfaz (los archivos `test_ui_*.py` de la carpeta de tests) como omitidos con ese
+  motivo y los módulos que faltan, sin contarlos como pasados.
 - **RF-17** (ubicuo): EL SISTEMA correrá los tests de interfaz sin pantalla, sin bloquear (ningún
   diálogo modal esperando) y sin escribir en los ajustes del usuario.
 - **RF-29** (ubicuo): EL SISTEMA permitirá declarar, en su archivo, qué tests miden tiempos (los de
@@ -142,12 +154,73 @@ Regla 9:
   cualquier forma (decisión de la propietaria del 2026-12-06): el test busca los nombres
   compuestos que solo designan productos (con la marca, la versión o el prefijo del fabricante) y
   las extensiones.
-- **RF-21** (ubicuo): EL SISTEMA construirá en ese test los nombres a partir de fragmentos, de modo
-  que el propio test no los contenga y no necesite excepciones.
+- **RF-21** (ubicuo): EL SISTEMA construirá los nombres a partir de fragmentos, de modo que ni el
+  módulo que los arma (RF-42) ni sus tests los contengan enteros y no necesiten excepciones.
 - **RF-22** (no deseado): SI un archivo versionado es binario (imagen, PDF), ENTONCES EL SISTEMA
   comprobará su nombre y ruta y, si es una imagen o un PDF, también sus metadatos de texto.
 - **RF-28** (no deseado): SI un PDF guarda sus metadatos con una compresión que el test no sabe
   leer, ENTONCES EL SISTEMA lo dirá como aviso con el archivo, no lo dará por bueno en silencio (decisión S-9 del 2026-12-06).
+
+Piezas de prueba para los programas (cambio del 2026-12-07; el mismo montaje que
+`ogr_core.testing.runner` en OGR-Core, OGR Slip2D, OGR FEM2D y OGR-GUI):
+
+- **RF-32** (ubicuo): EL SISTEMA distribuirá el runner de RF-8 a RF-17, RF-27 y RF-29 a RF-31 dentro
+  de su paquete instalado, como `ogr_coreblock.testing.runner`, para que cada repositorio lo use
+  desde un `tests/_runner.py` fino que solo dice lo suyo y llama a `cli(carpeta de tests, argv,
+  **configuración)`, que devuelve el código de salida; `main(carpeta de tests, ...)` hace lo mismo
+  para un test que quiera lanzar una corrida.
+- **RF-33** (ubicuo): EL SISTEMA aceptará como configuración del repositorio sus paquetes propios
+  (`own`), los compartidos y la versión que fija de cada uno (`shared`, `pinned`), el nombre de sus
+  registros (`label`), cada cuántos commits toca la serie (`serial_every`, 100 si no lo dice), las
+  variables de entorno que reciben una carpeta vacía propia en cada proceso (`run_folders`;
+  `OGR_SETTINGS_DIR` siempre) y lo que el programa añade antes de la corrida, antes de cada archivo y
+  al terminar (`hooks`).
+- **RF-34** (ubicuo): EL SISTEMA arrancará cada proceso de la corrida en paralelo por el
+  `tests/_runner.py` del repositorio que la lanzó, de modo que cada proceso reciba su configuración y
+  sus `hooks`.
+- **RF-35** (ubicuo): EL SISTEMA no importará Qt, VTK ni `ogr_ui` desde `ogr_coreblock.testing`:
+  cerrará ventanas y bloqueará diálogos modales (RF-15, RF-17) solo cuando un test haya cargado Qt,
+  y lo propio de cada programa llega por sus `hooks`. RF-2 y RF-4 valen para `testing` sin
+  excepción, y el test de capas lo comprueba.
+- **RF-36** (ubicuo): EL SISTEMA abrirá cada corrida con una línea `tree:` que nombra la carpeta donde
+  resuelven los paquetes propios del repositorio y una línea `shared:` por paquete compartido, con su
+  ruta, su commit y su versión.
+- **RF-37** (no deseado): SI un paquete propio resuelve fuera del repositorio, o un compartido no
+  tiene la versión que fija el repositorio, ENTONCES EL SISTEMA no correrá ningún test, dirá cuál,
+  dónde y qué versión, y saldrá con el código 2.
+- **RF-38** (opcional): DONDE quien lance la corrida pida `--dev-core`, EL SISTEMA aceptará el
+  compartido con la versión que tenga, la nombrará junto a la fijada y dirá `DEV CORE` antes y
+  después de los totales, porque esa corrida no vale como evidencia de una versión.
+- **RF-39** (evento): CUANDO una corrida en serie de la suite entera termine sin fallos, EL SISTEMA
+  guardará su registro (RF-11) en la carpeta de git del clon que contiene la carpeta de tests, con el
+  nombre de su `label`; el de este repositorio (`ogr-coreblock`) conserva el nombre de hoy, y un
+  registro que no sepa leer cuenta como ninguno (RF-12).
+- **RF-40** (ubicuo): EL SISTEMA dejará `tests/_runner.py` de este repositorio como un envoltorio de
+  RF-32, con su paquete propio y sin compartidos, los mismos argumentos (RF-10) y el mismo informe
+  (RF-13) que hoy.
+- **RF-41** (ubicuo): EL SISTEMA dará la comprobación de la regla 9 (RF-20 a RF-22 y RF-28) en
+  `ogr_coreblock.testing.rule9`, como funciones que sirven para la raíz de cualquier repositorio: la
+  lista de sus archivos versionados (`versioned_files(root)`), los problemas y avisos de una lista de
+  archivos (`violations(root, files, metadata)`) y los metadatos de texto de una imagen o un PDF
+  (`binary_metadata(path, data)`). Sin el tercer argumento, `violations` mira los binarios solo por
+  su nombre y su ruta.
+- **RF-42** (ubicuo): EL SISTEMA tendrá la lista de nombres de la regla 9 en un solo lugar, ese
+  módulo del paquete, armada a partir de fragmentos (RF-21) para los tres repositorios (decisión
+  S-1), y el test de la regla 9 de este repositorio usará esas funciones sobre sus propios archivos.
+- **RF-43** (ubicuo): EL SISTEMA dará la comprobación de la cabecera de RF-23 como
+  `ogr_coreblock.testing.header.header_problems(root, files)`, que nombra cada archivo Python o YAML
+  de `.github/` que no empiece por las dos líneas (la misma regla que ya copian los dos programas), y
+  el test de RF-23 de este repositorio la usará.
+- **RF-44** (no deseado): SI un archivo que necesita la cabecera no se lee como UTF-8 o empieza con
+  la marca de orden de bytes, ENTONCES EL SISTEMA lo nombrará con ese motivo, sin detenerse en una
+  excepción.
+- **RF-45** (ubicuo): EL SISTEMA tratará como interfaz estable para los repositorios que fijan el
+  núcleo `runner.cli`, `runner.main`, `runner.Hooks`, `runner.pinned_from_pyproject` (la versión que
+  fija un `pyproject.toml`), las claves de RF-33, las opciones `--serial`, `--parallel`, `-j` y
+  `--dev-core`, la línea de totales «Passed: N  Failed: M  Skipped: K», los códigos de salida 0, 1 y
+  2, las tres funciones de RF-41 y la de RF-43: un cambio incompatible sigue la regla 5 de «Un núcleo
+  y dos programas». El resto del informe y de los módulos es interno. `testing` no entra en la tabla
+  de cálculo de RF-7 ni trabaja por lotes, y la regla 3 de `AGENTS.md` lo dirá.
 
 Licencia y versiones:
 
@@ -201,6 +274,23 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
 - Un archivo con todos sus tests de tiempos (no queda nada para la fase en paralelo), y una suite sin
   ninguno (no hay fase final).
 - Un test de tiempos que falla o mata su proceso: se informa como cualquier otro (RF-13, RF-14).
+- El runner del paquete lanzado desde otro clon de git: la serie se cuenta y se recuerda en ese
+  clon, con su `label`, nunca en el del núcleo ni en el paquete instalado (RF-39). Los dos programas
+  ya tienen un registro con el nombre del núcleo, de sus corridas con `--dev-core`: con su propio
+  `label` empiezan la cuenta de cero, una vez.
+- Una carpeta de tests vacía o que no existe: ningún test descubierto, la suite falla y dice qué
+  carpeta buscó.
+- Un programa sin el extra `[gui]`: sus `test_ui_*.py` se omiten con su motivo (RF-16);
+  `ogr_coreblock.testing` se importa igual (RF-35).
+- Un test que importa Qt dentro de su propia función y abre un diálogo modal: falla en vez de
+  esperar, igual que si lo hubiera importado al cargar el archivo (RF-17, RF-35).
+- Un `pip install -e .` de otro clon que responde por un paquete propio: la corrida se niega y lo
+  dice (RF-37), en vez de medir otro árbol.
+- `--dev-core` antes de la primera etiqueta: el árbol del núcleo dice `0.0.0` y el programa fija la
+  `v0.1.0`; se acepta y se nombran las dos (RF-38).
+- `--dev-core` en un repositorio sin compartidos (este): no hay nada que aceptar, y lo dice.
+- Un `pyproject.toml` que no fija el compartido por etiqueta ni por versión exacta: el envoltorio no
+  tiene contra qué comprobar y lo dice.
 
 ## Fuera de alcance
 
@@ -209,6 +299,10 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
   reabre con medidas).
 - La historia de git anterior a la regla, y los mensajes de commit (decisión S-10 del 2026-12-06).
 - La vista 3D en la integración continua: se decide en la spec 015 (decisión S-2 del 2026-12-06).
+- Lo que `ogr_core.testing` tiene y C-001 no pide: la comprobación de fugas de estado entre archivos
+  (`leaks`), la selección por fragmento, `-k`, `--list` y `--fast` con su lista de lentos, la corrida
+  por trozos y la imitación de pytest. Si hacen falta, son otra spec.
+- Las comprobaciones de interfaz (`tr()`, menús): son de OGR-GUI (`ogr_ui.testing`).
 
 ## Criterios de finalización
 
@@ -237,6 +331,54 @@ tests de tiempos miden la máquina además del código cuando comparten el proce
 - Alternativas descartadas: subir los límites (cambiaría las specs y el código ya cumple), medir
   tiempo de CPU (también sube con la carga, medido), repetir más veces la medida (lo hace más raro,
   no lo quita, y alarga la suite).
+
+## Cambio 2026-12-07: las piezas de prueba dentro del paquete (RF-32 a RF-45)
+
+[DECIDIDO 2026-12-07, propietaria: RF-32 a RF-45 aprobados tal como están. Antes había aprobado una
+primera versión (RF-32 a RF-39), delegado las dudas de la reevaluación y pedido seguir el montaje de
+OGR-Core, OGR Slip2D y OGR FEM2D; esta es la versión rehecha.] Petición de OGR SupraBlock del 2026-12-07
+(`../../Promps/2026_12_07_suprablock_pide_runner_y_regla9.md`), que OGR InfraBlock necesita igual: el
+runner y la regla 9 viven hoy en `tests/`, fuera del paquete instalado, así que un programa solo
+podría copiarlos, y dos copias del runner o de la lista de la regla 9 acaban diciendo cosas distintas
+(principio 4 de la constitución, «lo común, una vez»).
+
+- **El montaje es el de la suite.** `ogr_core.testing.runner` (que aquí no se puede usar,
+  independencia del 2026-12-06) vive en el núcleo; cada repositorio tiene un `tests/_runner.py` fino
+  que dice lo suyo (`own`, `shared`, `pinned`, `hooks`, `run_folders`, `label`, `serial_every`) y
+  llama a `runner.cli(_TESTS, **config())`; los procesos hijos entran por ese envoltorio; las líneas
+  `tree:` y `shared:`, la negativa ante otra versión y `--dev-core` con su `DEV CORE` están en el
+  runner común. Así OGR SupraBlock y OGR InfraBlock se montan como OGR Slip2D y OGR FEM2D, y el aviso
+  de `--dev-core` que pedía la petición deja de copiarse en cada programa.
+- **El comportamiento de C-001 no cambia** (RF-8 a RF-31): en paralelo por archivo y en serie cada
+  100 commits, tests de tiempos con `TIMED`, tests como funciones. No se trae lo que C-001 no pide
+  («Fuera de alcance»).
+- RF-35: el runner de hoy importa PySide6 dentro de sus funciones, y el test de capas lee también
+  esas importaciones (RF-4): movido tal cual al paquete, fallaría. `testing` actúa sobre el Qt que un
+  test ya cargó, y lo propio de cada programa va en sus `hooks`, como en la suite.
+- RF-38: la suite acepta con `--dev-core` solo una versión de desarrollo posterior a la fijada. Aquí
+  la primera etiqueta todavía no existe y el árbol dice `0.0.0`, así que esa regla dejaría a los dos
+  programas sin poder correr; se acepta la que tenga y se nombran las dos.
+- RF-39: la suite guarda el registro de la serie en la carpeta temporal; C-001 lo guarda en la
+  carpeta de git del clon (RF-11, aprobado), que no se borra al reiniciar. Se queda en git, con el
+  nombre del `label`, como en la suite.
+- RF-5: el texto del runner de hoy nombra el paquete común del resto de la suite; en el paquete,
+  ningún archivo lo nombra (RF-5 no cambia).
+- Nombres que cambian respecto a la petición: los programas llamaban `runner.main(argv)` con
+  `--tests`; ahora llaman `runner.cli(_TESTS, argv, **config())`, como en la suite. `rule9` mantiene
+  sus tres nombres. Se dirá en la respuesta.
+- Dudas de la reevaluación, delegadas por la propietaria: estables solo los nombres de RF-45;
+  `header_problems(root, files)` con la regla de archivos que ya copian los dos programas (RF-43), y
+  los archivos que no se leen, nombrados (RF-44); tests de interfaz = `test_ui_*.py` con el mismo
+  motivo de hoy, porque las dependencias de interfaz llegan a los programas por el extra `[gui]` del
+  núcleo (decisión del 2026-12-06, opción A) (RF-16); estable la línea de totales, que los dos
+  programas toman como veredicto.
+- RF-43 es la parte opcional de la petición: la cabecera de dos líneas es igual en los tres
+  repositorios y los dos programas ya la comprueban con una copia.
+- Alternativas descartadas: que cada programa copie el runner y la lista (lo que S-1 y el principio
+  4 quieren evitar); un repositorio aparte de herramientas de prueba (otra etiqueta que fijar); una
+  excepción en RF-4 para `testing` (abriría la puerta a importar Qt sin el extra); `main(argv)` con
+  `--tests` como única entrada, la de la petición (sin configuración no hay `tree:`, `shared:` ni
+  versión fijada, y cada programa tendría que seguir haciendo su `--dev-core`).
 
 ## Dudas abiertas
 

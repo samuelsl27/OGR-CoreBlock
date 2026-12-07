@@ -5,7 +5,9 @@ integration starts with the licence and the copyright of the suite, and the
 packaging says the same licence (AGENTS.md, rule 4).
 
 Licence metadata drifts silently: a new file without its header, a stale
-identifier in the packaging. These tests make that a failure.
+identifier in the packaging. These tests make that a failure. The check is
+``ogr_coreblock.testing.header`` (RF-43), shared with OGR SupraBlock and OGR
+InfraBlock.
 """
 
 from __future__ import annotations
@@ -14,32 +16,10 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from test_rule9 import versioned_files
+from ogr_coreblock.testing.header import COPYRIGHT, SPDX, header_problems
+from ogr_coreblock.testing.rule9 import versioned_files
 
 ROOT = Path(__file__).resolve().parent.parent
-SPDX = "# SPDX-License-Identifier: AGPL-3.0-or-later"
-COPYRIGHT = "# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena"
-
-
-def needs_header(relative: str) -> bool:
-    return relative.endswith(".py") or (
-        relative.startswith(".github/") and relative.endswith((".yml", ".yaml")))
-
-
-def header_problems(root: Path, files: list[Path]) -> list[str]:
-    """``file: what is wrong`` for every file that needs the header and lacks it."""
-
-    problems = []
-    for path in files:
-        relative = path.relative_to(root).as_posix()
-        if not needs_header(relative):
-            continue
-        lines = path.read_text(encoding="utf-8").splitlines()[:2]
-        if not lines or lines[0] != SPDX:
-            problems.append(f"{relative}: line 1 is not «{SPDX}»")
-        elif len(lines) < 2 or lines[1] != COPYRIGHT:
-            problems.append(f"{relative}: line 2 is not «{COPYRIGHT}»")
-    return problems
 
 
 def test_a_file_without_the_header_is_named():
@@ -61,6 +41,17 @@ def test_a_file_without_the_header_is_named():
         f"bare.py: line 1 is not «{SPDX}»",
         f"half.py: line 2 is not «{COPYRIGHT}»",
     ], problems
+
+
+def test_a_file_that_cannot_be_read_is_named_not_raised():
+    # RF-44: a Python file in cp1252 and one with a byte order mark, both with the header written
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / "cp1252.py").write_bytes(f"{SPDX}\n{COPYRIGHT}\nx = 'caf\xe9'\n".encode("cp1252"))
+        (folder / "bom.py").write_bytes(f"{SPDX}\n{COPYRIGHT}\nx = 1\n".encode("utf-8-sig"))
+        (folder / "good.py").write_bytes(f"{SPDX}\r\n{COPYRIGHT}\r\nx = 1\r\n".encode("utf-8"))
+        problems = header_problems(folder, sorted(folder.iterdir()))
+    assert problems == ["bom.py: starts with a byte order mark", "cp1252.py: not UTF-8"], problems
 
 
 def test_every_code_file_starts_with_the_licence_and_the_copyright():
