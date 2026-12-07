@@ -10,6 +10,11 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 001 (cambio del 2026-12-07, RF-46): `--skip-timed` en el runner (y
+  `skip_timed` en `runner.main`), que omite los tests de tiempos con su motivo.
+  La integración continua la usa: sus máquinas pasaban los límites, que son los
+  del PC de desarrollo. Compatible.
+
 ## v0.1.0 — 2026-12-07 — compatible
 
 Primera versión: no hay ninguna anterior con la que romper. La fijan OGR

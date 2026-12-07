@@ -44,7 +44,7 @@ def test_the_suite_job_covers_linux_and_windows_with_three_pythons_and_macos_wit
     assert "fail-fast: false" in suite, suite
     assert 'python -m pip install -e ".[gui]"' in suite, suite
     assert "QT_QPA_PLATFORM: offscreen" in suite, suite
-    assert "python tests/_runner.py --parallel" in suite, suite
+    assert "python tests/_runner.py --parallel --skip-timed" in suite, suite
 
 
 def test_the_core_job_installs_without_the_extra_and_runs_the_suite():
@@ -52,7 +52,7 @@ def test_the_core_job_installs_without_the_extra_and_runs_the_suite():
     assert 'python-version: "3.11"' in core, core
     assert "python -m pip install .\n" in core, core  # not editable, no extra
     assert "[gui]" not in core, core
-    assert "python tests/_runner.py --parallel" in core, core
+    assert "python tests/_runner.py --parallel --skip-timed" in core, core
 
 
 def test_a_version_tag_must_match_the_version_of_the_package():

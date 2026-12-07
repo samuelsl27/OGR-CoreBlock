@@ -56,11 +56,13 @@ jobs:
       - name: Run the test suite
         # Parallel: the serial run every 100 commits is the development PC's
         # (its record lives in a local clone, and here every clone is new).
+        # And no timing tests: their times are the development PC's, and on
+        # these shared machines they failed in turns (spec 001, RF-46).
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONFAULTHANDLER: "1"
           PYTHONUNBUFFERED: "1"
-        run: python tests/_runner.py --parallel
+        run: python tests/_runner.py --parallel --skip-timed
 
   core:
     name: Core without the extra (Ubuntu, Python 3.11)
@@ -85,7 +87,7 @@ jobs:
         env:
           PYTHONFAULTHANDLER: "1"
           PYTHONUNBUFFERED: "1"
-        run: python tests/_runner.py --parallel
+        run: python tests/_runner.py --parallel --skip-timed
 
       - name: The tag is the version of the package
         if: startsWith(github.ref, 'refs/tags/v')

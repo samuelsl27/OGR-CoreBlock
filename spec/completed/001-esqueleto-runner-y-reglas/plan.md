@@ -286,3 +286,16 @@ comprueba con casos escritos a mano (etiqueta con y sin `v`, con extras, `==`, i
   y sobre carpetas de un test cada una.
 - **La guarda por `sys.meta_path`** toca cómo se cargan los módulos en los procesos de test: se
   limita a `PySide6.QtWidgets`, delega en los buscadores normales y no cambia nada más.
+
+---
+
+## Cambio del 2026-12-07: `--skip-timed` (RF-46)
+
+> Estado: aprobado (2026-12-07; decisión delegada por la propietaria, razonada en la spec).
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| `--skip-timed` es una opción de `cli`, y `skip_timed` un argumento de `main`. Con ella no hay fase de tiempos: cada nombre de `TIMED` que sea un test de su archivo sale `SKIP archivo::test: timing test, skipped (--skip-timed): the times of the specs are those of the development PC`. La fase normal ya los salta (RF-30). La línea del modo dice «N timing tests skipped (--skip-timed)» en vez de «… at the end, on their own». Los fallos de declaración de `TIMED` (RF-31) siguen siendo fallos | Leer la variable `CI`: el mismo comando mediría o no según la máquina, sin que se vea en el YAML | RF-46 |
+| `.github/workflows/tests.yml`: `python tests/_runner.py --parallel --skip-timed` en los dos trabajos; `tests/test_ci.py` lo exige | Solo en Windows: Linux y macOS son la misma clase de máquina y fallarán igual con otra carga | RF-18, RF-46 |
+| `--skip-timed` entra en la lista estable (RF-45) y en el test de nombres estables | — | RF-45 |
+

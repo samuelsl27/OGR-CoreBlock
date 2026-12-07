@@ -8,6 +8,7 @@ and OGR InfraBlock; `tests/_runner.py` only says what this repository is
     python tests/_runner.py --serial     # one process, one test after another
     python tests/_runner.py --parallel   # parallel even if a serial run is due
     python tests/_runner.py -j 8         # parallel with 8 processes
+    python tests/_runner.py --skip-timed # the timing tests skipped, with their reason
 
 - Test files are `test_<area>.py` with argument-less `test_*` functions, run
   in alphabetical order. A test is skipped by raising `unittest.SkipTest`
@@ -19,7 +20,8 @@ and OGR InfraBlock; `tests/_runner.py` only says what this repository is
 - Tests that measure time are named in their file in
   `TIMED = ("test_…",)`: the runner runs them at the end, in one process with
   nothing else running, in both modes; a name in `TIMED` that is not a test of
-  the file is a failure.
+  the file is a failure. The continuous integration skips them (`--skip-timed`):
+  their times are those of the development PC (spec 001, RF-46).
 - Every process runs with Qt off screen, the preferences of `ogr_ui` in a
   temporary folder of its own, the windows of each test destroyed before the
   next, and every modal dialog failing instead of waiting.

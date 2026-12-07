@@ -135,12 +135,15 @@ Runner de tests:
   línea del modo cuántos son y que van al final; su resultado entra en el mismo informe (RF-13).
 - **RF-31** (no deseado): SI un archivo declara como test de tiempos uno que no existe, ENTONCES EL
   SISTEMA lo contará como fallo, con el archivo y el nombre.
+- **RF-46** (opcional): DONDE quien lance la corrida pida `--skip-timed`, EL SISTEMA no correrá los
+  tests de tiempos y los contará como omitidos, cada uno con el motivo de que sus tiempos son los del
+  PC de desarrollo, y lo dirá en la línea del modo (cambio del 2026-12-07).
 
 Integración continua:
 
 - **RF-18** (evento): CUANDO se empuje a `main` o se abra una petición de cambios, EL SISTEMA correrá
   la suite entera con el extra `[gui]` en Linux y Windows con Python 3.11, 3.12 y 3.13, y en macOS
-  con 3.12, como OGR-GUI.
+  con 3.12, como OGR-GUI, con los tests de tiempos omitidos (RF-46; cambio del 2026-12-07).
 - **RF-19** (evento): CUANDO corra la integración continua, EL SISTEMA correrá además los tests del
   núcleo en un entorno sin el extra `[gui]`, para demostrar RF-2.
 
@@ -216,8 +219,8 @@ Piezas de prueba para los programas (cambio del 2026-12-07; el mismo montaje que
   excepción.
 - **RF-45** (ubicuo): EL SISTEMA tratará como interfaz estable para los repositorios que fijan el
   núcleo `runner.cli`, `runner.main`, `runner.Hooks`, `runner.pinned_from_pyproject` (la versión que
-  fija un `pyproject.toml`), las claves de RF-33, las opciones `--serial`, `--parallel`, `-j` y
-  `--dev-core`, la línea de totales «Passed: N  Failed: M  Skipped: K», los códigos de salida 0, 1 y
+  fija un `pyproject.toml`), las claves de RF-33, las opciones `--serial`, `--parallel`, `-j`,
+  `--dev-core` y `--skip-timed`, la línea de totales «Passed: N  Failed: M  Skipped: K», los códigos de salida 0, 1 y
   2, las tres funciones de RF-41 y la de RF-43: un cambio incompatible sigue la regla 5 de «Un núcleo
   y dos programas». El resto del informe y de los módulos es interno. `testing` no entra en la tabla
   de cálculo de RF-7 ni trabaja por lotes, y la regla 3 de `AGENTS.md` lo dirá.
@@ -379,6 +382,38 @@ podría copiarlos, y dos copias del runner o de la lista de la regla 9 acaban di
   excepción en RF-4 para `testing` (abriría la puerta a importar Qt sin el extra); `main(argv)` con
   `--tests` como única entrada, la de la petición (sin configuración no hay `tree:`, `shared:` ni
   versión fijada, y cada programa tendría que seguir haciendo su `--dev-core`).
+
+## Cambio 2026-12-07: los tests de tiempos fuera de la integración continua (RF-46)
+
+[DECIDIDO 2026-12-07. La propietaria delegó la decisión: «analiza las dudas, evalúalas y
+resuélvelas».] Al publicar la `v0.1.0`, las máquinas Windows de la integración continua pasaron los
+límites de los tests de tiempos una y otra vez, y cada vez falló uno distinto:
+- el arrastre de la estereográfica: 1009–1021 ms frente a 1000;
+- 10⁴ muestras de 20 variables: 0,23 s frente a 0,2;
+- `strength`, `support` y `design`.
+
+Fallaron 7 de 11 trabajos de Windows entre la PR #19, la etiqueta y la PR #20, y la PR #20 (solo
+documentos) falló tres veces seguidas. Linux y macOS pasaron.
+
+- **Por qué se omiten allí.** Los límites de «Rendimiento» de las specs son los del PC de desarrollo
+  (lo dicen las de la 002, 003, 004, 014 y 015, y RNF «Tiempo» de esta), no los de una máquina
+  virtual compartida de dos núcleos. Un fallo allí no dice nada del código y deja `main` en rojo.
+  Allí, además, ya se omiten los tiempos de la vista 3D (spec 015) y la corrida en serie, por la
+  misma razón.
+- **Dónde se siguen comprobando.** En el PC de desarrollo, en cada tarea: la suite entera es la
+  puerta de cada una, con los tests de tiempos al final y solos (RF-30), y la lista de publicación
+  pide la suite en serie antes de etiquetar (`docs/publicar.md`, paso 1).
+- **Una opción del runner, explícita en el YAML, y no detectar `CI`.** Así el mismo comando, sin la
+  opción, sigue midiendo en cualquier máquina. Y los dos programas, que tienen tests de tiempos y la
+  misma integración continua, pueden usarla igual.
+- **Alternativas descartadas:**
+  - Subir los límites en la integración continua con un factor: el factor sería arbitrario, hay que
+    tocar los 18 tests de tiempos y seguiría fallando con una máquina más cargada.
+  - Repetir el test que falla: lo haría más raro, no lo quitaría, y el arrastre falló por encima del
+    límite en dos trabajos a la vez.
+  - Convertir el fallo en aviso: algunos tests de tiempos comprueban también resultados, y un fallo de
+    esos se perdería.
+  - Relanzar a mano hasta que salga verde: es lo que se hizo al publicar la `v0.1.0`, y no se sostiene.
 
 ## Dudas abiertas
 
