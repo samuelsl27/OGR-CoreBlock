@@ -65,6 +65,9 @@ if __name__ == "__main__":
 - `--dev-core` acepta el núcleo de un árbol que se está cambiando
   (`PYTHONPATH` en ese árbol) y dice `DEV CORE` antes y después de los totales:
   esa corrida no vale como evidencia de una versión.
+- `--skip-timed` omite los tests de tiempos con su motivo: es lo que usa la
+  integración continua del núcleo, porque los tiempos de las specs son los del
+  PC de desarrollo.
 - La regla 9: `rule9.versioned_files(root)`, `rule9.violations(root, files,
   rule9.binary_metadata)`. La cabecera: `header.header_problems(root, files)`.
 - Lo estable está en `CHANGELOG.md` y en el test de `tests/test_package.py`

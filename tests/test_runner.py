@@ -656,3 +656,35 @@ def test_a_timing_test_that_does_not_exist_or_a_bad_declaration_is_a_failure():
         assert out.count("FAIL test_broken.py::<load>") == 1, out
         assert "SKIP test_broken.py::test_never" in out, out
         assert "Passed: 2  Failed: 3  Skipped: 1" in out, (mode, out)
+
+
+# ------------------------------------------------------------ T32: --skip-timed (RF-46)
+
+
+SKIPPED_TIMING = "timing test, skipped (--skip-timed): the times of the specs are those of the development PC"
+
+
+def test_skip_timed_leaves_the_timing_tests_out_with_their_reason():
+    for mode in ("--serial", "--parallel"):
+        with fake_tests(TIMED_SUITE) as folder, tempfile.TemporaryDirectory() as logs:
+            log = Path(logs) / "log.txt"
+            code, out = run(folder, mode, "--skip-timed", env={"OGR_FAKE_LOG": str(log)})
+            ran = {line.split()[2] for part in log.parent.glob(log.name + ".*")
+                   for line in part.read_text(encoding="utf-8").splitlines()}
+        assert code == 0, out
+        assert "Passed: 3  Failed: 0  Skipped: 2" in out, (mode, out)
+        assert f"SKIP test_alpha.py::test_alpha_timed: {SKIPPED_TIMING}" in out, out
+        assert f"SKIP test_beta.py::test_beta_timed: {SKIPPED_TIMING}" in out, out
+        assert "2 timing tests skipped (--skip-timed)" in out and "at the end, on their own" not in out, out
+        assert ran == {"test_alpha_quick", "test_beta_quick", "test_beta_zz_after"}, ran  # never started
+    with fake_tests(TIMED_SUITE) as folder, tempfile.TemporaryDirectory() as logs:  # without it: as before
+        code, out = run(folder, "--parallel", env={"OGR_FAKE_LOG": str(Path(logs) / "log.txt")})
+    assert code == 0 and "Passed: 5  Failed: 0  Skipped: 0" in out, out
+
+
+def test_skip_timed_still_fails_a_bad_declaration():
+    with fake_tests(BAD_TIMED) as folder:
+        code, out = run(folder, "--serial", "--skip-timed")
+    assert code == 1, out
+    assert "FAIL test_missing.py::test_not_there" in out and "FAIL test_badly_declared.py::TIMED" in out, out
+    assert f"SKIP test_missing.py::test_there: {SKIPPED_TIMING}" in out, out

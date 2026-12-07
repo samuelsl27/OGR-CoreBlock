@@ -52,6 +52,7 @@ and every modal dialog failing instead of waiting.
     python tests/_runner.py --parallel   # parallel even if a serial run is due
     python tests/_runner.py -j 8         # parallel with 8 processes
     python tests/_runner.py --dev-core   # against a tree of the core being changed
+    python tests/_runner.py --skip-timed # the timing tests skipped: the continuous integration
 
 ``--dev-core`` accepts a shared package at the version it has, and says ``DEV CORE`` with both
 versions before the first test and after the totals: such a run is no evidence of a version. The
@@ -252,6 +253,9 @@ def _options(argv: list[str], prog: str) -> argparse.Namespace:
     mode.add_argument("--serial", action="store_true", help="one process, one test after another")
     mode.add_argument("--parallel", action="store_true", help="parallel even if a serial run is due")
     mode.add_argument("-j", "--jobs", type=int, metavar="N", help="parallel with N processes")
+    parser.add_argument("--skip-timed", action="store_true",
+                        help="skip the timing tests, with their reason: their times are those of the "
+                             "development PC (for the continuous integration)")
     parser.add_argument("--dev-core", action="store_true",
                         help="accept the shared core at the version it has (a tree being changed); "
                              "such a run is no evidence of a version")
@@ -281,7 +285,8 @@ def cli(tests_dir: Path, argv: list[str] | None = None, **config) -> int:
         code = _suite.worker([path.resolve() for path in options.worker], options.phase, _setup(config))
     else:
         code = _run(tests_dir, (options.tests or tests_dir).resolve(), config, serial=options.serial,
-                    parallel=options.parallel, jobs=options.jobs, dev_core=options.dev_core)
+                    parallel=options.parallel, jobs=options.jobs, dev_core=options.dev_core,
+                    skip_timed=options.skip_timed)
     sys.stdout.flush()
     sys.stderr.flush()
     if config["hooks"].after_run is not None:
@@ -290,18 +295,19 @@ def cli(tests_dir: Path, argv: list[str] | None = None, **config) -> int:
 
 
 def main(tests_dir: Path, *, serial: bool = False, parallel: bool = False, jobs: int | None = None,
-         dev_core: bool = False, **config) -> int:
+         dev_core: bool = False, skip_timed: bool = False, **config) -> int:
     """One run of the suite of ``tests_dir``, as :func:`cli` would do it with those options, for a
     test that wants to drive one; returns the exit code. Stable (RF-45). ``after_run`` is
     :func:`cli`'s, not called here."""
 
     config = _config(config)
     tests_dir = Path(tests_dir).resolve()
-    return _run(tests_dir, tests_dir, config, serial=serial, parallel=parallel, jobs=jobs, dev_core=dev_core)
+    return _run(tests_dir, tests_dir, config, serial=serial, parallel=parallel, jobs=jobs, dev_core=dev_core,
+                skip_timed=skip_timed)
 
 
 def _run(tests_dir: Path, folder: Path, config: dict, *, serial: bool, parallel: bool, jobs: int | None,
-         dev_core: bool = False) -> int:
+         dev_core: bool = False, skip_timed: bool = False) -> int:
     """The run: the test files of ``folder``, each test process entering through the ``_runner.py``
     of ``tests_dir`` (the two differ only in the runner's own tests)."""
 
@@ -311,7 +317,7 @@ def _run(tests_dir: Path, folder: Path, config: dict, *, serial: bool, parallel:
         os.environ[DEV_CORE_VARIABLE] = "1"  # for the processes this run starts (RF-38)
     try:
         return _checked_run(tests_dir, folder, config, serial=serial, parallel=parallel, jobs=jobs,
-                            dev_core=dev_core)
+                            dev_core=dev_core, skip_timed=skip_timed)
     finally:  # a test that drives a run with main() gets its environment back (rule 5)
         if before is None:
             os.environ.pop(DEV_CORE_VARIABLE, None)
@@ -320,7 +326,7 @@ def _run(tests_dir: Path, folder: Path, config: dict, *, serial: bool, parallel:
 
 
 def _checked_run(tests_dir: Path, folder: Path, config: dict, *, serial: bool, parallel: bool,
-                 jobs: int | None, dev_core: bool) -> int:
+                 jobs: int | None, dev_core: bool, skip_timed: bool) -> int:
     out = sys.stdout
     out.reconfigure(encoding="utf-8", errors="replace")
     lines, refusals, notes = _trees(tests_dir.parent, config, dev_core)
@@ -339,7 +345,12 @@ def _checked_run(tests_dir: Path, folder: Path, config: dict, *, serial: bool, p
     began = time.perf_counter()
     runnable, skipped, reason = _suite.split_interface_files(files)
     timed, count, problems = _suite.timing_tests(runnable)  # RF-29–RF-31
-    note = f"{count} timing tests at the end, on their own" if count else ""
+    skipped_timed = timed if skip_timed else []  # RF-46: not run at all, each one skipped with its reason
+    if skip_timed:
+        timed = []
+        note = f"{count} timing tests skipped (--skip-timed)" if count else ""
+    else:
+        note = f"{count} timing tests at the end, on their own" if count else ""
     if note:
         print(note, file=out, flush=True)
     if mode.serial:
@@ -358,6 +369,7 @@ def _checked_run(tests_dir: Path, folder: Path, config: dict, *, serial: bool, p
         _suite.save_durations(folder, label_of_records, result.durations)
     for name, trace in problems:
         result.add(_suite.FAIL, name, trace, out)
+    _suite.skip_timing_tests(skipped_timed, result, out)  # RF-46
     _suite.skip_files(skipped, reason, result, out)  # RF-16
     if note:
         label = f"{label}; {note}"

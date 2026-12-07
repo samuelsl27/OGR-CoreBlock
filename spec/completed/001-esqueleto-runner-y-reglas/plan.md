@@ -52,7 +52,7 @@ la spec).
 |---|---|---|
 | `.github/workflows/tests.yml` con dos trabajos. **suite**: Ubuntu y Windows × Python 3.11, 3.12 y 3.13, y macOS 15 con 3.12; instala `.[gui]` y las bibliotecas de sistema de Qt en Linux (la lista de OGR-GUI), corre `python tests/_runner.py --parallel`. **núcleo**: Ubuntu con 3.11, instala `.` **sin** editable ni extras en un entorno limpio y corre la suite: los `test_ui_*` salen omitidos y el test de capas en ejecución demuestra RF-2 | Un solo trabajo: no demostraría la instalación sin extras. `--serial` en la CI: la regla de los 100 commits es del PC (el registro no viaja), y en la CI el clon es nuevo y tocaría siempre serie | RF-18, RF-19 |
 | Dispara en `push` a `main`, en `pull_request` y en etiquetas `v*`; con una etiqueta, un paso comprueba que coincide con `v` + `__version__` | Comprobarlo a mano al publicar: es justo lo que se olvida | RF-18, RF-24 |
-| `ogr-gui` se instala desde su repositorio **público** por etiqueta: la CI no necesita credenciales para él. El repositorio de OGR-CoreBlock es privado (minutos de Actions limitados; macOS cuenta ×10) **(S-8)** | — | RF-18 |
+| `ogr-gui` se instala desde su repositorio **público** por etiqueta: la CI no necesita credenciales para él. El repositorio de OGR-CoreBlock era privado (minutos de Actions limitados; macOS cuenta ×10) **(S-8)**; es público desde el 2026-12-07 (decisión de la propietaria, en la spec) | — | RF-18 |
 | La vista 3D sin GPU en la CI se decide en la spec 015; la 001 solo deja el mecanismo para omitir con motivo **(S-2)** | Instalar ya renderizado por software: no hay ningún test 3D que lo necesite | RF-16, RF-18 |
 
 ### Regla 9
@@ -286,3 +286,16 @@ comprueba con casos escritos a mano (etiqueta con y sin `v`, con extras, `==`, i
   y sobre carpetas de un test cada una.
 - **La guarda por `sys.meta_path`** toca cómo se cargan los módulos en los procesos de test: se
   limita a `PySide6.QtWidgets`, delega en los buscadores normales y no cambia nada más.
+
+---
+
+## Cambio del 2026-12-07: `--skip-timed` (RF-46)
+
+> Estado: aprobado (2026-12-07; decisión delegada por la propietaria, razonada en la spec).
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| `--skip-timed` es una opción de `cli`, y `skip_timed` un argumento de `main`. Con ella no hay fase de tiempos: cada nombre de `TIMED` que sea un test de su archivo sale `SKIP archivo::test: timing test, skipped (--skip-timed): the times of the specs are those of the development PC`. La fase normal ya los salta (RF-30). La línea del modo dice «N timing tests skipped (--skip-timed)» en vez de «… at the end, on their own». Los fallos de declaración de `TIMED` (RF-31) siguen siendo fallos | Leer la variable `CI`: el mismo comando mediría o no según la máquina, sin que se vea en el YAML | RF-46 |
+| `.github/workflows/tests.yml`: `python tests/_runner.py --parallel --skip-timed` en los dos trabajos; `tests/test_ci.py` lo exige | Solo en Windows: Linux y macOS son la misma clase de máquina y fallarán igual con otra carga | RF-18, RF-46 |
+| `--skip-timed` entra en la lista estable (RF-45) y en el test de nombres estables | — | RF-45 |
+
