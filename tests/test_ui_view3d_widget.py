@@ -1,0 +1,212 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Spec 015: the 3D view widget — its commands as actions in the program's menu and in its context
+menu (RF-19), what they change (RF-5, RF-6, RF-8, RF-12, RF-22), its controls (RF-1, RF-8) and the
+colour legend of a field (RF-3). VTK is not allowed to paint here (put back after each test)."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+
+import numpy as np
+from ogr_ui.testing import menus
+from PySide6.QtCore import QPointF
+from PySide6.QtWidgets import QApplication, QMainWindow, QMenu
+
+CUBE = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
+CUBE_FACES = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
+
+
+def _app() -> QApplication:
+    return QApplication.instance() or QApplication([])
+
+
+@contextmanager
+def _no_vtk():
+    from ogr_coreblock.ui.view3d import set_rendering_allowed
+
+    previous = set_rendering_allowed(False)
+    try:
+        yield
+    finally:
+        set_rendering_allowed(previous)
+
+
+def _data(layers=True):
+    from ogr_coreblock.ui.view3d import Arrows3D, Block3D, ScalarField3D, Segments3D, Surface3D, View3DData
+
+    blocks = (Block3D("b1", "1", CUBE, CUBE_FACES, direction=(0, -1, 0), draggable=True),
+              Block3D("b2", "2", CUBE + [3.0, 0.0, 0.0], CUBE_FACES))
+    if not layers:
+        return View3DData(blocks=blocks)
+    return View3DData(blocks=blocks, surfaces=(Surface3D("rock", "Rock", CUBE * 10 - 5, CUBE_FACES, "#d8c8a8"),),
+                      segments=(Segments3D("bolts", "Bolts", [[0, 0, 0]], [[0, 0, 2]], "#00aa00"),),
+                      arrows=(Arrows3D("w", "Weight", [[0.5, 0.5, 0.5]], [[0, 0, -1]], "#444444", block="b1"),),
+                      fields=(ScalarField3D("u", "Water", "b1", np.arange(6.0), title="Pressure (kPa)"),))
+
+
+def _widget(data=None, options=None):
+    from ogr_coreblock.ui.view3d import View3DWidget
+
+    _app()
+    widget = View3DWidget(data=data if data is not None else _data(), options=options)
+    widget.resize(700, 500)
+    return widget
+
+
+def _record(widget):
+    got = {"options": [], "selection": [], "status": []}
+    widget.options_changed.connect(got["options"].append)
+    widget.selection_changed.connect(got["selection"].append)
+    widget.status_text.connect(got["status"].append)
+    return got
+
+
+def test_every_command_can_be_put_in_the_menu_bar_of_the_program_and_none_is_grey_without_why():
+    with _no_vtk():
+        for data in (_data(), _data(layers=False)):
+            widget = _widget(data)
+            window = QMainWindow()
+            window.setCentralWidget(widget)
+            widget.fill_menu(window.menuBar().addMenu("3D"))
+            assert not menus.unreachable(window, widget.actions())
+            assert not menus.silent_disabled(window, widget.actions())
+        # without layers, their commands are grey and say why (B6)
+        actions = widget.actions()
+        assert not actions["show_segments"].isEnabled() and actions["show_segments"].statusTip()
+        assert not actions["previous_view"].isEnabled() and not actions["hide_block"].isEnabled()
+
+
+def test_the_context_menu_has_the_same_commands_and_does_not_wait():
+    with _no_vtk():
+        widget = _widget()
+        menu = widget.context_menu()
+        assert [a for a in menu.actions() if not a.isSeparator()] == \
+            [widget.actions()[k] for group in __import__("ogr_coreblock.ui.view3d.widget", fromlist=["x"]).MENU_GROUPS
+             for k in group]
+        # right click on a block: it is chosen, so «Hide block» is about it; the menu pops up
+        canvas = widget.canvas
+        from ogr_coreblock.ui.view3d.camera import project
+
+        rect = canvas.panels()[0][2]
+        (x, y), = project(canvas.camera(), np.array([[3.5, 0.5, 0.5]]), rect.width(), rect.height())[0]
+        got = _record(widget)
+        widget._context_menu(QPointF(x, y).toPoint())
+        assert got["selection"] == ["b2"] and widget.actions()["hide_block"].isEnabled()
+        popups = [m for m in QApplication.topLevelWidgets() if isinstance(m, QMenu) and m.isVisible()]
+        assert popups
+        for m in popups:
+            m.close()
+        widget.actions()["hide_block"].trigger()
+        assert widget.options().hidden == ("b2",) and got["options"][-1].hidden == ("b2",)
+        assert widget.actions()["show_all_blocks"].isEnabled()
+        widget.actions()["show_all_blocks"].trigger()
+        assert widget.options().hidden == ()
+
+
+def test_each_layer_command_changes_its_option_and_says_so():
+    with _no_vtk():
+        widget = _widget()
+        got = _record(widget)
+        for key in ("show_context", "show_edges", "show_labels", "show_segments", "show_arrows", "show_fields"):
+            action = widget.actions()[key]
+            assert action.isChecked()
+            action.trigger()
+            assert getattr(widget.options(), key) is False and not action.isChecked()
+            assert got["options"][-1] == widget.options()
+        assert len(got["options"]) == 6
+        widget.set_options(widget.options())  # the same options: nothing is emitted
+        assert len(got["options"]) == 6
+
+
+def test_the_view_commands_and_the_four_views():
+    with _no_vtk():
+        widget = _widget()
+        got = _record(widget)
+        widget.actions()["view_plan"].trigger()
+        assert widget.options().view == "plan" and widget.canvas.camera().direction[2] == -1.0
+        assert widget.actions()["previous_view"].isEnabled()
+        widget.actions()["previous_view"].trigger()
+        assert widget.canvas.camera().view == "perspective"
+        widget.actions()["four_views"].trigger()
+        assert widget.options().layout == "quad" and widget.actions()["four_views"].isChecked()
+        assert len(widget.canvas.panels()) == 4
+        widget.actions()["view_side"].trigger()  # from the four: the side alone
+        assert (widget.options().layout, widget.options().view) == ("single", "side")
+        assert not widget.actions()["four_views"].isChecked()
+        camera = widget.canvas.camera()
+        camera.scale *= 10.0
+        widget.actions()["zoom_fit"].trigger()
+        assert widget.canvas.camera().scale < camera.scale / 5.0
+        assert [o.layout for o in got["options"]] == ["single", "quad", "single"]
+
+
+def test_the_slider_separates_the_blocks_and_reset_puts_them_back():
+    with _no_vtk():
+        widget = _widget()
+        got = _record(widget)
+        assert not widget.actions()["reset_separation"].isEnabled()
+        widget.controls.slider.setValue(40)
+        assert widget.options().separation == 0.4 and got["options"][-1].separation == 0.4
+        assert widget.controls.separation.value() == 40.0
+        offsets = widget.canvas.offsets()
+        assert offsets[0][1] < 0.0 and np.allclose(offsets[1], 0.0)  # b2 has no direction
+        widget.controls.separation.setValue(-20.0)
+        assert widget.options().separation == -0.2 and widget.controls.slider.value() == -20
+        assert widget.actions()["reset_separation"].isEnabled()
+        widget.actions()["reset_separation"].trigger()
+        assert widget.options().separation == 0.0 and widget.controls.slider.value() == 0
+        assert not widget.actions()["reset_separation"].isEnabled()
+        widget.controls.opacity.setValue(55.0)
+        assert widget.options().opacity == 0.55
+        # no block that can move: the slider is grey and says why
+        still = _widget(_data(layers=False).__class__(blocks=(_data().blocks[1],)))
+        assert not still.controls.slider.isEnabled() and still.controls.slider.toolTip()
+
+
+def test_the_legend_of_a_field_beside_the_view():
+    with _no_vtk():
+        widget = _widget()
+        widget.show()
+        assert widget.legend.isVisible() and widget.legend._title == "Pressure (kPa)"
+        assert widget.legend.value_range() == (0.0, 5.0)
+        widget.actions()["show_fields"].trigger()
+        assert not widget.legend.isVisible()
+        plain = _widget(_data(layers=False))
+        plain.show()
+        assert not plain.legend.isVisible()
+
+
+def test_a_click_and_the_data_tip_reach_the_program():
+    from ogr_coreblock.ui.view3d.camera import project
+
+    with _no_vtk():
+        widget = _widget()
+        got = _record(widget)
+        canvas = widget.canvas
+        rect = canvas.panels()[0][2]
+        (x, y), = project(canvas.camera(), np.array([[3.5, 0.5, 0.5]]), rect.width(), rect.height())[0]
+        canvas.selection_changed.emit("b2")
+        assert got["selection"] == ["b2"]
+        canvas.status_text.emit("FS: 2.00")
+        assert got["status"] == ["FS: 2.00"]
+        widget.set_selection("b1")
+        assert widget.selection() == "b1" and got["selection"] == ["b2"]
+        widget.set_block_visible("b1", False)
+        assert widget.options().hidden == ("b1",)
+        widget.set_block_visible("b1", True)
+        assert widget.options().hidden == ()
+        widget.set_controls_visible(False)
+        assert widget.controls.isHidden()
+
+
+def test_the_options_go_round_as_a_dictionary():
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    with _no_vtk():
+        widget = _widget(options=View3DOptions(layout="quad", opacity=0.6))
+        assert widget.options().layout == "quad" and widget.controls.opacity.value() == 60.0
+        saved = widget.options().to_dict()
+        other = _widget()
+        other.set_options(View3DOptions.from_dict(saved))
+        assert other.options() == widget.options()

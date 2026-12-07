@@ -27,7 +27,7 @@ cuanto existe la versión que marca la última columna.
 | 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | **Hecho** (2026-12-07) | 0.2.0 |
 | 013 | Escalado de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 014 | Widget de estereográfica | 003 | **Hecho** (2026-12-07) | 0.2.0 |
-| 015 | Vista 3D de bloques | 004 | borrador | 0.2.0 |
+| 015 | Vista 3D de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005 | borrador | 0.2.0 |
 | 016b | Editores comunes: bulones y gunita | 008 | borrador | 0.2.0 |
 | 016c | Editores comunes: distribuciones y normas | 009, 010 | borrador | 0.3.0 |
@@ -173,3 +173,14 @@ cuanto existe la versión que marca la última columna.
   de la spec 003 (1e-12 en el disco), la ec. 12 de las notas de Amadei (Priest 1985) y WCAG 2.1; 20 planos,
   50 intersecciones y 10⁴ polos en ≈ 25 ms. Desbloquea, con C-015, S-010 e I-011, y con C-016a, I-004; los
   programas la reciben con la `v0.2.0`.
+- **015** Vista 3D de bloques — 2026-12-07 (`spec/completed/015-ui-vista-3d/`): `ogr_coreblock.ui.view3d`
+  (extra `[gui]`): `View3DWidget` dibuja los bloques de la spec 004 (`Block3D.from_result`, con todas sus
+  partes) opacos con su color, aristas y etiqueta, el contexto translúcido, bulones, flechas atadas o no a un
+  bloque y valores escalares por cara o por vértice con la leyenda de OGR-GUI; planta, alzado, perfil y
+  perspectiva desde el azimut del programa y cuatro vistas a la vez; cubo de vista, ejes y norte; encuadrar,
+  girar, desplazar, acercar y vista anterior; deslizador de separación y arrastre de un bloque; selección por
+  clic y datos rápidos; Escape deshace el gesto; órdenes como acciones con su porqué; PNG opaco o
+  transparente y portapapeles; temas e idiomas en vivo; mensaje sin OpenGL. VTK pinta fuera de pantalla y Qt
+  pinta la imagen y lo de encima; proyección igual a la de VTK a 0,5 px; 200 bloques a ~11 ms por imagen y
+  2000 a ~30 ms. `ui/colours.py` suma el color de selección y la paleta de Okabe e Ito (2008). Desbloquea,
+  con C-014, S-010 e I-011; los programas la reciben con la `v0.2.0`.

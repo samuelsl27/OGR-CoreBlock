@@ -123,3 +123,58 @@ def test_a_widget_already_deleted_does_not_stop_the_others_from_changing_languag
     finally:
         i18n.set_language(previous)
     assert gone is not None
+
+
+# ------------------------------------------------------------ spec 015, RF-14 and RF-16: the 3D view, live
+
+
+def test_the_3d_view_changes_language_in_its_commands_controls_and_panels():
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_coreblock.ui.view3d import View3DOptions, View3DWidget, set_rendering_allowed
+
+    QApplication.instance() or QApplication([])
+    allowed = set_rendering_allowed(False)
+    widget = View3DWidget(options=View3DOptions(layout="quad"))
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("es")
+        assert widget.actions()["four_views"].text() == "Cuatro vistas"
+        assert widget.actions()["reset_separation"].text() == "Devolver los bloques a su sitio"
+        assert widget.controls.separation_label.text() == "Separar bloques"
+        assert widget.canvas.message() == "La vista 3D no puede arrancar: este equipo no da gráficos OpenGL 3.2 " \
+            "para dibujarla. Actualiza el controlador gráfico o usa un equipo con gráficos 3D; todo lo demás " \
+            "sigue funcionando."
+        i18n.set_language("en")
+        assert widget.actions()["four_views"].text() == "Four views"
+        assert widget.controls.opacity_label.text() == "Surroundings opacity"
+    finally:
+        i18n.set_language(previous)
+        set_rendering_allowed(allowed)
+
+
+def test_the_3d_view_repaints_with_the_background_of_the_new_theme():
+    from ogr_ui.themes import apply_theme, current_theme, theme_color
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_coreblock.ui.view3d import View3DCanvas
+
+    app = QApplication.instance() or QApplication([])
+    previous = current_theme(app)
+    canvas = View3DCanvas()
+    canvas.resize(300, 200)
+    canvas.show()
+    try:
+        apply_theme(app, "light")
+        app.processEvents()
+        before = canvas.theme_repaints
+        apply_theme(app, "dark")
+        app.processEvents()
+        assert canvas.theme_repaints > before  # told, and asked to repaint
+        image = canvas.grab().toImage()
+        # a pixel clear of the message in the middle, the axes, the north arrow and the cube
+        assert QColor(image.pixel(200, 175)) == QColor(theme_color("canvas_bg", "dark"))
+    finally:
+        apply_theme(app, previous)
+        canvas.close()

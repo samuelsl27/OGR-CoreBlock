@@ -39,3 +39,27 @@ def test_an_unknown_state_or_theme():
     else:
         raise AssertionError("an unknown state must be a KeyError")
     assert state_colour("failure", "sepia") == state_colour("failure", "light")
+
+
+# ------------------------------------------------------------ spec 015: selection and block palette
+
+
+def test_the_selection_colour_stands_out_on_the_background_of_each_theme():
+    """Spec 015, RF-10: the selected block's edges contrast at least 3:1 in both themes."""
+
+    from ogr_coreblock.ui.colours import contrast_ratio, state_colour
+
+    for theme in ("light", "dark"):
+        colour = state_colour("selection", theme)
+        assert contrast_ratio(colour, theme_color("canvas_bg", theme)) >= 3.0, (theme, colour)
+    assert state_colour("selection", "light") != state_colour("failure", "light")
+
+
+def test_the_block_palette_is_that_of_okabe_and_ito():
+    """Spec 015, decision on the default colour: the eight colours of Okabe and Ito (2008)."""
+
+    from ogr_coreblock.ui.colours import BLOCK_PALETTE, block_colour
+
+    assert BLOCK_PALETTE == ("#e69f00", "#56b4e9", "#009e73", "#f0e442",
+                             "#0072b2", "#d55e00", "#cc79a7", "#999999")
+    assert block_colour(0) == "#e69f00" and block_colour(9) == "#56b4e9"
