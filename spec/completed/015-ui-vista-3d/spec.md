@@ -1,9 +1,9 @@
 # Spec 015 — Vista 3D de bloques
 
-> Estado: **implementada y validada** (2026-12-07), pendiente solo de la demostración manual con
-> pantalla de la propietaria. Reevaluada con `/sdd-clarify`, planificada e implementada el mismo día a
+> Estado: **completada** (2026-12-07). Reevaluada con `/sdd-clarify`, planificada e implementada el mismo día a
 > petición de la propietaria (adaptarla al estado del código, de la bibliografía y de
-> la documentación, planificarla y hacer todas sus tareas). Las decisiones de la reevaluación están
+> la documentación, planificarla y hacer todas sus tareas); la propietaria hizo la demostración manual el
+> mismo día. Las decisiones de la reevaluación están
 > al final, con su evidencia; las que no tienen fuente están marcadas **[SIN FUENTE]**.
 
 ## Dependencias
@@ -256,8 +256,8 @@ alrededor de una excavación):
 - [x] Todos los RF con su test en verde y la suite entera en verde.
 - [x] Medida de rendimiento con los números de arriba, apuntada en la validación.
 - [x] La lista por pieza marcada, con capturas en los dos temas y los dos idiomas.
-- [ ] Demostración manual con pantalla: girar, separar, arrastrar y elegir un bloque (la
-      propietaria).
+- [x] Demostración manual con pantalla: girar, separar, arrastrar y elegir un bloque (la
+      propietaria, 2026-12-07).
 
 ## Decisiones de la reevaluación
 

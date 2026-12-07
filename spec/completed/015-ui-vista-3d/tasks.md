@@ -150,5 +150,6 @@ los temas claro y oscuro): la ventana con la cuña bajo el talud (selección, bu
 agua con su leyenda, deslizador y opacidad) y las cuatro vistas de cuñas alrededor de una excavación;
 los PNG exportados, opaco y transparente.
 
-Pendiente: la **demostración manual con pantalla** de la propietaria (girar, separar, arrastrar y elegir
-un bloque con el ratón de verdad). Hasta entonces la carpeta sigue en `spec/features/`.
+Demostración manual con pantalla (girar, separar, arrastrar y elegir un bloque con el ratón, cuatro
+vistas, temas e idiomas): hecha por la propietaria (2026-12-07). No queda nada pendiente: la carpeta pasa a
+`spec/completed/`.
