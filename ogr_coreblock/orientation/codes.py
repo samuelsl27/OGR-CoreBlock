@@ -236,3 +236,11 @@ class Code(IntEnum):
     BIAS_ANGLE_INVALID = 103
     #: a Terzaghi weight that is not a finite positive number (RF-9)
     TERZAGHI_WEIGHT_INVALID = 104
+
+    # spec 013: scaling blocks
+    #: a centre of scaling outside a half-space that moves (RF-3)
+    SCALE_CENTRE_OUTSIDE = 105
+    #: a factor of scaling that is not in (0, 1] (RF-3)
+    SCALE_FACTOR_INVALID = 106
+    #: a limit of scaling that is not a positive finite number (RF-8)
+    SCALE_LIMIT_INVALID = 107

@@ -153,3 +153,57 @@ class CrossingResult(NamedTuple):
     length: np.ndarray
     valid: np.ndarray
     code: np.ndarray
+
+
+# ------------------------------------------------------------ spec 013: scaling blocks
+
+
+class MeasuresResult(NamedTuple):
+    """The measures of a block that can be limited (spec 013, RF-1): ``trace`` (N, m), the trace of
+    each half-space on the free faces (the longest or their sum); ``persistence`` (N, m), the largest
+    distance between two points of each face; ``volume`` (m³); ``weight`` (kN, NaN without a unit
+    weight); ``exposed_area`` (m², the sum of the free faces); ``apex_height`` (m, the largest
+    distance of a vertex to the nearest plane of a free face; NaN without free faces); ``extent`` (m,
+    along the direction given; NaN without one)."""
+
+    trace: np.ndarray
+    persistence: np.ndarray
+    volume: np.ndarray
+    weight: np.ndarray
+    exposed_area: np.ndarray
+    apex_height: np.ndarray
+    extent: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class ScaleResult(NamedTuple):
+    """A block scaled to its limits (spec 013, RF-4–RF-7): ``factor`` s in (0, 1] (1, not scaled);
+    ``governing``, the :class:`~ogr_coreblock.geometry.ScaleParameter` that gave it (``NONE`` when s =
+    1, −1 when the case is not valid); ``face``, the half-space of the trace or persistence that
+    governed (−1 otherwise); ``ds`` (N, m), the half-spaces of the scaled block (the normals do not
+    change); and the measures of :class:`MeasuresResult` of the scaled block."""
+
+    factor: np.ndarray
+    governing: np.ndarray
+    face: np.ndarray
+    ds: np.ndarray
+    trace: np.ndarray
+    persistence: np.ndarray
+    volume: np.ndarray
+    weight: np.ndarray
+    exposed_area: np.ndarray
+    apex_height: np.ndarray
+    extent: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class LineScaleResult(NamedTuple):
+    """The largest factor s in (0, 1] for which a scaled block touches a line (spec 013, RF-9):
+    ``factor`` (NaN when there is none) and ``found``."""
+
+    factor: np.ndarray
+    found: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray

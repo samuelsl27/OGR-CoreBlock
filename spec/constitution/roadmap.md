@@ -25,7 +25,7 @@ cuanto existe la versión que marca la última columna.
 | 012 | Unidades | 001 | **Hecho** (2026-12-07) | 0.1.0 |
 | 007 | Presiones de agua sobre una junta | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | **Hecho** (2026-12-07) | 0.2.0 |
-| 013 | Escalado de bloques | 004 | borrador | 0.2.0 |
+| 013 | Escalado de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 014 | Widget de estereográfica | 003 | borrador | 0.2.0 |
 | 015 | Vista 3D de bloques | 004 | borrador | 0.2.0 |
 | 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005 | borrador | 0.2.0 |
@@ -150,3 +150,14 @@ cuanto existe la versión que marca la última columna.
   cálculo del núcleo importa `units` (test de capas) y los 97 cálculos públicos anteriores dicen sus
   unidades en un párrafo «Units:» (test). Tabla en `docs/unidades.md`. Desbloquea S-001, S-002 e
   I-001 y, como blanda, S-005; los programas la reciben con la `v0.1.0`.
+- **013** Escalado de bloques — 2026-12-07 (`spec/completed/013-escalado-de-bloques/`):
+  `ogr_coreblock.geometry` (`block_measures`: traza sobre las caras libres, la mayor o la suma,
+  persistencia, volumen, peso, área expuesta, altura de vértice y longitud; `scaled_half_spaces`: el
+  bloque escalado respecto a un centro moviendo las juntas, la homotecia cuando las caras quietas pasan
+  por él; `scale_block`: el factor de cada límite, el menor y el que gobierna, por fórmula en la
+  homotecia y por barrido y bisección si no; `scale_to_line`: la reducción de una cuña de encaje hasta
+  una recta), validada contra el bloque plano por defecto del programa de taludes (27,67 m, 555,5 m³,
+  14 443,1 kN), la cuña del §9 del manual de túneles (5,208 m³, 5,103 m²) y las reglas del tutorial de
+  tamaño de cuña y de las ayudas de escalado. El bloque máximo y la posición del bloque escalado quedan
+  en los programas (S-004 RF-2, I-005 RF-2, I-010). Desbloquea S-015 e I-010 y, como blanda, S-004; los
+  programas la reciben con la `v0.2.0`.
