@@ -145,3 +145,33 @@ class Code(IntEnum):
     PRESSURE_NOT_LINEAR = 63
     #: an outward normal in the plane of its polygon: it does not say which side is outside (RF-6)
     OUTWARD_IN_PLANE = 64
+
+    # spec 008: support (bolts, shotcrete and pressure)
+    #: a bolt type that is not one of BoltType (RF-21)
+    BOLT_TYPE_UNKNOWN = 65
+    #: a parameter its bolt type uses that is NaN, infinite (only the bonded length may be) or negative
+    BOLT_PARAMETER_INVALID = 66
+    #: a user-defined table with fewer than two points, distances that do not grow, or a capacity that
+    #: is NaN, infinite or negative (RF-21)
+    BOLT_TABLE_INVALID = 67
+    #: a bolt length that is not positive, lengths inside or anchored that are negative or add up to
+    #: more than it, or a distance of a diagram outside it (RF-21)
+    BOLT_LENGTH_INVALID = 68
+    #: an efficiency method that is not one of EfficiencyMethod (RF-21)
+    EFFICIENCY_METHOD_UNKNOWN = 69
+    #: a bolt that does not touch its block: a reason, not bad data (RF-2)
+    BOLT_MISSES_BLOCK = 70
+    #: a bolt that starts inside its block or enters it by a face that is not free: a reason (RF-2)
+    BOLT_NOT_FROM_FREE_FACE = 71
+    #: a bolt that ends inside its block, with no anchored length: a reason (RF-2)
+    BOLT_ENDS_INSIDE = 72
+    #: a bolt that leaves its block by a face that is not a joint: a reason (RF-2)
+    BOLT_NOT_THROUGH_JOINT = 73
+    #: a thickness, shear strength or unit weight of shotcrete that is NaN, infinite or negative (RF-22)
+    SHOTCRETE_INVALID = 74
+    #: a support pressure that is NaN, infinite or negative (RF-22)
+    SUPPORT_PRESSURE_INVALID = 75
+    #: a kind of half-space that is not one of FaceKind
+    FACE_KIND_UNKNOWN = 76
+    #: the length of an edge between two faces that is NaN, infinite or negative
+    EDGE_LENGTH_INVALID = 77
