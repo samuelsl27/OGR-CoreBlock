@@ -50,5 +50,16 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   en un vector o en la dirección de deslizamiento y presión de sostenimiento
   necesaria (`block_equilibrium`), y filtro de modos (`mode_allowed`). El FS de
   un bloque estable es infinito. Códigos nuevos al final de `Code` (47-54).
+- Spec 007: `ogr_coreblock.water`, las presiones de agua sobre las caras de un
+  bloque por lotes: la presión por cota con Hu (`water_table_pressure`), por
+  superficie de agua (`water_surface_pressure`) y lineal por puntos
+  (`linear_pressure`) en cualquier punto, para contornos y para los vértices;
+  la fuerza de agua sobre polígonos planos convexos (`water_force`), exacta con
+  la presión en los vértices (recortada por la línea de presión nula, sin
+  succión) o por subdivisión con una función de puntos, con su centro de
+  presiones, área mojada, presiones media y máxima, la precisión alcanzada y la
+  suma por caso para `active` de la spec 006; y los polígonos de las caras de un
+  bloque de la spec 004 (`face_polygons`). `WATER_UNIT_WEIGHT` = 9,81 kN/m³.
+  Códigos nuevos al final de `Code` (55-64).
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).
