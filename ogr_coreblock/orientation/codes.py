@@ -175,3 +175,13 @@ class Code(IntEnum):
     FACE_KIND_UNKNOWN = 76
     #: the length of an edge between two faces that is NaN, infinite or negative
     EDGE_LENGTH_INVALID = 77
+
+    # spec 009: design standards and partial factors
+    #: a partial factor that is NaN, infinite or not positive (the favourable variable one may be 0)
+    FACTOR_INVALID = 78
+    #: an action of a load that is not one of LoadAction (RF-19)
+    LOAD_ACTION_UNKNOWN = 79
+    #: an effect of a load that is not one of LoadEffect (RF-19)
+    LOAD_EFFECT_UNKNOWN = 80
+    #: a divisor of the strength of a face that is NaN, infinite or not positive (RF-18)
+    STRENGTH_FACTOR_INVALID = 81

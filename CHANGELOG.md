@@ -72,5 +72,17 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   para la spec 006 (`bolt_forces`); la capacidad a corte y el peso de la
   gunita (`shotcrete_force`) y la fuerza de una presión de sostenimiento, con
   dirección (`pressure_force`). Códigos nuevos al final de `Code` (65-77).
+- Spec 009: `ogr_coreblock.design`, las normas de diseño y los coeficientes
+  parciales: los quince coeficientes con su clave, símbolo, grupo y sentido
+  (`FACTORS`, `Factor`); las normas predefinidas «none» y Eurocódigo 7 DA1-C1,
+  DA1-C2, DA2 y DA3 con los valores del anejo A de EN 1997-1 (`STANDARDS`); las
+  normas de usuario (`DesignStandard.derive`, nombres únicos) y su archivo JSON
+  versionado (`StandardsFile`); y, por lotes, los valores de cálculo de las
+  juntas (`design_joint`), el peso (`design_weight`), las cargas por su clase
+  (`design_load`, `LoadAction`, `LoadEffect`), el agua (`design_water`), el
+  sismo (`design_seismic`), los bulones (`design_bolts`) y la gunita
+  (`design_shotcrete`). `block_equilibrium` (spec 006) gana el argumento
+  opcional `strength_factor`, el divisor de la resistencia de cada cara; sin él
+  no cambia nada (compatible). Códigos nuevos al final de `Code` (78-81).
 - La licencia en `pyproject.toml` como expresión SPDX (`license =
   "AGPL-3.0-or-later"`, setuptools 77 o posterior para construir).
