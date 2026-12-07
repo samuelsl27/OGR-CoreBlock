@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""What the calculations of spec 010 return (RF-7, RF-8, RF-14–RF-22).
+"""What the calculations of specs 010 and 011 return (spec 010, RF-7, RF-8, RF-14–RF-22; spec 011,
+RF-8–RF-10).
 
 Every result of a calculation is a named tuple of arrays whose first dimension is the number of
 cases (N distributions or orientations, or M sets of results), with ``valid`` (bool) and ``code``
@@ -196,5 +197,37 @@ class BestFitResult(NamedTuple):
     kind: np.ndarray
     params: np.ndarray
     statistic: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class SetStatisticsResult(NamedTuple):
+    """The statistics of M sets of joints (spec 011, RF-8, RF-9), (M,) each unless said: the mean
+    plane (``dip``, ``dip_direction``) and its pole (``trend``, ``plunge``, downwards) in degrees;
+    ``count``, N, the sum of the quantities; ``weight_sum``, the sum of quantity times weight;
+    ``mean_resultant``, R̄ (with the weights); ``resultant``, R = N·R̄; ``k``, Fisher's K (NaN with
+    N ≤ 1, infinite when all the poles are equal); ``deviation``, 81°/√K; and ``variability`` and
+    ``confidence`` (M, L), the semi-angles in degrees of the cones at each of the L levels."""
+
+    dip: np.ndarray
+    dip_direction: np.ndarray
+    trend: np.ndarray
+    plunge: np.ndarray
+    count: np.ndarray
+    weight_sum: np.ndarray
+    mean_resultant: np.ndarray
+    resultant: np.ndarray
+    k: np.ndarray
+    deviation: np.ndarray
+    variability: np.ndarray
+    confidence: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
+class WeightResult(NamedTuple):
+    """The Terzaghi weight of N poles (spec 011, RF-10): ``weight`` (N,), ≥ 1, dimensionless."""
+
+    weight: np.ndarray
     valid: np.ndarray
     code: np.ndarray

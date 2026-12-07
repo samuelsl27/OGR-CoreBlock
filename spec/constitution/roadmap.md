@@ -33,7 +33,7 @@ cuanto existe la versión que marca la última columna.
 | 016c | Editores comunes: distribuciones y normas | 009, 010 | borrador | 0.3.0 |
 | 009 | Normas de diseño y coeficientes parciales | 006 | **Hecho** (2026-12-07) | 0.3.0 |
 | 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | 0.3.0 |
-| 011 | Importación de juntas | 002, 010 | borrador | 0.3.0 |
+| 011 | Importación de juntas | 002, 010 | **Hecho** (2026-12-07) | 0.3.0 |
 
 ## Hitos
 
@@ -124,3 +124,19 @@ cuanto existe la versión que marca la última columna.
   (1979), Iman y Conover (1982), Massey (1951) y el índice lognormal del tutorial probabilístico del
   programa de taludes. El contraste con el tutorial probabilístico de túneles pasó a I-012. Desbloquea,
   con C-009, C-016c; y C-011, S-012, S-014 e I-012; los programas la reciben con la `v0.3.0`.
+- **011** Importación de juntas — 2026-12-07
+  (`spec/completed/011-importacion-de-juntas/`): `ogr_coreblock.io` (`JointImport.from_file` lee el
+  formato de proyecto de la versión 8 del programa de redes estereográficas —el ZIP con los textos de
+  datos y de vistas, o el de datos solo con el de vistas aparte, reconocidos por su contenido—, con
+  los formatos dip/dip direction, rumbo derecho y trend/plunge del polo, global o por tramo, la
+  declinación, la cantidad, los tramos, las familias con su nombre y los planos de usuario;
+  `JointImport.from_csv` lee CSV en inglés o español; las filas omitidas y los avisos con su línea y
+  código, los duplicados y el resumen de lo que no se importa) y, en `ogr_coreblock.statistics`,
+  `set_statistics` (media vectorial alineada por el eje principal, N, R, K de Fisher con pesos
+  normalizados, desviación y conos de variabilidad y de confianza) y `terzaghi_weights` (línea o plano
+  de muestreo, ángulo mínimo), validada contra el manual de verificación del programa de redes
+  estereográficas (65,4771/111,4391) y los informes de siete archivos de muestra (23 familias, sus K y
+  conos a la sexta cifra, con y sin Terzaghi), Fisher (1953), Diederichs (1990) y Terzaghi (1965). Las
+  filas de testigos orientados, sondeos curvos y clinorregla no se importan (la clinorregla, sin
+  fuente que la reproduzca). Desbloquea, como blanda, S-003, S-012, I-004 e I-012; los programas la
+  reciben con la `v0.3.0`.

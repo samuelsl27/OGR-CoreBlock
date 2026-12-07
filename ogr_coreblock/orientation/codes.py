@@ -213,3 +213,26 @@ class Code(IntEnum):
     HISTOGRAM_RANGE_INVALID = 93
     #: no valid finite value to compute with (RF-19, RF-21)
     NOT_ENOUGH_VALUES = 94
+
+    # spec 011: importing joints and the statistics of a set
+    #: a row whose orientation value is missing or is not a finite number (RF-6)
+    ORIENTATION_NOT_NUMERIC = 95
+    #: a quantity that is not a finite number ≥ 0 (RF-6, RF-9)
+    QUANTITY_INVALID = 96
+    #: a row whose traverse is not defined in the file (RF-6)
+    TRAVERSE_UNKNOWN = 97
+    #: a row of an oriented-core, curved-borehole or clinorule traverse: not imported (RF-14)
+    TRAVERSE_NOT_IMPORTED = 98
+    #: a row of a traverse whose data format is not one that is read (RF-6)
+    DATA_FORMAT_UNKNOWN = 99
+    #: a notice, not an error: an orientation outside its range, read as the plane its normal
+    #: defines (RF-2)
+    ORIENTATION_NORMALIZED = 100
+    #: a notice, not an error: a set number that is not an integer ≥ 1, so the pole has no set (RF-3)
+    SET_ID_INVALID = 101
+    #: a kind of traverse that is not one of TraverseKind (RF-10)
+    TRAVERSE_KIND_UNKNOWN = 102
+    #: a minimum bias angle that is not in (0°, 90°] (RF-10)
+    BIAS_ANGLE_INVALID = 103
+    #: a Terzaghi weight that is not a finite positive number (RF-9)
+    TERZAGHI_WEIGHT_INVALID = 104
