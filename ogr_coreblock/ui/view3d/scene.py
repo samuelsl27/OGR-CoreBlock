@@ -1,0 +1,383 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The VTK side of the 3D view (spec 015): the actors of a view's data, painted off screen into an
+array of pixels that Qt paints (plan: «VTK pinta fuera de pantalla y Qt pinta la imagen»). No Qt here.
+
+Translucency is VTK's order-independent one, its default: depth peeling, off screen, never returned
+from its first ``Render()`` on the development PC (plan). The blocks are one mesh with a colour per
+face (:class:`~.mesh.BlockMesh`); the context surfaces, the segments and the arrows are an actor per
+layer; a field on the vertices is an actor with a table of the bands of its contour settings.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Optional
+
+import numpy as np
+import pyvista as pv
+import vtkmodules.vtkRenderingOpenGL2  # noqa: F401  (the OpenGL classes behind the factories)
+from ogr_ui.contours import ContourMode
+from vtkmodules.util.numpy_support import vtk_to_numpy
+from vtkmodules.vtkCommonCore import vtkLookupTable, vtkOutputWindow
+from vtkmodules.vtkRenderingCore import (
+    vtkActor,
+    vtkPolyDataMapper,
+    vtkRenderer,
+    vtkRenderWindow,
+    vtkWindowToImageFilter,
+)
+
+from .camera import Camera
+from .mesh import BlockMesh, rgb
+from .model import View3DData, View3DOptions
+
+# VTK's messages go to the error stream, never to a window of their own that waits for the user
+vtkOutputWindow.GetInstance().SetDisplayModeToAlwaysStdErr()
+
+_ALLOWED = True
+_AVAILABLE: Optional[bool] = None
+
+
+def set_rendering_allowed(allowed: bool) -> bool:
+    """Allow VTK to paint or not (RF-15): a program that starts without 3D, or a test on a machine
+    without OpenGL. Returns the previous value, to put it back."""
+
+    global _ALLOWED
+    previous = _ALLOWED
+    _ALLOWED = bool(allowed)
+    return previous
+
+
+def rendering_allowed() -> bool:
+    return _ALLOWED
+
+
+def rendering_available() -> bool:
+    """Whether VTK can paint here (RF-15): allowed, and a window off screen has OpenGL 3.2. Asked
+    once per process."""
+
+    global _AVAILABLE
+    if not _ALLOWED:
+        return False
+    if _AVAILABLE is None:
+        try:
+            window = vtkRenderWindow()
+            window.SetOffScreenRendering(1)
+            _AVAILABLE = bool(window.SupportsOpenGL())
+            window.Finalize()
+        except Exception:  # noqa: BLE001  (any failure of the driver is «no 3D»)
+            _AVAILABLE = False
+    return _AVAILABLE
+
+
+def _unit_rgb(colour: str) -> tuple:
+    return tuple(float(c) / 255.0 for c in rgb(colour))
+
+
+def _flat_cells(polygons) -> np.ndarray:
+    """VTK's flat cell array: [n, i0, …, in−1, n, …]."""
+
+    if len(polygons) == 0:
+        return np.zeros(0, dtype=np.int64)
+    if isinstance(polygons, np.ndarray) and polygons.ndim == 2:  # cells of one size: lines, triangles
+        return np.column_stack([np.full(len(polygons), polygons.shape[1]), polygons]).astype(np.int64).ravel()
+    return np.concatenate([np.concatenate(([len(p)], p)) for p in polygons]).astype(np.int64)
+
+
+def _actor(mesh: pv.PolyData) -> tuple:
+    mapper = vtkPolyDataMapper()
+    mapper.SetInputData(mesh)
+    actor = vtkActor()
+    actor.SetMapper(mapper)
+    return actor, mapper
+
+
+def _cell_colours(mapper, actor) -> None:
+    mapper.SetScalarModeToUseCellFieldData()
+    mapper.SelectColorArray("rgb")
+    mapper.SetColorModeToDirectScalars()
+    mapper.ScalarVisibilityOn()
+
+
+def lookup_table(settings) -> vtkLookupTable:
+    """The colours of a field on the vertices (RF-3): the bands of its contour settings, so that VTK,
+    interpolating the values before the colours, paints the same bands as the legend; in the smooth
+    mode, 256 samples of its palette."""
+
+    n = 256 if settings.mode == ContourMode.SMOOTH else max(1, settings.intervals)
+    table = vtkLookupTable()
+    table.SetNumberOfTableValues(n)
+    table.SetRange(settings.vmin, settings.vmax)
+    for i in range(n):
+        value = settings.vmin + settings.span * (i + 0.5) / n
+        r, g, b = _unit_rgb(settings.colour_for(value))
+        table.SetTableValue(i, r, g, b, 1.0)
+    table.Build()
+    return table
+
+
+@dataclass
+class Look:
+    """The colours of the theme the scene paints with (RF-14)."""
+
+    background: str = "#fafafa"
+    ink: str = "#202020"
+    selection: str = "#0063b1"
+
+
+@dataclass
+class Viewport:
+    """A panel of the picture: its camera and its rectangle (x, y, width, height) in pixels from the
+    top left corner of the picture."""
+
+    camera: Camera
+    rect: tuple
+
+
+class Scene:
+    """The actors of a view and the window off screen they are painted in."""
+
+    def __init__(self) -> None:
+        self._window: Optional[vtkRenderWindow] = None
+        self._renderers: list = []
+        self._capture: Optional[vtkWindowToImageFilter] = None
+        self.data = View3DData()
+        self.mesh = BlockMesh.build(())
+        self.options = View3DOptions()
+        self._offsets = np.zeros((0, 3))
+        self._selection: Optional[str] = None
+        self._look = Look()
+        self._actors: list = []  # (actor, translucent)
+        self._blocks_mesh: Optional[pv.PolyData] = None
+        self._dirty = True
+
+    # ------------------------------------------------------------ state
+
+    def set_state(self, data: View3DData, mesh: BlockMesh, options: View3DOptions, offsets,
+                  selection: Optional[str], look: Look) -> None:
+        """What to paint: the actors are built again when anything but the cameras changes."""
+
+        self.data, self.mesh, self.options = data, mesh, options
+        self._offsets = np.asarray(offsets, dtype=float).reshape(-1, 3)
+        self._selection, self._look = selection, look
+        self._dirty = True
+
+    def _visible(self) -> np.ndarray:
+        hidden = set(self.options.hidden)
+        return np.array([key not in hidden for key in self.mesh.keys], dtype=bool)
+
+    def _offset_of(self, key: Optional[str]) -> np.ndarray:
+        if key is None or key not in self.mesh.keys:
+            return np.zeros(3)
+        return self._offsets[self.mesh.index(key)]
+
+    def _build(self) -> None:
+        self._actors = []
+        options, data, mesh = self.options, self.data, self.mesh
+        visible = self._visible()
+        points = mesh.moved(self._offsets) if mesh.count else np.zeros((0, 3))
+        fields = data.fields if options.show_fields else ()
+        vertex_fields = {f.target: f for f in fields if f.at == "vertex"}
+        face_fields = {f.target: f for f in fields if f.at == "face"}
+
+        # the blocks (RF-2): one mesh of the visible faces, a colour each (a field on the faces paints
+        # them; a field on the vertices is an actor of its own)
+        face_rgb = mesh.face_rgb.copy()
+        drawn = visible.copy()
+        for key in vertex_fields:
+            if key in mesh.keys:
+                drawn[mesh.index(key)] = False
+        keep = drawn[mesh.face_block] if mesh.count else np.zeros(0, dtype=bool)
+        for key, item in face_fields.items():
+            if key in mesh.keys:
+                b = mesh.index(key)
+                faces = np.nonzero(mesh.face_block == b)[0]
+                for f, value in zip(faces, item.values):
+                    face_rgb[f] = rgb(item.settings.colour_for(float(value)))
+        if keep.any():
+            polys = pv.PolyData(points, faces=mesh.face_cells(keep))
+            polys.cell_data["rgb"] = face_rgb[keep]
+            actor, mapper = _actor(polys)
+            _cell_colours(mapper, actor)
+            mapper.SetResolveCoincidentTopologyToPolygonOffset()
+            self._actors.append((actor, False))
+        for key, item in vertex_fields.items():
+            if key in mesh.keys and visible[mesh.index(key)]:
+                b = mesh.index(key)
+                a, z = mesh.vertex_ranges[b]
+                own = [tuple(i - a for i in mesh.faces[f]) for f in np.nonzero(mesh.face_block == b)[0]]
+                self._actors.append((self._field_actor(points[a:z], own, item), False))
+
+        # the edges (RF-2) and the selected block's, thick (RF-10)
+        if options.show_edges and len(mesh.edges):
+            shown = visible[mesh.edge_block]
+            if shown.any():
+                lines = pv.PolyData(points, lines=_flat_cells(mesh.edges[shown]))
+                actor, _ = _actor(lines)
+                actor.GetProperty().SetColor(*_unit_rgb(self._look.ink))
+                actor.GetProperty().SetLineWidth(1.5)
+                actor.GetProperty().LightingOff()
+                self._actors.append((actor, False))
+        if self._selection in mesh.keys and visible[mesh.index(self._selection)]:
+            b = mesh.index(self._selection)
+            lines = pv.PolyData(points, lines=_flat_cells(mesh.edges[mesh.edge_block == b]))
+            actor, _ = _actor(lines)
+            actor.GetProperty().SetColor(*_unit_rgb(self._look.selection))
+            actor.GetProperty().SetLineWidth(4.0)
+            actor.GetProperty().LightingOff()
+            self._actors.append((actor, False))
+
+        # the context (RF-1), translucent
+        if options.show_context:
+            for surface in data.surfaces:
+                item = vertex_fields.get(surface.key)
+                opacity = surface.opacity if surface.opacity is not None else options.opacity
+                if item is not None:
+                    actor = self._field_actor(surface.vertices, surface.faces, item)
+                else:
+                    polys = pv.PolyData(surface.vertices, faces=_flat_cells(surface.faces))
+                    actor, mapper = _actor(polys)
+                    face_item = face_fields.get(surface.key)
+                    if face_item is not None:
+                        polys.cell_data["rgb"] = np.array([rgb(face_item.settings.colour_for(float(v)))
+                                                           for v in face_item.values], dtype=np.uint8)
+                        _cell_colours(mapper, actor)
+                    else:
+                        mapper.ScalarVisibilityOff()
+                        actor.GetProperty().SetColor(*_unit_rgb(surface.colour))
+                actor.GetProperty().SetOpacity(opacity)
+                if opacity > 0.0:
+                    self._actors.append((actor, opacity < 1.0))
+
+        # segments and arrows (RF-3), with their block when they are tied to one
+        if options.show_segments:
+            for layer in data.segments:
+                if layer.block is not None and not self._shown(layer.block, visible):
+                    continue
+                shift = self._offset_of(layer.block)
+                n = len(layer.starts)
+                ends = np.empty((2 * n, 3))
+                ends[0::2], ends[1::2] = layer.starts + shift, layer.ends + shift
+                lines = pv.PolyData(ends, lines=_flat_cells([(2 * k, 2 * k + 1) for k in range(n)]))
+                lines.cell_data["rgb"] = np.array([rgb(c) for c in layer.colours], dtype=np.uint8)
+                actor, mapper = _actor(lines)
+                _cell_colours(mapper, actor)
+                actor.GetProperty().SetLineWidth(layer.width)
+                actor.GetProperty().LightingOff()
+                self._actors.append((actor, False))
+        if options.show_arrows:
+            for layer in data.arrows:
+                if layer.block is not None and not self._shown(layer.block, visible):
+                    continue
+                shift = self._offset_of(layer.block)
+                parts = []
+                for origin, vector in zip(layer.origins + shift, layer.vectors):
+                    length = float(np.linalg.norm(vector))
+                    if length > 0.0:
+                        parts.append(pv.Arrow(start=origin, direction=vector, scale=length,
+                                              tip_length=0.25, tip_radius=0.08, shaft_radius=0.025))
+                if parts:
+                    actor, _ = _actor(pv.merge(parts) if len(parts) > 1 else parts[0])
+                    actor.GetProperty().SetColor(*_unit_rgb(layer.colour))
+                    self._actors.append((actor, False))
+        self._dirty = False
+
+    def _shown(self, key: str, visible) -> bool:
+        return key in self.mesh.keys and bool(visible[self.mesh.index(key)])
+
+    def _field_actor(self, points, faces, item):
+        polys = pv.PolyData(np.asarray(points), faces=_flat_cells(faces))
+        polys.point_data["value"] = np.asarray(item.values, dtype=float)
+        actor, mapper = _actor(polys)
+        mapper.SetScalarModeToUsePointFieldData()
+        mapper.SelectColorArray("value")
+        mapper.SetLookupTable(lookup_table(item.settings))
+        mapper.SetScalarRange(item.settings.vmin, item.settings.vmax)
+        mapper.UseLookupTableScalarRangeOn()
+        mapper.InterpolateScalarsBeforeMappingOn()
+        mapper.ScalarVisibilityOn()
+        return actor
+
+    # ------------------------------------------------------------ painting
+
+    def _ensure_window(self) -> vtkRenderWindow:
+        if self._window is None:
+            window = vtkRenderWindow()
+            window.SetOffScreenRendering(1)
+            window.SetAlphaBitPlanes(1)
+            window.SetMultiSamples(4)
+            self._window = window
+            capture = vtkWindowToImageFilter()
+            capture.SetInput(window)
+            capture.SetInputBufferTypeToRGBA()
+            capture.ReadFrontBufferOff()
+            capture.ShouldRerenderOff()
+            self._capture = capture
+        return self._window
+
+    def render(self, width: int, height: int, viewports, transparent: bool = False) -> np.ndarray:
+        """The picture (height, width, 4) RGBA, top row first, with one renderer per viewport."""
+
+        width, height = max(int(width), 1), max(int(height), 1)
+        window = self._ensure_window()
+        if self._dirty:
+            self._build()
+            for renderer in self._renderers:
+                renderer.RemoveAllViewProps()
+                for actor, _ in self._actors:
+                    renderer.AddActor(actor)
+        while len(self._renderers) < len(viewports):
+            renderer = vtkRenderer()
+            for actor, _ in self._actors:
+                renderer.AddActor(actor)
+            window.AddRenderer(renderer)
+            self._renderers.append(renderer)
+        while len(self._renderers) > len(viewports):
+            window.RemoveRenderer(self._renderers.pop())
+        window.SetSize(width, height)
+        background = _unit_rgb(self._look.background)
+        for renderer, viewport in zip(self._renderers, viewports):
+            x, y, w, h = viewport.rect
+            renderer.SetViewport(x / width, 1.0 - (y + h) / height, (x + w) / width, 1.0 - y / height)
+            renderer.SetBackground(*background)
+            renderer.SetBackgroundAlpha(0.0 if transparent else 1.0)
+            copy_camera(viewport.camera, renderer)
+        window.Render()
+        self._capture.Modified()
+        self._capture.Update()
+        image = self._capture.GetOutput()
+        w, h, _ = image.GetDimensions()
+        pixels = vtk_to_numpy(image.GetPointData().GetScalars()).reshape(h, w, -1)
+        return np.ascontiguousarray(pixels[::-1])
+
+    def renderer(self, index: int) -> vtkRenderer:
+        return self._renderers[index]
+
+    def close(self) -> None:
+        """Let the window off screen and its OpenGL context go."""
+
+        for renderer in self._renderers:
+            renderer.RemoveAllViewProps()
+        self._renderers = []
+        if self._window is not None:
+            self._window.Finalize()
+            self._window = None
+            self._capture = None
+
+
+def copy_camera(camera: Camera, renderer: vtkRenderer) -> None:
+    """Our camera into the renderer's ``vtkCamera``; the clipping range from what it holds."""
+
+    target = renderer.GetActiveCamera()
+    target.SetFocalPoint(*camera.focal)
+    target.SetPosition(*camera.position)
+    target.SetViewUp(*camera.up)
+    target.SetParallelProjection(bool(camera.parallel))
+    target.SetParallelScale(camera.scale)
+    target.SetViewAngle(camera.angle)
+    renderer.ResetCameraClippingRange()
+    near, far = target.GetClippingRange()
+    # a little room beyond the props, so a block dragged right to the edge is not cut
+    target.SetClippingRange(max(near * 0.5, 1e-6 * max(far, 1.0)), far * 1.5 + 1.0)

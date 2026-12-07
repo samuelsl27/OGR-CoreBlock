@@ -583,4 +583,18 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.ui.stereonet.StereoCloud", "type"),
     Entry("ogr_coreblock.ui.stereonet.StereoFamily", "type"),
     Entry("ogr_coreblock.ui.colours.STATE_COLOURS", "constant"),
+    # spec 015: the 3D view, only with the [gui] extra, as spec 014's; interface pieces and their
+    # switch of VTK (RF-15), not calculations: no batches
+    Entry("ogr_coreblock.ui.view3d.View3DWidget", "type"),
+    Entry("ogr_coreblock.ui.view3d.View3DCanvas", "type"),
+    Entry("ogr_coreblock.ui.view3d.View3DData", "type"),
+    Entry("ogr_coreblock.ui.view3d.View3DOptions", "type"),
+    Entry("ogr_coreblock.ui.view3d.Block3D", "type"),
+    Entry("ogr_coreblock.ui.view3d.Surface3D", "type"),
+    Entry("ogr_coreblock.ui.view3d.Segments3D", "type"),
+    Entry("ogr_coreblock.ui.view3d.Arrows3D", "type"),
+    Entry("ogr_coreblock.ui.view3d.ScalarField3D", "type"),
+    Entry("ogr_coreblock.ui.view3d.rendering_available", "type"),
+    Entry("ogr_coreblock.ui.view3d.set_rendering_allowed", "type"),
+    Entry("ogr_coreblock.ui.colours.BLOCK_PALETTE", "constant"),
 )

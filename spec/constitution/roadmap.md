@@ -27,7 +27,7 @@ cuanto existe la versión que marca la última columna.
 | 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | **Hecho** (2026-12-07) | 0.2.0 |
 | 013 | Escalado de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 014 | Widget de estereográfica | 003 | **Hecho** (2026-12-07) | 0.2.0 |
-| 015 | Vista 3D de bloques | 004 | borrador | 0.2.0 |
+| 015 | Vista 3D de bloques | 004 | Implementada y validada (2026-12-07); falta la demostración manual | 0.2.0 |
 | 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005 | borrador | 0.2.0 |
 | 016b | Editores comunes: bulones y gunita | 008 | borrador | 0.2.0 |
 | 016c | Editores comunes: distribuciones y normas | 009, 010 | borrador | 0.3.0 |
