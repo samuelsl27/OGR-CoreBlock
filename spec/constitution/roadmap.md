@@ -50,7 +50,8 @@ cuanto existe la versión que marca la última columna.
   comprobar `pip install` por etiqueta, sin extras y con `[gui]`.
   Cambio del 2026-12-07 hecho (RF-32 a RF-45): el runner, la regla 9 y la
   cabecera como `ogr_coreblock.testing`, para OGR SupraBlock y OGR InfraBlock;
-  llega con la `v0.1.0`, que espera a que sus suites pasen con `runner.cli`.
+  publicado en la `v0.1.0` (2026-12-07), con las suites de los dos programas
+  en verde contra ella.
 - **002** Orientaciones y planos — 2026-12-06
   (`spec/completed/002-orientaciones-y-planos/`): `ogr_coreblock.orientation`,
   validada contra Wyllie y Mah (2004) y los manuales y tutoriales de los
