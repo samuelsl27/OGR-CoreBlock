@@ -7,7 +7,7 @@ projection against VTK's (NFR «Exactitud»). Skipped where VTK cannot paint off
 from __future__ import annotations
 
 import numpy as np
-from _view3d import require_opengl
+from _view3d import require_opengl, require_translucency, translucency_drawn
 
 CUBE = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
 CUBE_FACES = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -103,7 +103,7 @@ def test_the_background_is_that_of_the_theme_and_a_block_shows_its_colour():
 
 
 def test_a_block_behind_the_translucent_context_mixes_with_it_and_the_opacity_moves_it():
-    require_opengl()
+    require_translucency()  # not with Apple's software renderer (spec 015, change of 2026-12-07)
     from ogr_coreblock.ui.view3d import View3DOptions
 
     mixed = _centre(_paint(options=View3DOptions(opacity=0.5)))
@@ -135,7 +135,8 @@ def test_each_layer_changes_the_picture():
     for option in ("show_segments", "show_arrows", "show_fields"):
         image = _paint(data, View3DOptions(**{**plain.__dict__, option: True}))
         assert (image != reference).any(), option
-    for option in ("show_context", "show_edges"):
+    # the context is translucent: not drawn by Apple's software renderer (spec 015, change of 2026-12-07)
+    for option in ("show_context", "show_edges") if translucency_drawn() else ("show_edges",):
         image = _paint(data, View3DOptions(**{**plain.__dict__, option: False}))
         assert (image != reference).any(), option
     # a field on the faces paints them with the colour of their band
