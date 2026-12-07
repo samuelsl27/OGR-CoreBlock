@@ -54,22 +54,95 @@ def rendering_allowed() -> bool:
     return _ALLOWED
 
 
-def rendering_available() -> bool:
-    """Whether VTK can paint here (RF-15): allowed, and a window off screen has OpenGL 3.2. Asked
-    once per process."""
+#: what the child process runs to see whether VTK paints off screen here (RF-15): it paints a red
+#: picture, reads it back and prints «ok» and the OpenGL renderer
+PROBE = r"""
+import vtkmodules.vtkRenderingOpenGL2
+from vtkmodules.vtkCommonCore import vtkOutputWindow
+from vtkmodules.vtkRenderingCore import vtkRenderWindow, vtkRenderer, vtkWindowToImageFilter
+vtkOutputWindow.GetInstance().SetDisplayModeToAlwaysStdErr()
+window = vtkRenderWindow()
+window.SetOffScreenRendering(1)
+if not window.SupportsOpenGL():
+    raise SystemExit("VTK has no OpenGL 3.2 off screen here")
+renderer = vtkRenderer()
+renderer.SetBackground(1.0, 0.0, 0.0)
+window.AddRenderer(renderer)
+window.SetSize(16, 16)
+window.Render()
+grab = vtkWindowToImageFilter()
+grab.SetInput(window)
+grab.Update()
+red = grab.GetOutput().GetScalarComponentAsDouble(8, 8, 0, 0)
+name = ""
+for line in window.ReportCapabilities().splitlines():
+    if "renderer string" in line:
+        name = line.split(":", 1)[1].strip()
+window.Finalize()
+if red < 250:
+    raise SystemExit("VTK painted nothing off screen here")
+print("ok " + name)
+"""
+_RENDERER = ""
+_REASON = ""
 
-    global _AVAILABLE
+
+def _probe() -> None:
+    """Ask a child process whether VTK paints off screen (RF-15). In this process it cannot be asked:
+    on a computer without OpenGL 3.2 VTK may say it has it and then end the process when it paints
+    (found on the integration machines of Windows, 2026-12-07), and the program would close."""
+
+    global _AVAILABLE, _RENDERER, _REASON
+    import os
+    import subprocess
+    import sys
+
+    if getattr(sys, "frozen", False):  # a frozen program has no interpreter to ask
+        window = vtkRenderWindow()
+        window.SetOffScreenRendering(1)
+        _AVAILABLE = bool(window.SupportsOpenGL())
+        window.Finalize()
+        _REASON = "" if _AVAILABLE else "VTK has no OpenGL 3.2 off screen here"
+        return
+    try:
+        done = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, timeout=120,
+                              env=dict(os.environ))
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        _AVAILABLE, _REASON = False, repr(exc)
+        return
+    lines = done.stdout.strip().splitlines()
+    if done.returncode == 0 and lines and lines[-1].startswith("ok"):
+        _AVAILABLE, _RENDERER = True, lines[-1][2:].strip()
+        return
+    last = (done.stderr.strip() or done.stdout.strip()).splitlines()
+    _AVAILABLE, _REASON = False, last[-1] if last else repr(done.returncode)
+
+
+def rendering_available() -> bool:
+    """Whether VTK can paint here (RF-15): allowed, and a child process painted off screen with it.
+    Asked once per process, the first time (about a second)."""
+
     if not _ALLOWED:
         return False
     if _AVAILABLE is None:
-        try:
-            window = vtkRenderWindow()
-            window.SetOffScreenRendering(1)
-            _AVAILABLE = bool(window.SupportsOpenGL())
-            window.Finalize()
-        except Exception:  # noqa: BLE001  (any failure of the driver is «no 3D»)
-            _AVAILABLE = False
-    return _AVAILABLE
+        _probe()
+    return bool(_AVAILABLE)
+
+
+def rendering_reason() -> str:
+    """Why VTK cannot paint here, as the child process said it, for the logs and the tests (empty if it
+    can; not for the user, who reads the message of the view)."""
+
+    if not _ALLOWED:
+        return repr("not allowed")
+    rendering_available()
+    return "" if _AVAILABLE else (_REASON or repr(_AVAILABLE))
+
+
+def renderer_name() -> str:
+    """The OpenGL renderer VTK paints with here (empty if it cannot paint)."""
+
+    return _RENDERER if rendering_available() else ""
 
 
 def _unit_rgb(colour: str) -> tuple:
@@ -307,7 +380,8 @@ class Scene:
             window = vtkRenderWindow()
             window.SetOffScreenRendering(1)
             window.SetAlphaBitPlanes(1)
-            window.SetMultiSamples(4)
+            # no multisampling: with it the translucent context was not drawn on macOS; FXAA smooths
+            window.SetMultiSamples(0)
             self._window = window
             capture = vtkWindowToImageFilter()
             capture.SetInput(window)
@@ -330,6 +404,7 @@ class Scene:
                     renderer.AddActor(actor)
         while len(self._renderers) < len(viewports):
             renderer = vtkRenderer()
+            renderer.SetUseFXAA(True)
             for actor, _ in self._actors:
                 renderer.AddActor(actor)
             window.AddRenderer(renderer)

@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from _view3d import require_opengl
+from _view3d import require_graphics_card, require_opengl
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QColor, QGuiApplication, QImage
 from PySide6.QtWidgets import QApplication
@@ -134,7 +134,7 @@ def _best(fn, runs=3) -> float:
 
 
 def test_the_first_picture_in_less_than_a_second():
-    require_opengl()
+    require_graphics_card()
     data = _many(200)
 
     def first():
@@ -177,17 +177,17 @@ def _turning(n) -> float:
 
 
 def test_turning_two_hundred_blocks_runs_at_thirty_images_a_second_or_more():
-    require_opengl()
+    require_graphics_card()
     assert min(_turning(200) for _ in range(3)) < 1.0 / 30.0
 
 
 def test_turning_two_thousand_blocks_runs_at_fifteen_images_a_second_or_more():
-    require_opengl()
+    require_graphics_card()
     assert min(_turning(2000) for _ in range(3)) < 1.0 / 15.0
 
 
 def test_separating_two_hundred_blocks_takes_less_than_a_tenth_of_a_second():
-    require_opengl()
+    require_graphics_card()
     widget = _widget(_many(200), SIZE)
     widget.show()
     QApplication.processEvents()

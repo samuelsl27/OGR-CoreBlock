@@ -173,7 +173,8 @@ def test_the_3d_view_repaints_with_the_background_of_the_new_theme():
         app.processEvents()
         assert canvas.theme_repaints > before  # told, and asked to repaint
         image = canvas.grab().toImage()
-        assert QColor(image.pixel(150, 100)) == QColor(theme_color("canvas_bg", "dark"))
+        # a pixel clear of the message in the middle, the axes, the north arrow and the cube
+        assert QColor(image.pixel(200, 175)) == QColor(theme_color("canvas_bg", "dark"))
     finally:
         apply_theme(app, previous)
         canvas.close()

@@ -101,6 +101,11 @@ Cambios hechos durante las tareas (la spec no cambia salvo el texto de RF-18; el
   reconstruye cuando cambia algo que no es la cámara, y los bloques se buscan por clave con un índice
   (con 2000 bloques, de 137 ms a 30 ms por imagen).
 - T13: el texto de RF-18 es «Blocks not drawn (empty or unbounded): 2» (sin plural que traducir).
+- Tras la primera CI del PR (2026-12-07): en Windows sin OpenGL, VTK decía tenerlo y el proceso se
+  caía al pintar (RF-15 no se cumplía): la vista pregunta ahora, una vez, a un proceso hijo
+  (`scene.rendering_available`), como hacían ya los tests. En macOS el contexto translúcido no salía con
+  multimuestreo: se quita y suaviza FXAA. Los tiempos (de un PC con tarjeta gráfica) se omiten con
+  OpenGL por software, y el test de tema mira un píxel lejos del mensaje.
 
 ---
 
