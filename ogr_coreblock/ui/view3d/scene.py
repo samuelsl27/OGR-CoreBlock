@@ -54,10 +54,11 @@ def rendering_allowed() -> bool:
     return _ALLOWED
 
 
-#: what the child process runs to see whether VTK paints off screen here (RF-15): it paints a red
-#: picture and reads it back; then a translucent blue square over it, to see whether VTK's
-#: order-independent translucency blends here (it drew nothing with Apple's software renderer, 2026-12-07);
-#: it prints «ok», 1 or 0 for that translucency and the OpenGL renderer
+#: what the child process runs to see whether VTK paints off screen here (RF-15), set up as the view
+#: paints: an opaque red square, read back; then a translucent blue one before it, with VTK's
+#: order-independent translucency and with plain blending, to see which one blends here (the first drew
+#: nothing with Apple's software renderer, 2026-12-07); it prints «ok», 1 (order-independent) or 0
+#: (plain) and the OpenGL renderer
 PROBE = r"""
 import vtkmodules.vtkRenderingOpenGL2
 from vtkmodules.vtkCommonCore import vtkOutputWindow
@@ -68,39 +69,65 @@ window = vtkRenderWindow()
 window.SetOffScreenRendering(1)
 if not window.SupportsOpenGL():
     raise SystemExit("VTK has no OpenGL 3.2 off screen here")
+# as the view paints (Scene): alpha planes, no multisampling, FXAA
+window.SetAlphaBitPlanes(1)
+window.SetMultiSamples(0)
 renderer = vtkRenderer()
-renderer.SetBackground(1.0, 0.0, 0.0)
+renderer.SetUseFXAA(True)
+renderer.SetBackground(1.0, 1.0, 1.0)
 window.AddRenderer(renderer)
 window.SetSize(16, 16)
-window.Render()
 grab = vtkWindowToImageFilter()
 grab.SetInput(window)
-grab.Update()
-red = grab.GetOutput().GetScalarComponentAsDouble(8, 8, 0, 0)
-square = vtkPlaneSource()
-mapper = vtkPolyDataMapper()
-mapper.SetInputConnection(square.GetOutputPort())
-actor = vtkActor()
-actor.SetMapper(mapper)
-actor.GetProperty().SetColor(0.0, 0.0, 1.0)
-actor.GetProperty().SetOpacity(0.5)
-actor.GetProperty().LightingOff()
-renderer.AddActor(actor)
-renderer.SetUseOIT(True)
-renderer.ResetCamera()
-window.Render()
-grab.Modified()
-grab.Update()
-mixed = [grab.GetOutput().GetScalarComponentAsDouble(8, 8, 0, c) for c in (0, 2)]
-oit = int(mixed[0] < 200 and mixed[1] > 60)
+grab.SetInputBufferTypeToRGBA()
+grab.ReadFrontBufferOff()
+
+
+def square(z, colour, opacity):
+    source = vtkPlaneSource()
+    source.SetOrigin(-2.0, -2.0, z)
+    source.SetPoint1(2.0, -2.0, z)
+    source.SetPoint2(-2.0, 2.0, z)
+    mapper = vtkPolyDataMapper()
+    mapper.SetInputConnection(source.GetOutputPort())
+    actor = vtkActor()
+    actor.SetMapper(mapper)
+    actor.GetProperty().SetColor(*colour)
+    actor.GetProperty().SetOpacity(opacity)
+    actor.GetProperty().LightingOff()
+    renderer.AddActor(actor)
+
+
+def centre():
+    window.Render()
+    grab.Modified()
+    grab.Update()
+    return [grab.GetOutput().GetScalarComponentAsDouble(8, 8, 0, c) for c in range(3)]
+
+
+square(0.0, (1.0, 0.0, 0.0), 1.0)
+camera = renderer.GetActiveCamera()
+camera.SetPosition(0.0, 0.0, 10.0)
+camera.SetFocalPoint(0.0, 0.0, 0.0)
+renderer.ResetCameraClippingRange()
+red = centre()
+if red[0] < 250 or red[2] > 5:
+    raise SystemExit("VTK painted nothing off screen here")
+square(1.0, (0.0, 0.0, 1.0), 0.5)
+renderer.ResetCameraClippingRange()
+modes = []
+for oit in (1, 0):
+    renderer.SetUseOIT(bool(oit))
+    r, g, b = centre()
+    if r < 200 and b > 60:
+        modes.append(oit)
+blend = modes[0] if modes else 1
 name = ""
 for line in window.ReportCapabilities().splitlines():
     if "renderer string" in line:
         name = line.split(":", 1)[1].strip()
 window.Finalize()
-if red < 250:
-    raise SystemExit("VTK painted nothing off screen here")
-print("ok", oit, name)
+print("ok", blend, name)
 """
 _RENDERER = ""
 _REASON = ""

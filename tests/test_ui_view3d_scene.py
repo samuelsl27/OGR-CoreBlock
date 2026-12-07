@@ -107,7 +107,10 @@ def test_a_block_behind_the_translucent_context_mixes_with_it_and_the_opacity_mo
     from ogr_coreblock.ui.view3d import View3DOptions
 
     mixed = _centre(_paint(options=View3DOptions(opacity=0.5)))
-    assert 70 < mixed[0] < 190 and 70 < mixed[2] < 190, mixed  # red behind blue, half and half
+    from ogr_coreblock.ui.view3d import scene
+
+    # red behind blue, half and half (the renderer and the translucency used, to read a failure)
+    assert 70 < mixed[0] < 190 and 70 < mixed[2] < 190, (mixed, scene.renderer_name(), scene._OIT)
     more = _centre(_paint(options=View3DOptions(opacity=0.8)))
     assert more[2] > mixed[2] and more[0] < mixed[0]
     clear = _centre(_paint(options=View3DOptions(opacity=0.0)))
