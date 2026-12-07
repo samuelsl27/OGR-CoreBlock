@@ -131,7 +131,9 @@ def test_the_tutorial_of_feature_analysis_and_its_user_plane():
 
     result = _check(sample("core", "Tutorials", "Tutorial 07 Feature Analysis"), FEATURE_SETS, "plane")
     assert len(result.dip) == 303 and result.declination == 7.5
-    assert result.user_planes == (UserPlane(1, "pit slope", 45.0, 135.0),)
+    (plane,) = result.user_planes
+    assert isinstance(plane, UserPlane) and (plane.id, plane.label) == (1, "pit slope")
+    assert abs(plane.dip - 45.0) < 1e-12 and abs(plane.dip_direction - 135.0) < 1e-12
 
 
 #: the example of joint spacing: 377 poles, declination 53.9°, six linear traverses

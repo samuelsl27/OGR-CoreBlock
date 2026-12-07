@@ -280,7 +280,9 @@ def test_an_archive_with_its_data_and_its_views():
     assert result.source == JointSource.ARCHIVE
     assert result.sets == (JointSet(1, "Bedding"), JointSet(2, ""), JointSet(3, "Empty"), JointSet(4, ""))
     assert list(result.set_id) == [1, 1, 2, 0, 4]
-    assert result.user_planes == (UserPlane(1, "pit slope", 45.0, 135.0),), "no declination on a user plane"
+    (plane,) = result.user_planes
+    assert isinstance(plane, UserPlane) and (plane.id, plane.label) == (1, "pit slope")
+    assert abs(plane.dip - 45.0) < 1e-12 and abs(plane.dip_direction - 135.0) < 1e-12, "no declination on a user plane"
     assert {"report", "images", "set_windows", "views"} <= set(result.not_imported), result.not_imported
 
 
