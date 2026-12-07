@@ -32,7 +32,7 @@ cuanto existe la versión que marca la última columna.
 | 016b | Editores comunes: bulones y gunita | 008 | borrador | 0.2.0 |
 | 016c | Editores comunes: distribuciones y normas | 009, 010 | borrador | 0.3.0 |
 | 009 | Normas de diseño y coeficientes parciales | 006 | **Hecho** (2026-12-07) | 0.3.0 |
-| 010 | Distribuciones y muestreo | 001, 002 | borrador | 0.3.0 |
+| 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | 0.3.0 |
 | 011 | Importación de juntas | 002, 010 | borrador | 0.3.0 |
 
 ## Hitos
@@ -111,3 +111,16 @@ cuanto existe la versión que marca la última columna.
   Eurocódigo 7 del de cuñas en taludes (seis FS con y sin norma a ±0,0001). BS 8006 y el formato de
   normas del programa de referencia quedaron fuera. Desbloquea C-016c (con C-010) y, como blanda,
   S-001, S-004, S-008, S-009, I-001, I-003 e I-009; los programas la reciben con la `v0.3.0`.
+- **010** Distribuciones, muestreo y resultados probabilísticos — 2026-12-07
+  (`spec/completed/010-distribuciones-y-muestreo/`): `ogr_coreblock.statistics` (las ocho
+  distribuciones de los programas de referencia con media, desviación y relativos, truncadas, con sus
+  límites, densidad, función de distribución, inversa, 3σ y estadístico de Kolmogorov-Smirnov; Fisher
+  con K o desviación de Butler y buzamiento y dirección por separado normalizados; el plan de muestreo
+  `Sampling` con Monte Carlo o Latin Hypercube, semilla 10116 o del reloj, una secuencia por variable y
+  correlación de rangos de Iman y Conover; y los resúmenes por conjuntos: estadísticos con los
+  infinitamente estables aparte, probabilidades de rotura y de deslizamiento, índices de fiabilidad
+  normal y lognormal, histograma, percentiles y mejor ajuste), validada contra Hoek (2007), cap. 8
+  (normal truncada y Sau Mau Ping probabilístico: 1,34, 0,23, 6,4 %), Fisher (1953), McKay et al.
+  (1979), Iman y Conover (1982), Massey (1951) y el índice lognormal del tutorial probabilístico del
+  programa de taludes. El contraste con el tutorial probabilístico de túneles pasó a I-012. Desbloquea,
+  con C-009, C-016c; y C-011, S-012, S-014 e I-012; los programas la reciben con la `v0.3.0`.

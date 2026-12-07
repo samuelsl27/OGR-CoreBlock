@@ -185,3 +185,31 @@ class Code(IntEnum):
     LOAD_EFFECT_UNKNOWN = 80
     #: a divisor of the strength of a face that is NaN, infinite or not positive (RF-18)
     STRENGTH_FACTOR_INVALID = 81
+
+    # spec 010: distributions, sampling and probabilistic results
+    #: a kind of distribution that is not one of Distribution (RF-6)
+    DISTRIBUTION_UNKNOWN = 82
+    #: a parameter its distribution uses that is NaN or infinite (RF-6)
+    DISTRIBUTION_PARAMETER_NOT_FINITE = 83
+    #: a relative minimum or maximum that is negative (RF-6)
+    RELATIVE_LIMIT_NEGATIVE = 84
+    #: a standard deviation that is not positive, in a distribution that uses it (RF-6)
+    STANDARD_DEVIATION_INVALID = 85
+    #: a mean that is not positive, in an exponential, lognormal or gamma distribution (RF-6)
+    MEAN_NOT_POSITIVE = 86
+    #: a triangular distribution whose mode 3·mean − minimum − maximum is outside its limits (RF-6)
+    TRIANGULAR_MODE_OUTSIDE = 87
+    #: a beta distribution with its mean on a limit or a variance its limits cannot hold (RF-6)
+    BETA_MOMENTS_INVALID = 88
+    #: limits that leave no probability of the distribution between them (RF-6)
+    TRUNCATION_EMPTY = 89
+    #: a probability (a uniform number) that is NaN or outside [0, 1]
+    PROBABILITY_INVALID = 90
+    #: a Fisher K or angular deviation that is not a finite positive number (RF-8)
+    FISHER_DISPERSION_INVALID = 91
+    #: a percentile that is NaN or outside [0, 100] (RF-18)
+    PERCENTILE_INVALID = 92
+    #: limits of a histogram that are infinite or not increasing (RF-18)
+    HISTOGRAM_RANGE_INVALID = 93
+    #: no valid finite value to compute with (RF-19, RF-21)
+    NOT_ENOUGH_VALUES = 94
