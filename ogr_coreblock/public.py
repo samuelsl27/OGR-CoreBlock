@@ -224,6 +224,17 @@ def _random_conversion(rng):
     power = 1.0 if rng.random() < 0.5 else rng.uniform(-1.0, 2.0)
     return rng.uniform(-1e3, 1e3), rng.integers(1, 14), rng.integers(1, 7), power
 
+def _random_scaling(rng):
+    """One block to scale (spec 013): a random tetrahedron, a centre near its middle, a limit of
+    persistence per face, of volume and of extent (some absent), a unit weight and a direction."""
+
+    normals, ds = _random_tetrahedron(rng)
+    persistence = rng.uniform(0.5, 4.0, 4)
+    persistence[rng.random(4) < 0.5] = np.nan
+    return (normals, ds, rng.normal(scale=0.1, size=3), np.full(4, np.nan), persistence,
+            rng.uniform(0.05, 3.0), np.nan, np.nan, np.nan, rng.uniform(0.5, 4.0), rng.uniform(20.0, 30.0),
+            rng.normal(size=3))
+
 #: The public interface, by spec.
 PUBLIC: tuple[Entry, ...] = (
     # spec 002: orientations of planes and lines
@@ -531,6 +542,19 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.io.ImportSummary", "type"),
     Entry("ogr_coreblock.io.JointImportError", "type"),
     Entry("ogr_coreblock.io.JointImport", "type"),
+    # spec 013: scaling blocks
+    Entry("ogr_coreblock.geometry.ScaleParameter", "type"),
+    Entry("ogr_coreblock.geometry.MeasuresResult", "type"),
+    Entry("ogr_coreblock.geometry.ScaleResult", "type"),
+    Entry("ogr_coreblock.geometry.LineScaleResult", "type"),
+    Entry("ogr_coreblock.geometry.block_measures", "calculation",
+          lambda rng: (*_random_tetrahedron(rng), rng.uniform(20.0, 30.0), rng.normal(size=3))),
+    Entry("ogr_coreblock.geometry.scaled_half_spaces", "calculation",
+          lambda rng: (*_random_tetrahedron(rng), rng.normal(scale=0.1, size=3), rng.uniform(0.05, 1.0))),
+    Entry("ogr_coreblock.geometry.scale_block", "calculation", _random_scaling),
+    Entry("ogr_coreblock.geometry.scale_to_line", "calculation",
+          lambda rng: (*_random_tetrahedron(rng), rng.normal(scale=3.0, size=3), rng.normal(scale=2.0, size=3),
+                       rng.normal(size=3))),
     # spec 012: units of the user
     Entry("ogr_coreblock.units.UnitError", "type"),
     Entry("ogr_coreblock.units.Quantity", "type"),

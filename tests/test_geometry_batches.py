@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Spec 004: every calculation of ``ogr_coreblock.geometry`` in batches, the invariances of a block
+"""Specs 004 and 013: every calculation of ``ogr_coreblock.geometry`` in batches, the invariances of a block
 and the performance (RF-15, RF-18, «Rendimiento»)."""
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from ogr_coreblock.public import PUBLIC
 #: the tests that measure time: the runner runs them at the end, on their own (spec 001, RF-29)
 TIMED = (
     "test_ten_thousand_cut_tetrahedra_with_all_their_measures_in_less_than_a_second",
+    "test_ten_thousand_blocks_scaled_to_two_limits_in_less_than_two_seconds",
     "test_two_hundred_thousand_segments_cross_their_blocks_in_less_than_half_a_second",
 )
 
@@ -31,7 +32,7 @@ def _calculations():
 
 
 def test_every_calculation_of_the_spec_is_checked():
-    assert len(list(_calculations())) == 12
+    assert len(list(_calculations())) == 16  # 12 of spec 004 and 4 of spec 013 and those of spec 013
 
 
 def test_an_empty_batch_gives_empty_results():
@@ -165,3 +166,31 @@ def test_a_cut_does_not_move_what_it_does_not_cut():
     upper = cut(normals, ds, [0.0, 0.0, -1.0], -0.25)
     assert abs(block(lower.normals, lower.ds).volume[0] - 0.75) < 1e-12
     assert abs(block(upper.normals, upper.ds).volume[0] - 0.25) < 1e-12
+
+
+# ------------------------------------------------------------ spec 013: scaling (RF-10, «Rendimiento»)
+
+
+def test_ten_thousand_blocks_scaled_to_two_limits_in_less_than_two_seconds():
+    """Spec 013, «Rendimiento»: 10⁴ tetrahedra with a free face, scaled about a point of it (a
+    homothety) to a limit of persistence of one joint and of volume, best of three."""
+
+    from ogr_coreblock.geometry import BlockLayout, FaceKind, block, scale_block
+
+    rng = np.random.default_rng(1310)
+    n = 10_000
+    corners = np.array([[1.0, 1.0, 1.0], [1.0, -1.0, -1.0], [-1.0, 1.0, -1.0], [-1.0, -1.0, 1.0]])
+    normals = -corners + rng.normal(scale=0.2, size=(n, 4, 3))
+    ds = rng.uniform(0.5, 2.0, (n, 4))
+    layout = BlockLayout((FaceKind.FREE, FaceKind.JOINT, FaceKind.JOINT, FaceKind.JOINT))
+    centre = block(normals, ds, layout).face_centroid[:, 0]
+    persistence = np.full((n, 4), np.nan)
+    persistence[:, 1] = rng.uniform(0.5, 3.0, n)
+    volume = rng.uniform(0.05, 2.0, n)
+    best = np.inf
+    for _ in range(3):
+        start = time.perf_counter()
+        result = scale_block(normals, ds, centre, persistence_limit=persistence, volume_limit=volume, layout=layout)
+        best = min(best, time.perf_counter() - start)
+    assert result.valid.mean() > 0.95 and (result.factor[result.valid] < 1.0).any()
+    assert best < 2.0, best

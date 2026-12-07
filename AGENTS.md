@@ -74,7 +74,7 @@ Ganará cuando las specs de cálculo añadan archivos.
 | Ruta | Contenido |
 |---|---|
 | `ogr_coreblock/orientation/` | Convenios dip/dip direction y trend/plunge, normales, intersecciones, estereografía (spec 002, 003) |
-| `ogr_coreblock/geometry/` | Poliedros convexos, recortes, volúmenes, áreas, trazas, códigos de semiespacios (spec 004) |
+| `ogr_coreblock/geometry/` | Poliedros convexos, recortes, volúmenes, áreas, trazas, códigos de semiespacios (spec 004); escalado de bloques (spec 013) |
 | `ogr_coreblock/strength/` | Resistencia de juntas (spec 005) |
 | `ogr_coreblock/mechanics/` | Equilibrio de bloque rígido, modos, FS, presión necesaria (spec 006) |
 | `ogr_coreblock/water/` | Presiones de agua sobre una junta (spec 007) |
