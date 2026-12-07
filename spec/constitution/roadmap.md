@@ -23,7 +23,7 @@ cuanto existe la versión que marca la última columna.
 | 005 | Resistencia de juntas | 001 | **Hecho** (2026-12-07) | 0.1.0 |
 | 006 | Equilibrio de bloque rígido | 004, 005 | **Hecho** (2026-12-07) | 0.1.0 |
 | 012 | Unidades | 001 | borrador | 0.1.0 |
-| 007 | Presiones de agua sobre una junta | 004 | borrador | 0.2.0 |
+| 007 | Presiones de agua sobre una junta | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | borrador | 0.2.0 |
 | 013 | Escalado de bloques | 004 | borrador | 0.2.0 |
 | 014 | Widget de estereográfica | 003 | borrador | 0.2.0 |
@@ -83,3 +83,12 @@ cuanto existe la versión que marca la última columna.
   Priest 1993) y su bulón simple, y el caso por defecto de taludes. Desbloquea C-008 y C-009 y, en
   los programas, S-004, S-005, S-007, S-008, S-009, S-015, I-005, I-007 e I-008; la reciben con la
   `v0.1.0`.
+- **007** Presiones de agua sobre una junta — 2026-12-07
+  (`spec/completed/007-presiones-de-agua/`): `ogr_coreblock.water` (presión por cota con Hu, por
+  superficie de agua y lineal por puntos en cualquier punto; fuerza, centro de presiones y área mojada
+  sobre polígonos planos convexos, exacta con la presión en los vértices o por subdivisión con una
+  función, sin succión; suma por caso para la 006; polígonos de las caras de un bloque de la 004),
+  validada contra soluciones cerradas de la hidrostática, Hoek (2007) (rotura plana de Sau Mau Ping, con
+  y sin grieta), Wyllie y Mah (2004), apéndice III, y el manual de verificación de cuñas en taludes (agua
+  embalsada y juntas llenas, 16 FS, y Priest 1993). Desbloquea, con C-006, S-007 e I-007; los programas
+  la reciben con la `v0.2.0`.

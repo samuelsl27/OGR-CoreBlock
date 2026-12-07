@@ -83,6 +83,29 @@ def _random_block(rng):
             rng.normal(scale=100.0, size=3))
 
 
+def _random_polygons(rng, f=2, k=4):
+    """One case of the faces of spec 007: F convex polygons of K vertices on random planes (the
+    vertices round a circle at sorted angles), and a nominal pressure at their vertices that is
+    negative on some of them."""
+
+    polygons = []
+    for _ in range(f):
+        angles = np.sort(rng.uniform(0.0, 2.0 * np.pi, k))
+        flat = np.stack([np.cos(angles), np.sin(angles), np.zeros(k)], axis=1) * rng.uniform(1.0, 10.0)
+        turn = np.linalg.qr(rng.normal(size=(3, 3)))[0]
+        polygons.append(flat @ turn.T + rng.uniform(-20.0, 20.0, 3))
+    return np.array(polygons), rng.uniform(-30.0, 100.0, (f, k))
+
+
+def _random_faces(rng):
+    """One case of the faces of a block of spec 004: the vertices and faces of a random tetrahedron."""
+
+    from ogr_coreblock.geometry import block
+
+    result = block(*_random_tetrahedron(rng))
+    return result.vertices[0], result.faces[0]
+
+
 #: The public interface, by spec.
 PUBLIC: tuple[Entry, ...] = (
     # spec 002: orientations of planes and lines
@@ -249,4 +272,20 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.mechanics.block_equilibrium", "calculation", _random_block),
     Entry("ogr_coreblock.mechanics.mode_allowed", "calculation",
           lambda rng: (rng.integers(1, 6), rng.integers(0, 3, size=2))),
+    # spec 007: water pressures on a face
+    Entry("ogr_coreblock.water.WATER_UNIT_WEIGHT", "constant"),
+    Entry("ogr_coreblock.water.PressureResult", "type"),
+    Entry("ogr_coreblock.water.WaterForceResult", "type"),
+    Entry("ogr_coreblock.water.PolygonsResult", "type"),
+    Entry("ogr_coreblock.water.water_table_pressure", "calculation",
+          lambda rng: (rng.uniform(-20.0, 20.0, (4, 3)), rng.uniform(-10.0, 10.0), rng.uniform(0.0, 1.0),
+                       rng.uniform(9.0, 11.0))),
+    Entry("ogr_coreblock.water.water_surface_pressure", "calculation",
+          lambda rng: (rng.uniform(-20.0, 20.0, (4, 3)), rng.uniform(-10.0, 10.0, 4), rng.uniform(0.0, 1.0),
+                       rng.uniform(9.0, 11.0))),
+    Entry("ogr_coreblock.water.linear_pressure", "calculation",
+          lambda rng: (rng.uniform(-20.0, 20.0, (4, 3)), rng.uniform(-20.0, 20.0, (3, 3)),
+                       rng.uniform(-50.0, 200.0, 3))),
+    Entry("ogr_coreblock.water.water_force", "calculation", _random_polygons),
+    Entry("ogr_coreblock.water.face_polygons", "calculation", _random_faces),
 )

@@ -123,3 +123,25 @@ class Code(IntEnum):
     PRESSURE_NOT_REQUESTED = 53
     #: a failure mode that is not one of FailureMode, or its faces out of range (RF-19)
     FAILURE_MODE_UNKNOWN = 54
+
+    # spec 007: water pressures on a face
+    #: a polygon with an infinite or partly NaN coordinate, or padding (all NaN) before a vertex
+    POLYGON_NOT_FINITE = 55
+    #: a vertex of a polygon farther from its plane than 1e-6 of its diameter (RF-17)
+    POLYGON_NOT_PLANAR = 56
+    #: a polygon whose edges do not all turn the same way, or that winds more than once (RF-17)
+    POLYGON_NOT_CONVEX = 57
+    #: a water pressure that is NaN or infinite, at a vertex or where a function was asked
+    PRESSURE_NOT_FINITE = 58
+    #: a factor Hu that is NaN, infinite or outside [0, 1] (RF-12)
+    HU_INVALID = 59
+    #: a unit weight of water that is not a finite positive number (RF-12)
+    UNIT_WEIGHT_INVALID = 60
+    #: the elevation of a water level or of a water surface that is NaN or infinite (RF-12)
+    WATER_ELEVATION_NOT_FINITE = 61
+    #: points that do not define a plane: a linear pressure through them is not unique (RF-5)
+    POINTS_COLLINEAR = 62
+    #: pressures at points of a plane that no linear pressure takes (RF-5)
+    PRESSURE_NOT_LINEAR = 63
+    #: an outward normal in the plane of its polygon: it does not say which side is outside (RF-6)
+    OUTWARD_IN_PLANE = 64
