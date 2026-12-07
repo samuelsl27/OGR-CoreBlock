@@ -104,7 +104,9 @@ Cambios hechos durante las tareas (la spec no cambia salvo el texto de RF-18; el
 - Tras la primera CI del PR (2026-12-07): en Windows sin OpenGL, VTK decía tenerlo y el proceso se
   caía al pintar (RF-15 no se cumplía): la vista pregunta ahora, una vez, a un proceso hijo
   (`scene.rendering_available`), como hacían ya los tests. En macOS el contexto translúcido no salía con
-  multimuestreo: se quita y suaviza FXAA. Los tiempos (de un PC con tarjeta gráfica) se omiten con
+  multimuestreo: se quita y suaviza FXAA; y tampoco sin él con el renderizador por software de Apple, que no
+  mezcla con la translucidez independiente del orden de VTK: el proceso hijo prueba si mezcla y, si no, la
+  vista usa la mezcla simple. Los tiempos (de un PC con tarjeta gráfica) se omiten con
   OpenGL por software, y el test de tema mira un píxel lejos del mensaje.
 
 ---

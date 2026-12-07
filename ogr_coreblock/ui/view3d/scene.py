@@ -55,11 +55,14 @@ def rendering_allowed() -> bool:
 
 
 #: what the child process runs to see whether VTK paints off screen here (RF-15): it paints a red
-#: picture, reads it back and prints «ok» and the OpenGL renderer
+#: picture and reads it back; then a translucent blue square over it, to see whether VTK's
+#: order-independent translucency blends here (it drew nothing with Apple's software renderer, 2026-12-07);
+#: it prints «ok», 1 or 0 for that translucency and the OpenGL renderer
 PROBE = r"""
 import vtkmodules.vtkRenderingOpenGL2
 from vtkmodules.vtkCommonCore import vtkOutputWindow
-from vtkmodules.vtkRenderingCore import vtkRenderWindow, vtkRenderer, vtkWindowToImageFilter
+from vtkmodules.vtkFiltersSources import vtkPlaneSource
+from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper, vtkRenderWindow, vtkRenderer, vtkWindowToImageFilter
 vtkOutputWindow.GetInstance().SetDisplayModeToAlwaysStdErr()
 window = vtkRenderWindow()
 window.SetOffScreenRendering(1)
@@ -74,6 +77,22 @@ grab = vtkWindowToImageFilter()
 grab.SetInput(window)
 grab.Update()
 red = grab.GetOutput().GetScalarComponentAsDouble(8, 8, 0, 0)
+square = vtkPlaneSource()
+mapper = vtkPolyDataMapper()
+mapper.SetInputConnection(square.GetOutputPort())
+actor = vtkActor()
+actor.SetMapper(mapper)
+actor.GetProperty().SetColor(0.0, 0.0, 1.0)
+actor.GetProperty().SetOpacity(0.5)
+actor.GetProperty().LightingOff()
+renderer.AddActor(actor)
+renderer.SetUseOIT(True)
+renderer.ResetCamera()
+window.Render()
+grab.Modified()
+grab.Update()
+mixed = [grab.GetOutput().GetScalarComponentAsDouble(8, 8, 0, c) for c in (0, 2)]
+oit = int(mixed[0] < 200 and mixed[1] > 60)
 name = ""
 for line in window.ReportCapabilities().splitlines():
     if "renderer string" in line:
@@ -81,10 +100,11 @@ for line in window.ReportCapabilities().splitlines():
 window.Finalize()
 if red < 250:
     raise SystemExit("VTK painted nothing off screen here")
-print("ok " + name)
+print("ok", oit, name)
 """
 _RENDERER = ""
 _REASON = ""
+_OIT = True
 
 
 def _probe() -> None:
@@ -92,7 +112,7 @@ def _probe() -> None:
     on a computer without OpenGL 3.2 VTK may say it has it and then end the process when it paints
     (found on the integration machines of Windows, 2026-12-07), and the program would close."""
 
-    global _AVAILABLE, _RENDERER, _REASON
+    global _AVAILABLE, _RENDERER, _REASON, _OIT
     import os
     import subprocess
     import sys
@@ -112,7 +132,9 @@ def _probe() -> None:
         return
     lines = done.stdout.strip().splitlines()
     if done.returncode == 0 and lines and lines[-1].startswith("ok"):
-        _AVAILABLE, _RENDERER = True, lines[-1][2:].strip()
+        words = lines[-1].split(" ", 2)
+        _AVAILABLE, _OIT = True, len(words) < 2 or words[1] != "0"
+        _RENDERER = words[2].strip() if len(words) > 2 else ""
         return
     last = (done.stderr.strip() or done.stdout.strip()).splitlines()
     _AVAILABLE, _REASON = False, last[-1] if last else repr(done.returncode)
@@ -405,6 +427,8 @@ class Scene:
         while len(self._renderers) < len(viewports):
             renderer = vtkRenderer()
             renderer.SetUseFXAA(True)
+            # VTK's order-independent translucency where it blends here; plain blending where not
+            renderer.SetUseOIT(_OIT)
             for actor, _ in self._actors:
                 renderer.AddActor(actor)
             window.AddRenderer(renderer)
