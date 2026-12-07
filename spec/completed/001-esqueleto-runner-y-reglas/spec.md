@@ -429,3 +429,8 @@ documentos) falló tres veces seguidas. Linux y macOS pasaron.
 - [DECIDIDO 2026-12-06, propietaria: los supuestos S-3 a S-10 del plan, recogidos en RF-2, RF-3,
   RF-5, RF-23, RF-27, RF-28, «Casos límite» y «Fuera de alcance». S-8: la integración continua corre
   la matriz entera de RF-18 aunque el repositorio sea privado.]
+- [DECIDIDO 2026-12-07, propietaria: el repositorio pasa a **público**, para quedarse en el plan
+  gratuito de GitHub. En privado, la matriz de RF-18 agotó los 2.000 minutos del mes el 2026-12-07
+  (51 corridas, unos 2.100 contados: Windows ×2, macOS ×10). En público, los runners estándar no
+  gastan minutos. Antes de abrirlo se revisó toda la historia: ningún nombre de la regla 9, ningún
+  secreto, y solo correos noreply de GitHub. S-8 queda sin objeto.]
