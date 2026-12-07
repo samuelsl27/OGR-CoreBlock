@@ -160,3 +160,12 @@ los PNG exportados, opaco y transparente.
 Demostración manual con pantalla (girar, separar, arrastrar y elegir un bloque con el ratón, cuatro
 vistas, temas e idiomas): hecha por la propietaria (2026-12-07). No queda nada pendiente: la carpeta pasa a
 `spec/completed/`.
+
+**Pendiente aparte (decisión de la propietaria, 2026-12-07: fusionar y apuntarlo).** En la CI de macOS
+(máquina virtual con el renderizador por software de Apple) la superficie translúcida del contexto no se
+dibuja, aunque el proceso hijo, con la misma ventana, dice que la translucidez mezcla: fallan
+`test_a_block_behind_the_translucent_context_mixes_with_it_and_the_opacity_moves_it` y
+`test_each_layer_changes_the_picture` («show_context»). No se reproduce en Windows ni en Linux (llvmpipe).
+Falta diagnosticarlo en la CI y comprobarlo en un Mac con tarjeta gráfica. En Windows fallan a veces dos
+tests de tiempos anteriores a esta spec (`test_ui_stereonet_output.py`, `test_statistics_batches.py`),
+igual que en `main` antes de ella.
