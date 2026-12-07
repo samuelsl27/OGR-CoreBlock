@@ -569,4 +569,18 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.units.Decimals", "type"),
     Entry("ogr_coreblock.units.DEFAULT_DECIMALS", "constant"),
     Entry("ogr_coreblock.units.MAX_DECIMALS", "constant"),
+    # spec 014: the stereonet widget, only with the [gui] extra (tests/test_package.py skips these
+    # names without it); interface pieces, not calculations: no batches
+    Entry("ogr_coreblock.ui.stereonet.StereonetWidget", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereonetCanvas", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereonetOptionsDialog", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereonetData", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereonetOptions", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereoPlane", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereoIntersection", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereoLine", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereoCone", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereoCloud", "type"),
+    Entry("ogr_coreblock.ui.stereonet.StereoFamily", "type"),
+    Entry("ogr_coreblock.ui.colours.STATE_COLOURS", "constant"),
 )

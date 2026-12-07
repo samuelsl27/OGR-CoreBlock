@@ -83,7 +83,7 @@ Ganará cuando las specs de cálculo añadan archivos.
 | `ogr_coreblock/statistics/` | Distribuciones, muestreo, resultados probabilísticos (spec 010); estadísticas de familias de juntas y pesos de Terzaghi (spec 011) |
 | `ogr_coreblock/io/` | Importación de juntas (spec 011) |
 | `ogr_coreblock/units/` | Unidades de usuario: magnitudes, sistemas, conversión y escritura (spec 012) |
-| `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica, vista 3D, editores comunes (spec 014–016) |
+| `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica (`ui/stereonet/`, spec 014), colores de estado (`ui/colours.py`), traducciones (`ui/i18n/`); vista 3D y editores comunes (spec 015–016) |
 | `tests/` | `test_<área>.py`, funciones `test_*` sin argumentos |
 | `docs/decisiones/` | ADR |
 | `docs/consumidores.md` | Qué etiqueta fija cada programa |
