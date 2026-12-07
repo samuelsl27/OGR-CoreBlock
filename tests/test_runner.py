@@ -517,3 +517,109 @@ def test_interface_tests_run_with_the_extra():
         code, out = run(folder, "--parallel")
     assert code == 0, out
     assert "Passed: 3  Failed: 0  Skipped: 0" in out, out
+
+
+# ------------------------------------------------------------ T21: the timing tests, at the end and alone (RF-29–RF-31)
+
+
+def _logging_test(name: str, seconds: float) -> str:
+    return textwrap.dedent(f'''
+        def {name}():
+            _log("start {name}")
+            time.sleep({seconds})
+            _log("end {name}")
+        ''')
+
+
+_LOGGING = textwrap.dedent("""
+    import os
+    import time
+
+    def _log(event):
+        with open(os.environ["OGR_FAKE_LOG"], "a", encoding="utf-8") as log:
+            log.write(f"{time.time():.6f} {event}\\n")
+    """)
+
+TIMED_SUITE = {
+    "test_alpha.py": _LOGGING + 'TIMED = ("test_alpha_timed",)\n' + _logging_test("test_alpha_quick", 0.4)
+    + _logging_test("test_alpha_timed", 0.2),
+    "test_beta.py": _LOGGING + "TIMED = ['test_beta_timed']\n" + _logging_test("test_beta_quick", 0.6)
+    + _logging_test("test_beta_timed", 0.2) + _logging_test("test_beta_zz_after", 0.1),
+}
+
+
+def _intervals(log: Path) -> dict[str, tuple[float, float]]:
+    times: dict[str, list[float]] = {}
+    for line in log.read_text(encoding="utf-8").splitlines():
+        stamp, event, name = line.split()
+        times.setdefault(name, [0.0, 0.0])[0 if event == "start" else 1] = float(stamp)
+    return {name: (a, b) for name, (a, b) in times.items()}
+
+
+def test_the_timing_tests_run_at_the_end_with_nothing_else_running():
+    """RF-30, in both modes: the tests of TIMED come after every other one in the report, and none of
+    them runs while another test is running; the report is the same in series and in parallel."""
+
+    outputs = {}
+    for mode in ("--serial", "--parallel"):
+        with fake_tests(TIMED_SUITE) as folder, tempfile.TemporaryDirectory() as logs:
+            log = Path(logs) / "log.txt"
+            code, out = run(folder, mode, env={"OGR_FAKE_LOG": str(log)})
+            spans = _intervals(log)
+        assert code == 0, out
+        assert "2 timing tests at the end, on their own" in out, out
+        results = [line for line in out.splitlines() if line.startswith("ok   ")]
+        assert [r.split("::")[1] for r in results[-2:]] == ["test_alpha_timed", "test_beta_timed"], out
+        assert len(results) == 5, out
+        timed = [spans["test_alpha_timed"], spans["test_beta_timed"]]
+        others = [span for name, span in spans.items() if not name.endswith("_timed")]
+        for start, end in timed:
+            assert all(o_end <= start for _, o_end in others), (mode, spans)
+        outputs[mode] = sorted(results)
+    assert outputs["--serial"] == outputs["--parallel"]
+
+
+def test_a_suite_without_timing_tests_says_nothing_about_them():
+    with fake_tests(MIXED) as folder:
+        _, out = run(folder, "--parallel")
+    assert "timing tests" not in out, out
+
+
+BAD_TIMED = {
+    "test_missing.py": """
+        TIMED = ("test_there", "test_not_there")
+
+        def test_there():
+            pass
+        """,
+    "test_badly_declared.py": """
+        TIMED = "test_one"
+
+        def test_one():
+            pass
+        """,
+    "test_broken.py": """
+        TIMED = ("test_never",)
+        raise RuntimeError("this file does not load")
+
+        def test_never():
+            pass
+        """,
+}
+
+
+def test_a_timing_test_that_does_not_exist_or_a_bad_declaration_is_a_failure():
+    """RF-31; a file that does not load is one failure, in the normal phase, and its timing tests are
+    skipped with that reason."""
+
+    for mode in ("--serial", "--parallel"):
+        with fake_tests(BAD_TIMED) as folder:
+            code, out = run(folder, mode)
+        assert code == 1, out
+        assert "FAIL test_missing.py::test_not_there" in out, out
+        assert "declared in TIMED but the file has no test of that name" in out, out
+        assert "ok   test_missing.py::test_there" in out, out
+        assert "FAIL test_badly_declared.py::TIMED" in out, out
+        assert out.count("FAIL test_broken.py::<load>") == 1, out
+        assert "SKIP test_broken.py::test_never" in out, out
+        assert "Passed: 2  Failed: 3  Skipped: 1" in out, (mode, out)

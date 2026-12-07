@@ -15,6 +15,10 @@ lives in `tests/_suite.py`.
   runner does not load them and reports each of their tests as skipped.
 - Parallel by default, one process per file; serial every 100 commits since
   the last green serial run of this clone (recorded in its git folder).
+- Tests that measure time are named in their file in
+  `TIMED = ("test_…",)`: the runner runs them at the end, in one process with
+  nothing else running, in both modes; a name in `TIMED` that is not a test of
+  the file is a failure.
 - Every process runs with Qt off screen, the preferences of `ogr_ui` in a
   temporary folder of its own, the windows of each test destroyed before the
   next, and every modal dialog failing instead of waiting.

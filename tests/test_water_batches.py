@@ -13,6 +13,12 @@ import numpy as np
 from ogr_coreblock.orientation import Code
 from ogr_coreblock.public import PUBLIC
 
+#: the tests that measure time: the runner runs them at the end, on their own (spec 001, RF-29)
+TIMED = (
+    "test_ten_thousand_faces_under_a_water_table_in_less_than_a_tenth_of_a_second",
+    "test_one_face_under_a_smooth_water_surface_in_less_than_five_milliseconds",
+)
+
 
 # ------------------------------------------------------------ T1: types and results
 

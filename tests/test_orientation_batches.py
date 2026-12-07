@@ -13,6 +13,11 @@ from ogr_coreblock import _batch
 from ogr_coreblock.orientation import Code, intersection_line, plane_normal
 from ogr_coreblock.public import PUBLIC
 
+#: the tests that measure time: the runner runs them at the end, on their own (spec 001, RF-29)
+TIMED = (
+    "test_a_million_normals_and_a_million_intersections_take_less_than_half_a_second_each",
+)
+
 # ------------------------------------------------------------ T1: the codes (RF-7)
 
 #: The value of every code. They are public interface: a program stores and compares them, so a

@@ -58,7 +58,10 @@ Pone `QT_QPA_PLATFORM=offscreen` si no viene dado, lleva las preferencias de
 cada test y hace fallar todo diálogo modal en vez de esperar. Los tests de
 interfaz son `tests/test_ui_*.py`: sin el extra `[gui]` se omiten con su
 motivo. Un proceso que muere a mitad es un fallo con su último test; uno que
-sale mal después de acabar, un aviso.
+sale mal después de acabar, un aviso. Los tests que miden tiempos (los de
+«Rendimiento» de cada spec) se declaran en su archivo en `TIMED = ("test_…",)`
+y el runner los corre al final, en un solo proceso y sin nada más en marcha,
+en los dos modos; un nombre de `TIMED` que no existe es un fallo.
 
 Tiempos medidos el 2026-12-06 en el PC de desarrollo (61 tests, con el
 procesador ocupado al 60 % por otros trabajos): **27 s en serie** y **31 s en

@@ -32,7 +32,9 @@ def _options(argv: list[str] | None) -> argparse.Namespace:
     mode.add_argument("-j", "--jobs", type=int, metavar="N", help="parallel with N processes")
     parser.add_argument("--tests", type=Path, default=Path(__file__).resolve().parent,
                         help="the folder of the test files (the runner's own tests use a fake one)")
-    parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)  # one file, for the parallel run
+    parser.add_argument("--worker", type=Path, nargs="+", help=argparse.SUPPRESS)  # files, for the parallel run
+    parser.add_argument("--phase", choices=(_suite.ALL, _suite.NORMAL, _suite.TIMED), default=_suite.ALL,
+                        help=argparse.SUPPRESS)
     options = parser.parse_args(argv)
     if options.jobs is not None and options.jobs < 1:
         parser.error("-j needs at least 1")
@@ -42,7 +44,7 @@ def _options(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     options = _options(argv)
     if options.worker is not None:
-        return _suite.worker(options.worker.resolve())
+        return _suite.worker([path.resolve() for path in options.worker], options.phase)
     out = sys.stdout
     out.reconfigure(encoding="utf-8", errors="replace")
     tests = options.tests.resolve()
@@ -53,9 +55,13 @@ def main(argv: list[str] | None = None) -> int:
     print(mode.reason, file=out, flush=True)
     began = time.perf_counter()
     runnable, skipped, reason = _suite.split_interface_files(files)
+    timed, count, problems = _suite.timing_tests(runnable)  # RF-29–RF-31
+    note = f"{count} timing tests at the end, on their own" if count else ""
+    if note:
+        print(note, file=out, flush=True)
     if mode.serial:
         label = "serial"
-        result = _suite.run_serial(runnable, out)
+        result = _suite.run_serial(runnable, out, timed)
         if not result.failed and result.passed + result.skipped:  # RF-11: only a whole green run counts
             _suite.write_record(tests, result.durations)
     else:
@@ -64,9 +70,14 @@ def main(argv: list[str] | None = None) -> int:
         workers = _suite.worker_count(logical, free, len(runnable), options.jobs)
         label = _suite.workers_text(workers, logical, free, options.jobs)
         print(label, file=out, flush=True)
-        result = _suite.ParallelRun(runnable, workers, out, _suite.read_record(tests).get("durations", {})).run()
+        result = _suite.ParallelRun(runnable, workers, out, _suite.read_record(tests).get("durations", {}),
+                                    timed).run()
         _suite.save_durations(tests, result.durations)
+    for name, trace in problems:
+        result.add(_suite.FAIL, name, trace, out)
     _suite.skip_files(skipped, reason, result, out)  # RF-16
+    if note:
+        label = f"{label}; {note}"
     return result.summary(out, label, time.perf_counter() - began)
 
 
