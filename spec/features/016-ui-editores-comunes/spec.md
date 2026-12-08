@@ -1,6 +1,10 @@
 # Spec 016 — Editores comunes
 
-> Estado: borrador (2026-12-06)
+> Estado: **implementada y validada** (2026-12-07), salvo la demostración manual de los criterios de
+> finalización, que es de la propietaria. Reevaluada con `/sdd-clarify`, planificada e implementada el
+> mismo día a petición de la propietaria (adaptarla al estado del código, de la bibliografía y de la
+> documentación, planificarla y hacer todas sus tareas). Las decisiones de la reevaluación están al final, con su
+> evidencia; las que no tienen fuente están marcadas **[SIN FUENTE]**.
 
 ## Dependencias
 
@@ -18,20 +22,38 @@ repositorio; no se versiona).
 
 | Dependencia | Dónde | Tipo | Hecha cuando |
 |---|---|---|---|
-| C-002 Orientaciones y planos | este repositorio | **dura** | `002-orientaciones-y-planos` está en `spec/completed/` y marcada en el roadmap («Hecho») |
-| C-005 Resistencia de juntas | este repositorio | **dura** | `005-resistencia-de-juntas` está en `spec/completed/` y marcada en el roadmap («Hecho») |
-| C-008 Sostenimiento: bulones, gunita y presión | este repositorio | blanda | `008-sostenimiento` está en `spec/completed/` y marcada en el roadmap («Hecho») |
-| C-009 Normas de diseño y coeficientes parciales | este repositorio | blanda | `009-normas-de-diseno` está en `spec/completed/` y marcada en el roadmap («Hecho») |
-| C-010 Distribuciones, muestreo y resultados probabilísticos | este repositorio | blanda | `010-distribuciones-y-muestreo` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-002 Orientaciones y planos | este repositorio | **dura** (a) | `002-orientaciones-y-planos` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-005 Resistencia de juntas | este repositorio | **dura** (a) | `005-resistencia-de-juntas` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-012 Unidades | este repositorio | **dura** (a, b, c) | `012-unidades` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-008 Sostenimiento: bulones, gunita y presión | este repositorio | **dura** (b) | `008-sostenimiento` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-009 Normas de diseño y coeficientes parciales | este repositorio | **dura** (c); blanda (b: la pestaña de coeficientes del bulón) | `009-normas-de-diseno` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-010 Distribuciones, muestreo y resultados probabilísticos | este repositorio | **dura** (c); blanda (a: las columnas y los botones del probabilístico) | `010-distribuciones-y-muestreo` está en `spec/completed/` y marcada en el roadmap («Hecho») |
 
-Externa: OGR-GUI (`ogr-gui`) en la etiqueta que fija el extra `[gui]` de OGR-CoreBlock.
+Externa: OGR-GUI (`ogr-gui`) en la etiqueta que fija el extra `[gui]` de OGR-CoreBlock (`v0.2.0`): los
+editores usan lo que ya trae (`tr()`, `add_translations`, `on_language_changed`, temas y
+`theme_color`, `NumberBox`, `disabled_reasons`, `dialog_size`, `numbers`, `testing.texts` y
+`testing.menus`); no necesitan nada nuevo de OGR-GUI. matplotlib, del mismo extra.
 
-Se entrega en tres partes, cada una en su fase: **a** (orientaciones y propiedades de junta) necesita C-002 y C-005; **b** (bulones y gunita) necesita C-008; **c** (distribuciones y normas) necesita C-009 y C-010. Una parte se puede empezar cuando están hechas sus dependencias, aunque falten las de las otras partes.
+Se entrega en tres partes, cada una en su fase: **a** (orientaciones y propiedades de junta), **b**
+(bulones y gunita) y **c** (distribuciones y normas). Una parte se puede empezar cuando están hechas sus
+dependencias duras, aunque falten las de las otras partes. Hoy (2026-12-07) están hechas todas: las tres
+partes se hacen juntas.
 
-La necesitan (dependencia dura): I-004, I-009, I-012, S-003, S-009, S-012.
+La necesitan (dependencia dura): I-004, I-009, I-012, S-003, S-009, S-012 (roadmap de Block; coincide
+con esta tabla).
 
-Última reevaluación: ninguna todavía (se hace con `/sdd-clarify` antes del plan,
-y otra vez si cambia alguna dependencia).
+Última reevaluación: 2026-12-07 (`/sdd-clarify` contra C-002, C-005, C-008, C-009, C-010 y C-012, todas
+hechas —`StrengthModel`, `MODELS`, `WAVINESS`, `strength_curve` e `instantaneous`; `BoltType`,
+`BOLT_TYPES`, `BOLT_PARAMETERS`, `force_diagram`, `EfficiencyMethod` y los valores por defecto de la
+gunita; `DesignStandard`, `STANDARDS`, `FACTORS` y `StandardsFile`; `Distribution`, `DISTRIBUTIONS`,
+`check_distribution`, `three_sigma`, `distribution_density` y `Correlation`; `UnitSystem`, `Quantity`,
+`Decimals`, `to_internal`/`from_internal` y `UnitSystem.format`—; los nombres que fijan sus secciones
+«UX»; C-014 y C-015 —el patrón de piezas de `ui`: textos, idioma y tema en vivo, acciones con su
+porqué, `AngleBox`—; OGR-GUI `v0.2.0`; el roadmap de Block, que pone duras las dependencias que esta
+tabla tenía como blandas; y el análisis de interfaz de los dos programas de referencia:
+`03_dialogos_de_entrada.md` y capturas 030, 031, 050–056, 091–105, 153, 154, 170–176 del de taludes
+(`../../SupraBlock/Referencias/`), `03_dialogos_de_entrada.md` del de túneles
+(`../../InfraBlock/Referencias/`) y la ayuda de teoría de la gunita de este último).
 
 ## Contexto y objetivo
 
@@ -47,7 +69,9 @@ Esta spec hace esos editores una vez, en `ogr_coreblock.ui`, sobre las piezas de
 modelos de las specs 005, 008, 009, 010 y 012. Son editores de **datos**: reciben y devuelven
 valores, no saben de taludes ni de túneles; lo propio de cada programa (familias de vuelco,
 continuidad de junta del túnel, tipos de agua de cada uno) se añade por los puntos de extensión que
-cada editor ofrece.
+cada editor ofrece. No calculan nada que no calcule ya el núcleo: la curva τ–σn, el diagrama del bulón,
+la densidad y los límites de una distribución y la validación de una norma son las funciones de las
+specs 005, 008, 009 y 010.
 
 ## Usuarios / actores
 
@@ -70,30 +94,39 @@ cada editor ofrece.
 Comunes a todos los editores:
 
 - **RF-1** (ubicuo): EL SISTEMA construirá cada editor con las piezas de OGR-GUI (tema, `tr()`,
-  caja numérica, motivos de deshabilitado, tamaño de diálogo, gráfica XY) y mostrará la unidad del
-  sistema elegido (spec 012) junto a cada campo numérico.
+  caja numérica, motivos de deshabilitado, tamaño de diálogo) y una gráfica de matplotlib embebida, y
+  mostrará cada número en el sistema de unidades que le dé el programa (spec 012, por defecto el
+  métrico en kPa) con el símbolo de su unidad junto al campo; los valores que recibe y emite van en
+  las unidades internas.
 - **RF-2** (ubicuo): EL SISTEMA validará cada campo en línea con su rango y su motivo, y no dejará
-  aceptar con un campo inválido (el botón dice por qué).
+  aceptar ni aplicar con un campo inválido (el botón deshabilitado dice por qué, B6).
 - **RF-3** (ubicuo): EL SISTEMA tendrá en cada diálogo «Apply» / «Aplicar» (emite los valores sin
-  cerrar), «OK» / «Aceptar» y «Cancel» / «Cancelar»; Intro acepta; Escape cierra solo el editor
-  activo (una celda, un desplegable) y, sin editor activo, cierra el diálogo sin aplicar.
+  cerrar), «OK» / «Aceptar» y «Cancel» / «Cancelar»; Intro acepta, salvo con una celda de tabla en
+  edición, donde solo confirma la celda; Escape cierra solo el editor activo (una celda, un
+  desplegable abierto, un campo con texto sin confirmar, que vuelve a su valor) y, sin editor activo,
+  cierra el diálogo sin aplicar. Los diálogos no son modales.
 - **RF-4** (ubicuo): EL SISTEMA no modificará el modelo del programa: emitirá los valores editados
   para que el programa los aplique y los pueda deshacer.
+- **RF-22** (ubicuo): EL SISTEMA dará las órdenes de cada lista y de la tabla (añadir, borrar, copiar,
+  pegar, subir, bajar, importar, exportar…) como acciones con su texto y su atajo, que el programa puede
+  poner en sus menús y en su buscador de órdenes; una acción deshabilitada dice por qué.
+- **RF-23** (evento): CUANDO cambie el idioma o el tema con un editor abierto, EL SISTEMA rehará sus
+  textos o sus colores sin perder lo editado.
 
 Tabla de orientaciones de junta:
 
 - **RF-5** (ubicuo): EL SISTEMA mostrará las columnas «Dip» / «Buzamiento» (°), «Dip direction» /
-  «Dirección de buzamiento» (°) y «Joint property» / «Propiedad de junta», y las que añada el
-  programa.
+  «Dirección de buzamiento» (°) y «Joint property» / «Propiedad de junta» con el color de cada
+  propiedad junto a su nombre, y las columnas numéricas o de lista que añada el programa.
 - **RF-6** (ubicuo): EL SISTEMA ofrecerá copiar, pegar (texto tabulado o separado por punto y coma
   de una hoja de cálculo), añadir una fila, añadir N filas, borrar las seleccionadas y asignar una
   propiedad a las seleccionadas.
 - **RF-7** (evento): CUANDO se pegue texto con filas inválidas, EL SISTEMA pegará las válidas y dirá
-  cuáles no y por qué.
+  cuáles no (su número de línea) y por qué.
 - **RF-8** (ubicuo): EL SISTEMA abrirá el desplegable de propiedad con un solo clic.
 - **RF-9** (opcional): DONDE el análisis sea probabilístico, EL SISTEMA mostrará por fila las
-  columnas del método elegido: distribución de buzamiento y de dirección, o Fisher con media y
-  desviación o K.
+  columnas del método elegido: distribución de buzamiento y de dirección (cada una con el editor de
+  distribución), o Fisher con la desviación (°) o la K de Fisher.
 
 Propiedades de junta (spec 005):
 
@@ -101,42 +134,45 @@ Propiedades de junta (spec 005):
   valores a otra, subir, bajar, mostrar solo las usadas) y, de la elegida, nombre, color, modelo
   (Mohr-Coulomb, Barton-Bandis, curva potencial), sus parámetros con sus valores por defecto y el
   ángulo de ondulación.
-- **RF-11** (ubicuo): EL SISTEMA mostrará la fórmula del modelo elegido y la gráfica τ–σn que se
-  redibuja al cambiar un parámetro, con un rango de tensión ajustable y la cohesión y fricción
-  instantáneas en la tensión que señale el cursor.
-- **RF-12** (opcional): DONDE el programa lo pida, EL SISTEMA añadirá pestañas de agua o de
-  continuidad que el programa defina, y en probabilístico el botón de distribución de cada
-  parámetro y la correlación cohesión–fricción.
+- **RF-11** (ubicuo): EL SISTEMA mostrará la fórmula del modelo elegido con el término de la
+  ondulación y la gráfica τ–σn que se redibuja al cambiar un parámetro, con un rango de tensión normal
+  ajustable y la cohesión y la fricción instantáneas en la tensión que señale el cursor.
+- **RF-12** (opcional): DONDE el programa lo pida, EL SISTEMA añadirá las pestañas que el programa
+  defina (agua, continuidad) y, en probabilístico, el botón de distribución de cada parámetro y la
+  correlación cohesión–fricción de Mohr-Coulomb con su coeficiente.
 
 Bulones y gunita (spec 008):
 
 - **RF-13** (ubicuo): EL SISTEMA mostrará el tipo de bulón con su dibujo, los parámetros de ese tipo
   con sus valores por defecto, la aplicación activa (método A) o pasiva (método B), la eficiencia
-  (sí/no y método) y la resistencia al corte (sí/no y valor).
+  (sí/no y método) y la capacidad a corte (sí/no y valor); el bulón de fuerza simple solo tiene su
+  fuerza y la aplicación.
 - **RF-14** (ubicuo): EL SISTEMA mostrará el diagrama de capacidad a tracción a lo largo de un bulón
-  de longitud dada, con el modo que gobierna en cada tramo, y lo redibujará al cambiar un dato.
+  de longitud dada, con el modo de fallo que gobierna en cada tramo (color y texto), y lo redibujará
+  al cambiar un dato.
 - **RF-15** (ubicuo): EL SISTEMA permitirá definir el bulón de usuario con una tabla distancia–
   capacidad y su gráfica, importarla y exportarla en CSV.
 - **RF-16** (ubicuo): EL SISTEMA mostrará en una pestaña, en solo lectura, los coeficientes de la
-  norma activa que afectan a la propiedad.
+  norma activa que afectan al bulón (los de anclaje).
 - **RF-17** (ubicuo): EL SISTEMA tendrá un diálogo de gunita con espesor, resistencia a corte y peso
-  específico.
+  específico, y una ayuda que estima la resistencia a corte a partir de la resistencia a compresión.
 
 Distribución estadística (spec 010):
 
 - **RF-18** (ubicuo): EL SISTEMA mostrará el tipo de distribución, media, desviación (deshabilitada
-  con su motivo en uniforme, triangular y exponencial), mínimo y máximo relativos con los absolutos
-  calculados al lado, el botón «3σ» y la gráfica de la densidad truncada con los límites marcados.
+  con su motivo en ninguna, uniforme, triangular y exponencial), mínimo y máximo relativos con los
+  absolutos calculados al lado, el botón «3σ» y la gráfica de la densidad truncada con los límites y la
+  media marcados.
 - **RF-19** (no deseado): SI los parámetros no definen una distribución, ENTONCES EL SISTEMA lo dirá
   junto al campo culpable y dejará la gráfica vacía con el motivo.
 
 Norma de diseño (spec 009):
 
 - **RF-20** (ubicuo): EL SISTEMA mostrará la lista de normas (ninguna, predefinidas, de usuario) y
-  la tabla de coeficientes de la elegida con símbolo y «×» o «÷» por fila, en solo lectura para las
-  predefinidas.
+  la tabla de coeficientes de la elegida con su grupo, símbolo y «×» o «÷» por fila, en solo lectura
+  para las predefinidas, y avisará de que con una norma el FS es un factor de sobredimensionamiento.
 - **RF-21** (ubicuo): EL SISTEMA ofrecerá añadir (eligiendo la norma de partida), editar, borrar,
-  importar y exportar normas de usuario.
+  importar y exportar normas de usuario; al importar, dirá las que renombra.
 
 ## Requisitos no funcionales
 
@@ -145,16 +181,27 @@ Norma de diseño (spec 009):
 - **Idiomas**: inglés y español, con los nombres que fijan las specs 005, 008, 009, 010 y 012.
 - **Accesibilidad**: todo se maneja con teclado; orden de foco que sigue la lectura; contraste WCAG
   2.1 AA en los dos temas.
+- **Números**: con punto decimal siempre, en los dos idiomas (decisión de la propietaria del
+  2026-11-28, `NumberBox` de OGR-GUI); al pegar, con tabulador o punto y coma como separador, la coma
+  también es decimal (como el CSV de la spec 011).
 - Tests sin pantalla y sin `exec()` (spec 001).
 
 ## UX
 
 Reglas de la guía de interfaz: B1 (valores por defecto válidos al crear una propiedad), B2 (cada
 cambio se ve en la gráfica al momento), B4 (el color de cada propiedad y familia, el mismo en todas
-las vistas), B6 (lo deshabilitado dice por qué), B8 (entradas que seleccionan al entrar, coma o
-punto según el idioma, Escape solo en el editor activo), B9 (deshacer en el programa en lugar de
-confirmar), B11 (marcar lo que no está del lado de la seguridad: cohesión, sostenimiento pasivo),
-B12 (unidades junto a cada número).
+las vistas), B6 (lo deshabilitado dice por qué), B8 (entradas que seleccionan al entrar, punto decimal
+como toda la suite, Escape solo en el editor activo), B9 (deshacer en el programa en lugar de
+confirmar), B11 (marcar lo que no está del lado de la seguridad: cohesión y resistencia a tracción,
+sostenimiento pasivo), B12 (unidades junto a cada número).
+
+Nombres (además de los fijados por las specs 005, 008, 009, 010 y 012): «Joint orientations» /
+«Orientaciones de juntas», «Joint properties» / «Propiedades de junta», «Bolt properties» /
+«Propiedades de bulón», «Shotcrete properties» / «Propiedades de la gunita», «Statistical
+distribution» / «Distribución estadística», «Design standard» / «Norma de diseño», «Apply» /
+«Aplicar», «Copy values to» / «Copiar valores a», «Show only used» / «Mostrar solo las usadas»,
+«Assign property» / «Asignar propiedad», «User-defined support» / «Sostenimiento definido por el
+usuario».
 
 Lista por pieza (al validar, para cada editor):
 
@@ -172,12 +219,16 @@ Lista por pieza (al validar, para cada editor):
 
 ## Casos límite
 
-- Pegar con coma decimal en un sistema con punto, columnas de más o de menos, filas vacías.
-- Borrar una propiedad en uso por alguna junta (se pide a cuál pasarlas o se impide con su motivo).
+- Pegar con coma decimal (con tabulador o punto y coma), columnas de más o de menos, filas vacías,
+  buzamiento fuera de [0°, 90°], dirección de 360° o negativa (se lleva a [0°, 360°)), una propiedad
+  que no existe.
+- Borrar una propiedad en uso por alguna junta: se impide con su motivo; borrar la última: se impide.
 - Cambiar de modelo de resistencia y volver (los parámetros del primero se conservan).
-- Bulón de usuario con una sola fila o con distancias repetidas.
+- Bulón de usuario con una sola fila o con distancias repetidas: inválido, con su motivo.
 - Distribución con media fuera de [mínimo, máximo] tras pulsar «3σ» y cambiar la media.
 - Diálogo abierto mientras cambia el idioma o el tema.
+- Dos propiedades o normas con el mismo nombre: el campo lo dice y no deja aceptar.
+- Un archivo de normas o un CSV de bulón que no se puede leer: se dice por qué y no se importa nada.
 
 ## Fuera de alcance
 
@@ -185,19 +236,61 @@ Lista por pieza (al validar, para cada editor):
   configuración del proyecto) y dónde se abren estos editores.
 - Guardar los datos en el proyecto y la pila de deshacer (cada programa).
 - La importación de juntas desde archivos (spec 011 y el diálogo de cada programa).
+- El editor de familias de juntas (nombre, color, ajustes de vuelco): de cada programa (S-003, I-004);
+  la tabla de orientaciones es la de una familia.
+- La presión de sostenimiento: sus campos (presión, dirección, activa o pasiva) van en el diálogo de
+  cargas de cada programa.
 
 ## Criterios de finalización
 
-- [ ] Todos los RF con su test en verde y la suite entera en verde.
-- [ ] La lista por pieza marcada para los cinco editores, con capturas en los dos temas y los dos
+- [x] Todos los RF con su test en verde y la suite entera en verde.
+- [x] La lista por pieza marcada para los cinco editores, con capturas en los dos temas y los dos
       idiomas.
 - [ ] Demostración manual de pegar desde una hoja de cálculo y de editar un bulón de usuario.
 
+## Decisiones de la reevaluación
+
+[DECIDIDO 2026-12-07, en la reevaluación pedida por la propietaria; para su revisión]
+
+- **Dependencias** (desfasado): el roadmap de Block pone C-008 como dura de la parte b y C-009 y C-010
+  como duras de la c (y la spec 010 ya lo avisaba); la tabla las tenía como blandas. Faltaba C-012
+  (RF-1 escribe cada número en el sistema del usuario). Hoy están todas hechas, así que no cambia el
+  orden de nada.
+- **Punto decimal** (desfasado: B8 decía «coma o punto según el idioma»): la suite escribe y lee el
+  punto siempre (decisión de la propietaria del 2026-11-28, `NumberBox` de OGR-GUI, spec 012 RF-14). Al
+  pegar, la coma es decimal cuando el separador es el tabulador o el punto y coma, la regla del CSV de la
+  spec 011: así se pega desde una hoja de cálculo en español.
+- **Gráficas embebidas con matplotlib** (decisión de la propietaria del 2026-12-06; desfasado: RF-1
+  decía «gráfica XY de OGR-GUI», que es una ventana aparte y no se puede poner en un diálogo): una pieza
+  común de los editores que pinta con los colores del tema y escribe los números con punto, como
+  `ogr_ui.xy_chart`.
+- **Ayuda de la resistencia de la gunita** (era duda abierta): sí. La spec 008 la dejó para este
+  diálogo («una ayuda del diálogo (016), no del cálculo»): un campo f'c y un botón que pone
+  τ = 0,2·√f'c MPa, la fórmula simplificada de la norma canadiense CSA A23.3 que cita la ayuda de teoría
+  de la gunita del programa de túneles (35 MPa → 1,18 MPa). El valor se puede cambiar después.
+- **Editor de distribución** (era duda abierta): una pieza que el programa pone donde quiera y un
+  diálogo no modal que la contiene. El programa de taludes la abre junto al campo (captura 153); la
+  tabla de orientaciones (RF-9) y el botón de cada parámetro (RF-12) abren el diálogo. La media del
+  editor es el valor del dato.
+- **Fisher en la tabla** (RF-9): la opción desviación o K es de la tabla entera, como en el programa de
+  taludes (captura 172); la media de cada fila es su buzamiento y su dirección. El de túneles la pone
+  por fila (`03`): no se toma, por ser una columna más que casi siempre repite el mismo valor.
+- **Eficiencia** (RF-13): se ofrecen los tres métodos de la spec 008 (coseno, lineal y el binario de la
+  primera versión del programa de túneles); el de partida, coseno.
+- **Longitud del diagrama** (RF-14): un campo del editor, 15 m por defecto, la longitud de bulón por
+  defecto del diálogo de patrones del programa de taludes (`03`); el programa la cambia.
+- **Rango de la gráfica τ–σn** (RF-11): de 0 a 1000 kPa por defecto **[SIN FUENTE]**, en el sistema
+  del usuario; el programa lo cambia y el usuario también.
+- **Borrar una propiedad en uso** (caso límite): se impide con el motivo; reasignar sus juntas es una
+  edición de la tabla (RF-6, asignar propiedad), que el programa puede deshacer.
+- **Añadir una norma** (RF-21): se elige la de partida en una lista junto al botón (sin pregunta modal);
+  la nueva se llama «New standard» / «Norma nueva» y, si ya existe, «… (2)» (spec 009, RF-6).
+- **Órdenes, idioma y tema** (RF-22, RF-23): de B6, B7 y la lista por pieza, que la spec pedía sin un RF;
+  como en las specs 014 y 015.
+- **Fuera de alcance**: la presión de sostenimiento (spec 008, RF-18) no tenía editor en la spec; sus
+  campos son de los diálogos de cargas de cada programa (análisis de interfaz, `03`, «Pressure
+  Loading»).
+
 ## Dudas abiertas
 
-- [DECIDIDO 2026-12-06, propietaria: las gráficas se hacen con matplotlib embebido, como en OGR Data.]
-- [NECESITA ACLARACIÓN: ¿el diálogo de gunita incluye la ayuda para estimar la resistencia a corte
-  a partir de la resistencia a compresión (spec 008, CSA), o solo el valor?]
-- [NECESITA ACLARACIÓN: ¿el editor de distribución es un diálogo emergente junto al campo (como en
-  el programa de taludes) o una columna de la tabla (como en el de túneles)? Se propone el
-  emergente, que sirve a los dos.]
+Ninguna.

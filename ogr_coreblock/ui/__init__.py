@@ -2,16 +2,17 @@
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """OGR CoreBlock interface pieces shared by OGR SupraBlock and OGR InfraBlock.
 
-Only with the ``[gui]`` extra (spec 001, RF-3): PySide6, OGR-GUI (``ogr_ui``)
-and VTK through pyvista and pyvistaqt. The subpackage always ships with the
-package; without the extra, importing it fails here and says how to install
-it, instead of failing later on some Qt import deep inside. The core
+Only with the ``[gui]`` extra (spec 001, RF-3): PySide6, OGR-GUI (``ogr_ui``),
+VTK through pyvista and pyvistaqt, and matplotlib (the charts of the editors,
+spec 016). The subpackage always ships with the package; without the extra,
+importing it fails here and says how to install it, instead of failing later on
+some Qt import deep inside. The core
 (everything in ``ogr_coreblock`` but this) never imports it (AGENTS.md).
 """
 
 import importlib.util as _util
 
-_EXTRA = ("PySide6", "ogr_ui", "pyvista", "pyvistaqt")
+_EXTRA = ("PySide6", "ogr_ui", "pyvista", "pyvistaqt", "matplotlib")
 _missing = [_name for _name in _EXTRA if _util.find_spec(_name) is None]
 if _missing:
     raise ImportError(

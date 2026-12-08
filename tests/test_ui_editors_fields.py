@@ -1,0 +1,242 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Spec 016, T2: the pieces every editor shares, off screen.
+
+RF-1 (the unit next to each number, the values in internal units), RF-2 (each field checked as it is
+written, with its reason; OK and Apply grey with it), RF-3 (Apply, OK, Cancel; Enter accepts but only
+confirms a cell being edited; Escape closes only the active editor), RF-4 (the values are emitted, not
+written anywhere), B8 (a field selects its text on entering).
+"""
+
+from __future__ import annotations
+
+import math
+
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import QFocusEvent, QKeyEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialogButtonBox,
+    QLineEdit,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ogr_coreblock.units import Quantity, UnitSystem
+
+
+def _app() -> QApplication:
+    return QApplication.instance() or QApplication([])
+
+
+def _key(widget, which) -> bool:
+    event = QKeyEvent(QEvent.KeyPress, which, Qt.NoModifier)
+    QApplication.sendEvent(widget, event)
+    return event.isAccepted()
+
+
+def _box(**kwargs):
+    from ogr_coreblock.ui.editors.fields import ValueBox
+
+    _app()
+    return ValueBox(**kwargs)
+
+
+def test_a_value_box_shows_the_unit_of_the_user_and_gives_internal_values():
+    from ogr_coreblock.ui.editors.model import Units
+
+    box = _box(quantity=Quantity.STRESS, minimum=0.0)
+    box.set_internal(30000.0)
+    assert box.text() == "30000 kPa" and box.internal_value() == 30000.0
+    box.set_units(Units(UnitSystem.METRIC_MPA))  # RF-1: what is shown changes, the datum does not
+    assert box.text() == "30 MPa" and math.isclose(box.internal_value(), 30000.0)
+    box.set_internal(12.345678)
+    assert box.text() == "0.01234568 MPa"  # up to 8 decimals: tabbing through never rounds a datum
+    angle = _box(quantity=Quantity.ANGLE, minimum=0.0, maximum=90.0)
+    angle.set_internal(35.0)
+    assert angle.text() == "35°"
+
+
+def test_a_value_box_says_why_its_value_is_not_valid():
+    box = _box(quantity=Quantity.ANGLE, minimum=0.0, maximum=90.0, include_maximum=False)
+    box.set_internal(35.0)
+    assert box.invalid_reason() == ""
+    box.set_internal(90.0)  # spec 005: φ in [0°, 90°)
+    assert box.invalid_reason() == "Must be less than 90°"
+    assert box.toolTip() == "Must be less than 90°"
+    box.lineEdit().setText("1.2.3°")
+    assert box.invalid_reason() == "Write a number with a decimal point"
+    positive = _box(quantity=Quantity.STRESS, minimum=0.0, include_minimum=False)
+    positive.set_internal(0.0)
+    assert positive.invalid_reason() == "Must be greater than 0 kPa"
+    reasons = []
+    box.reason_changed.connect(reasons.append)
+    box.set_internal(10.0)
+    assert reasons[-1] == ""
+
+
+def test_a_value_box_selects_its_text_on_entering_and_escape_undoes_only_it():
+    from ogr_coreblock.ui.editors.fields import EditorDialog
+
+    box = _box(quantity=Quantity.ANGLE, minimum=0.0, maximum=90.0)
+    box.set_internal(45.0)
+    dialog = EditorDialog(_Editor(box), "Test")
+    dialog.show()
+    try:
+        QApplication.sendEvent(box, QFocusEvent(QEvent.FocusIn, Qt.MouseFocusReason))
+        QApplication.processEvents()
+        assert box.lineEdit().selectedText() == "45"  # B8: a «5» typed over it gives 5
+        box.lineEdit().setText("12°")
+        assert _key(box, Qt.Key_Escape)
+        assert box.text() == "45°" and box.internal_value() == 45.0 and dialog.isVisible()
+        _key(box, Qt.Key_Escape)  # nothing to undo: the dialog takes it and closes without applying
+        assert not dialog.isVisible()
+    finally:
+        dialog.close()
+
+
+class _Editor(QWidget):
+    """The smallest editor a dialog takes: a value box and a table."""
+
+    changed = Signal()
+
+    def __init__(self, box=None):
+        super().__init__()
+        self.box = box or _box(quantity=Quantity.STRESS, minimum=0.0)
+        self.table = QTableWidget(2, 1)
+        self.table.setItem(0, 0, QTableWidgetItem("a"))
+        lay = QVBoxLayout(self)
+        lay.addWidget(self.box)
+        lay.addWidget(self.table)
+        self.box.valueChanged.connect(self.changed)
+        self.box.reason_changed.connect(lambda _r: self.changed.emit())
+
+    def values(self):
+        return self.box.internal_value()
+
+    def invalid_reason(self) -> str:
+        return self.box.invalid_reason()
+
+    def retranslate(self) -> None:
+        pass
+
+
+def test_apply_emits_the_values_without_closing_and_ok_closes():
+    from ogr_coreblock.ui.editors.fields import EditorDialog
+
+    _app()
+    editor = _Editor()
+    editor.box.set_internal(10.0)
+    dialog = EditorDialog(editor, "Test")
+    got = []
+    dialog.applied.connect(got.append)
+    dialog.show()
+    try:
+        assert not dialog.isModal()
+        dialog.buttons.button(QDialogButtonBox.Apply).click()
+        assert got == [10.0] and dialog.isVisible()
+        editor.box.set_internal(20.0)
+        dialog.buttons.button(QDialogButtonBox.Ok).click()
+        assert got == [10.0, 20.0] and not dialog.isVisible()
+        dialog.show()
+        editor.box.set_internal(30.0)
+        dialog.buttons.button(QDialogButtonBox.Cancel).click()
+        assert got == [10.0, 20.0] and not dialog.isVisible()  # RF-4: nothing is applied
+    finally:
+        dialog.close()
+
+
+def test_ok_and_apply_are_grey_with_the_reason_while_a_field_is_bad():
+    from ogr_coreblock.ui.editors.fields import EditorDialog
+
+    _app()
+    box = _box(quantity=Quantity.STRESS, minimum=0.0, include_minimum=False)
+    editor = _Editor(box)
+    box.set_internal(5.0)
+    dialog = EditorDialog(editor, "Test")
+    dialog.show()
+    try:
+        box.set_internal(0.0)
+        ok, apply = dialog.buttons.button(QDialogButtonBox.Ok), dialog.buttons.button(QDialogButtonBox.Apply)
+        assert not ok.isEnabled() and not apply.isEnabled()
+        assert ok.toolTip() == "Must be greater than 0 kPa" and dialog.reason_label.text() == ok.toolTip()
+        assert dialog.reason_label.isVisibleTo(dialog)
+        got = []
+        dialog.applied.connect(got.append)
+        _key(dialog, Qt.Key_Return)  # Enter does not accept a bad dialog either
+        assert dialog.isVisible() and not got
+        box.set_internal(1.0)
+        assert ok.isEnabled() and not dialog.reason_label.isVisibleTo(dialog)
+        _key(dialog, Qt.Key_Return)  # RF-3: Enter accepts
+        assert got == [1.0] and not dialog.isVisible()
+    finally:
+        dialog.close()
+
+
+def test_in_a_table_enter_confirms_the_cell_and_escape_closes_only_the_cell():
+    from ogr_coreblock.ui.editors.fields import EditorDialog
+
+    _app()
+    editor = _Editor()
+    dialog = EditorDialog(editor, "Test")
+    got = []
+    dialog.applied.connect(got.append)
+    dialog.show()
+    try:
+        table = editor.table
+        table.setCurrentCell(0, 0)
+        table.editItem(table.item(0, 0))
+        assert table.state() == table.State.EditingState
+        cell = table.viewport().findChildren(QLineEdit)[-1]
+        _key(cell, Qt.Key_Escape)
+        assert table.state() != table.State.EditingState and dialog.isVisible()  # only the cell closed
+        table.editItem(table.item(0, 0))
+        cell = table.viewport().findChildren(QLineEdit)[-1]
+        cell.setText("b")
+        _key(cell, Qt.Key_Return)
+        QApplication.processEvents()
+        assert dialog.isVisible() and not got  # the cell is confirmed, the dialog stays open
+        assert table.item(0, 0).text() == "b"
+    finally:
+        dialog.close()
+
+
+def test_the_reasons_of_the_core_are_said_in_words_of_the_active_language():
+    from ogr_ui import i18n
+
+    from ogr_coreblock.orientation import Code
+    from ogr_coreblock.ui.editors.reasons import code_text
+
+    previous = i18n.current_language()
+    try:
+        assert code_text(Code.STANDARD_DEVIATION_INVALID) == "The standard deviation must be greater than 0"
+        i18n.set_language("es")
+        assert code_text(Code.STANDARD_DEVIATION_INVALID) == "La desviación debe ser mayor que 0"
+    finally:
+        i18n.set_language(previous)
+
+
+def test_the_colour_button_offers_the_palette_and_says_its_colour():
+    from ogr_coreblock.ui.colours import BLOCK_PALETTE
+    from ogr_coreblock.ui.editors.fields import ColourButton
+
+    _app()
+    button = ColourButton("#e69f00")
+    got = []
+    button.colour_changed.connect(got.append)
+    actions = [a for a in button.menu().actions() if not a.isSeparator()]
+    assert [a.data() for a in actions[:len(BLOCK_PALETTE)]] == list(BLOCK_PALETTE)
+    actions[2].trigger()
+    assert button.colour() == BLOCK_PALETTE[2] and got == [BLOCK_PALETTE[2]]
+    assert button.toolTip() == "Colour: " + BLOCK_PALETTE[2]
+    more = actions[-1]
+    assert more.text() == "More colours..."
+    dialog = button.open_colour_dialog()  # not modal: it does not wait
+    try:
+        assert dialog.isVisible()
+        dialog.colorSelected.emit(dialog.currentColor().fromRgb(0x12, 0x34, 0x56))
+        assert button.colour() == "#123456"
+    finally:
+        dialog.close()
