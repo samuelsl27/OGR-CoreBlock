@@ -54,8 +54,9 @@ cuanto existe la versión que marca la última columna.
   en verde contra ella.
   Cambio del 2026-12-08 hecho (RF-21, RF-42 y RF-45 cambiados, RF-47 a RF-51
   nuevos; PR #25): la lista de la regla 9 como huellas, sin nombres ni trozos
-  en el código, y `rule9.sample()` para los programas. Irá en la `v0.1.2`,
-  cuando las suites de los dos programas pasen contra ella.
+  en el código, y `rule9.sample()` para los programas. Publicado en la
+  `v0.1.2` (2026-12-08), con las suites de los dos programas en verde contra
+  ella.
 - **002** Orientaciones y planos — 2026-12-06
   (`spec/completed/002-orientaciones-y-planos/`): `ogr_coreblock.orientation`,
   validada contra Wyllie y Mah (2004) y los manuales y tutoriales de los
@@ -75,8 +76,9 @@ cuanto existe la versión que marca la última columna.
   (RF-11). Desbloquea C-007, C-013, C-015 y, con C-005, C-006; los programas la reciben con la
   `v0.1.0`.
   Cambio del 2026-12-08 hecho (RF-23 y RF-24 nuevos, petición de OGR InfraBlock): bloques
-  compuestos de muchas partes en lote, sin cambio de interfaz (60 partes en 9 ms, antes 197). Irá
-  en la `v0.1.2`, cuando las suites de los dos programas pasen contra ella.
+  compuestos de muchas partes en lote, sin cambio de interfaz (60 partes en 9 ms, antes 197).
+  Publicado en la `v0.1.2` (2026-12-08), con las suites de los dos programas en verde contra ella
+  (la terna de I-005 con 200 vértices, 85–96 ms, antes ~430).
 - **005** Resistencia de juntas — 2026-12-07
   (`spec/completed/005-resistencia-de-juntas/`): `ogr_coreblock.strength` (Mohr-Coulomb,
   Barton-Bandis y curva potencial con ondulación; τ, fuerza por cara con contacto y tracción,
