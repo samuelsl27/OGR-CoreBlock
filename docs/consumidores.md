@@ -9,8 +9,8 @@ Lo comprueba `tests/test_release.py` (spec 001, RF-25).
 
 | Programa | Repositorio | Fija | Desde | Suite |
 |---|---|---|---|---|
-| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.1` | 2026-12-08, `3a5ad32` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: 98 pasados, 1 omitido, en `a953724`) | `python tests/_runner.py` |
-| OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.1` | 2026-12-08, `f485c7a` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: 105 pasados, 0 omitidos, en `b70b0dc`) | `python tests/_runner.py` |
+| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.2` | 2026-12-08, `81957a3` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: 267 pasados, 1 omitido, en `81957a3`) | `python tests/_runner.py` |
+| OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.2` | 2026-12-08, `9dd7053` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: 446 pasados, 0 omitidos, en `9dd7053`, en paralelo y en serie) | `python tests/_runner.py` |
 
 - **La verdad es el `pyproject.toml` de cada programa**
   (`ogr-coreblock @ git+https://github.com/samuelsl27/OGR-CoreBlock@vX.Y.Z`,
