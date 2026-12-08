@@ -2,6 +2,9 @@
 
 > Estado: **completada** (2026-12-06). Aprobada el mismo día, junto con su plan y sus tareas; RF-22
 > retirado a la spec 013 el mismo día. Las decisiones de la reevaluación están al final.
+>
+> Cambio del 2026-12-08 (RF-23 y RF-24 nuevos: bloques compuestos de muchas partes, a petición de
+> OGR InfraBlock): **aprobado** (2026-12-08), en plan. Irá en la `v0.1.2`.
 
 ## Dependencias
 
@@ -198,7 +201,8 @@ Añadidos de la reevaluación (2026-12-06):
 
 - **Rendimiento**: 10⁴ tetraedros recortados por dos planos (grieta y berma) con todas sus medidas
   en menos de 1 s en el PC de desarrollo (aceptado el 2026-12-06; un prototipo da 0,24 s); 10⁴ × 20
-  cruces de segmento en menos de 0,5 s (el objetivo de la spec 008).
+  cruces de segmento en menos de 0,5 s (el objetivo de la spec 008). Bloques compuestos de muchas
+  partes: RF-24 (cambio del 2026-12-08).
 - Sin dependencias nuevas fuera de NumPy y SciPy.
 
 ## UX
@@ -304,6 +308,62 @@ códigos.
      `test_a_wedge_that_does_not_reach_the_crest_is_told_by_its_edges_and_by_the_crest`.
   Hasta que exista la spec 013 (v0.2.0), S-004 puede reconocer las cuñas de encaje y, sin la
   opción, descartarlas con su motivo en vez de reducirlas; se le avisa por escrito.
+
+## Cambio 2026-12-08: bloques compuestos de muchas partes (RF-23, RF-24)
+
+[DECIDIDO 2026-12-08, propietaria: RF-23 y RF-24 aprobados tal como están, con los cruces de
+segmento y la reducción de cuñas de encaje fuera.] Petición de
+OGR InfraBlock del 2026-12-08 (`../../Promps/2026_12_08_infrablock_pide_coreblock_partes_en_lote.md`),
+spec I-005: una cuña de perímetro de túnel no es convexa y llega como unión de partes convexas, una
+por triángulo de su región en la sección (tres juntas, el lado libre y dos particiones: 6
+semiespacios por parte). Una sección circular de 200 vértices da unas 60 partes por cuña y unas 200
+por terna de ocho cuñas, y el requisito de I-005 (redibujar al editar la sección en 100 ms) no se
+cumple: I-005 lo ha bajado a 600 ms mientras tanto, como dependencia blanda de este cambio.
+
+Medido el 2026-12-08 en el PC de desarrollo con la `v0.1.1`, sobre un abanico de P triángulos
+alrededor de un eje (tres juntas, P lados libres y P particiones, N = 1):
+
+| Bloque | Todas las medidas | De ello, la persistencia |
+|---|---|---|
+| 60 partes, 123 semiespacios | 197 ms | 175 ms |
+| 100 partes, 203 semiespacios | 815 ms | 751 ms |
+
+El tiempo crece con el cuadrado del número de partes, y casi todo es la persistencia (RF-7): se
+miden las distancias entre todos los huecos de relleno de todas las partes, no solo entre los
+puntos reales de cada cara. El resto es lineal en las partes (unos 0,35 ms por parte, casi todo el
+coste fijo de calcular cada parte por separado: las mismas 60 partes como un solo lote tardan 3,5 ms
+y dan los mismos números bit a bit).
+
+- **RF-23** (ubicuo): EL SISTEMA dará las medidas de un bloque compuesto (RF-19) con los mismos
+  números, a 1e-12 relativo y la persistencia exacta, que reuniendo como dice RF-19 las de cada una
+  de sus partes calculada como bloque convexo propio.
+- **RF-24** (ubicuo): EL SISTEMA dará todas las medidas de RF-2 a RF-7 de un bloque compuesto de 60
+  partes de 6 semiespacios (123 semiespacios) en menos de 20 ms, y de uno de 100 partes (203
+  semiespacios) en menos de 35 ms, en el PC de desarrollo (con N = 1; un test de tiempos de los de
+  la regla de la spec 001).
+
+Con RF-24, una terna de unas 200 partes en total cabe en unos 70 ms de núcleo, dentro de los 100 ms
+de I-005. Lo que mide el escalado de la spec 013 (`block_measures`, `scale_block`) pasa por las
+mismas medidas y mejora con ellas, sin cambiar su spec.
+
+Sin cambio de interfaz, de resultados ni de dependencias: C-002 sigue siendo la única dura, y la
+necesitan las mismas specs; I-005 la tiene ahora además como **blanda** para su límite de 100 ms.
+Cambio compatible: va en la `v0.1.2`, que ya lleva el cambio del 2026-12-08 de la spec 001.
+
+Fuera de alcance de este cambio, medido el mismo día con el mismo abanico de 60 partes:
+
+- **Los cruces de segmento (RF-21, I-009)**: 200 segmentos en 6,5 ms, lineales en las partes; con
+  todas las partes en un solo lote, 3,8 ms frente a 3,3 ms en el bucle: no gana nada, porque cada
+  parte ya se calcula para todo el lote de segmentos a la vez.
+- **La reducción de una cuña de encaje (spec 013, RF-9)**: 200 casos en 71 ms, lineales en las
+  partes; es de los taludes (S-004), con cuñas de una o pocas partes.
+
+Criterios de finalización del cambio:
+
+- [ ] RF-23 y RF-24 con su test en verde y la suite entera en verde, con los tests de validación de
+  esta spec sin tocar.
+- [ ] El rendimiento de esta spec (10⁴ tetraedros con dos recortes en menos de 1 s) se sigue cumpliendo.
+- [ ] Respuesta a OGR InfraBlock en su prompt, con la etiqueta que lo trae.
 
 ## Dudas abiertas
 
