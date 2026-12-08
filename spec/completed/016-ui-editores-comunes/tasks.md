@@ -1,7 +1,7 @@
 # Tareas 016 — Editores comunes
 
-> Estado: aprobadas por encargo y hechas (2026-12-07), todas seguidas, a petición de la propietaria. Falta
-> la demostración manual de los criterios de finalización, que es de la propietaria.
+> Estado: aprobadas por encargo y hechas (2026-12-07), todas seguidas, a petición de la propietaria. La
+> propietaria hizo la demostración manual (2026-12-08): la spec está completada.
 
 En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca `[x]` al terminarla con la
 suite en verde. Una tarea cada vez.
@@ -161,7 +161,8 @@ usuario, gunita, distribución y norma), mirando las capturas a 1366 × 768 en l
       fábrica que restaurar más que los de una propiedad nueva).
 
 Criterios de finalización: los RF en verde y la suite entera en verde (hecho); la lista por pieza marcada
-con capturas (hecho); **la demostración manual de pegar desde una hoja de cálculo y de editar un bulón de
-usuario queda pendiente: es de la propietaria**. Hasta entonces la spec sigue en `spec/features/`.
+con capturas (hecho); la demostración manual de pegar desde una hoja de cálculo y de editar un bulón de
+usuario: hecha por la propietaria (2026-12-08). En `main` desde el PR #22, con el arreglo de la igualdad
+de `JointRow` que pidió la CI con Python 3.13; llega a los programas con la etiqueta `v0.1.1`.
 
-Veredicto: **incompleta** solo por la demostración manual; todo lo demás, completo.
+Veredicto: **completa**. No queda nada pendiente: la carpeta pasa a `spec/completed/`.
