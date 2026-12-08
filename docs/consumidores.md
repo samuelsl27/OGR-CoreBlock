@@ -69,7 +69,12 @@ if __name__ == "__main__":
   integración continua del núcleo, porque los tiempos de las specs son los del
   PC de desarrollo.
 - La regla 9: `rule9.versioned_files(root)`, `rule9.violations(root, files,
-  rule9.binary_metadata)`. La cabecera: `header.header_problems(root, files)`.
+  rule9.binary_metadata)`. Para probar que el test de un programa la usa bien,
+  `rule9.sample()` da un nombre inventado que la comprobación prohíbe: se
+  escribe en un archivo de una carpeta temporal y `violations` lo tiene que
+  encontrar. Nunca se escribe en un archivo versionado (la comprobación lo
+  señala), ni se arma un nombre real a mano. La cabecera:
+  `header.header_problems(root, files)`.
 - Lo estable está en `CHANGELOG.md` y en el test de `tests/test_package.py`
   que lo exige; lo demás de `testing` es interno.
 

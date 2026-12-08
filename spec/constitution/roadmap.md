@@ -52,6 +52,9 @@ cuanto existe la versión que marca la última columna.
   cabecera como `ogr_coreblock.testing`, para OGR SupraBlock y OGR InfraBlock;
   publicado en la `v0.1.0` (2026-12-07), con las suites de los dos programas
   en verde contra ella.
+  Cambio del 2026-12-08 **en curso** (RF-21, RF-42 y RF-45 cambiados, RF-47 a
+  RF-51 nuevos): la lista de la regla 9 como huellas, sin nombres ni trozos en
+  el código, y `rule9.sample()` para los programas; irá en la `v0.1.2`.
 - **002** Orientaciones y planos — 2026-12-06
   (`spec/completed/002-orientaciones-y-planos/`): `ogr_coreblock.orientation`,
   validada contra Wyllie y Mah (2004) y los manuales y tutoriales de los

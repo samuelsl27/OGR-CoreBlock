@@ -10,6 +10,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: solo añade. Los programas que usan nombres internos de la regla 9
+tienen que cambiar su test (ver abajo).
+
+- Spec 001, cambio del 2026-12-08: la lista de la regla 9 se guarda solo como
+  huellas (SHA-256) en `ogr_coreblock.testing.rule9`, sin nombres ni trozos de
+  nombres en el código; se detecta exactamente lo mismo que antes. Nuevo y
+  estable: `rule9.sample()`, un nombre inventado que la comprobación prohíbe,
+  para los tests de los programas. Desaparecen `FORBIDDEN` y los fragmentos
+  internos de la lista (`_R`, `_SUFFIXES` y los demás): un test que los use
+  tiene que pasar a `sample()`. `versioned_files`, `violations` y
+  `binary_metadata` no cambian.
+
 ## v0.1.1 — 2026-12-08 — compatible
 
 Solo añade: los programas suben la etiqueta sin cambiar nada (y reinstalan su

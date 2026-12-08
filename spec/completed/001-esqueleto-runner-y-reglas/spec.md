@@ -6,6 +6,9 @@
 > Cambio del 2026-12-07 (RF-32 a RF-45, las piezas de prueba dentro del paquete, con el
 > montaje del runner de la suite): **hecho** (2026-12-07), validado con la suite
 > (`tasks.md`, «Validación del cambio»). Llega con la `v0.1.0`.
+>
+> Cambio del 2026-12-08 (RF-21, RF-42 y RF-45 cambiados, RF-47 a RF-51 nuevos: la lista de la
+> regla 9 como huellas, sin nombres ni trozos de nombres): **en curso**, aprobado el 2026-12-08.
 
 ## Dependencias
 
@@ -28,6 +31,9 @@ repositorio; no se versiona).
 La necesitan (dependencia dura): C-002, C-005, C-010, C-012, I-001, S-001. El cambio del
 2026-12-07 (RF-32 a RF-45) es además dependencia dura de los RF-1 (runner) y RF-2 (regla 9) de S-001
 y de I-001. Las dependencias de esta spec no cambian: ninguna.
+El cambio del 2026-12-08 (RF-47 a RF-51) lo piden S-001 e I-001 para sus tests de la regla 9; no es
+dependencia dura de nada que esté por hacer: los dos programas ya la usan y cambian su test cuando
+llegue la etiqueta.
 
 Última reevaluación: 2026-12-06, con `/sdd-clarify`. Sin dependencias; contrastada con el código
 de hoy (solo `ogr_coreblock/__init__.py` y `pyproject.toml`), con OGR Data (runner de su spec 035)
@@ -38,6 +44,10 @@ con `tests/_runner.py`, `tests/_suite.py`, `tests/test_rule9.py`, `tests/test_li
 `tests/test_layers.py` y `tests/test_package.py` de hoy, y con los `tests/_runner.py`,
 `tests/_shared.py` y `tests/test_rules.py` de OGR SupraBlock y OGR InfraBlock. Lo que salió está en
 «Cambio 2026-12-07: las piezas de prueba dentro del paquete».
+Reevaluada otra vez el 2026-12-08, con `/sdd-clarify`, para el cambio de RF-47 a RF-51: contrastada
+con `ogr_coreblock/testing/rule9.py` y `tests/test_rule9.py` de hoy, con los `tests/test_rules.py`
+de OGR SupraBlock y OGR InfraBlock, con las etiquetas (`v0.1.1` la última) y con los archivos de los
+tres repositorios. Lo que salió está en «Decisiones de la reevaluación del 2026-12-08».
 
 ## Contexto y objetivo
 
@@ -157,12 +167,50 @@ Regla 9:
   cualquier forma (decisión de la propietaria del 2026-12-06): el test busca los nombres
   compuestos que solo designan productos (con la marca, la versión o el prefijo del fabricante) y
   las extensiones.
-- **RF-21** (ubicuo): EL SISTEMA construirá los nombres a partir de fragmentos, de modo que ni el
-  módulo que los arma (RF-42) ni sus tests los contengan enteros y no necesiten excepciones.
+- **RF-21** (ubicuo): EL SISTEMA guardará la lista solo como huellas de una sola dirección de los
+  nombres, de modo que ningún archivo versionado los contenga ni haga referencia explícita a ellos, y
+  ninguno necesite excepciones (cambio del 2026-12-08; antes: «construirá los nombres a partir de
+  fragmentos»). Es referencia explícita un nombre escrito entero, en trozos que se unen para
+  formarlo, o una descripción que señale un programa concreto (qué programa usa qué extensión, cuál
+  lleva qué versión). No lo es una palabra ordinaria de la geotecnia o del software («dip», «dip
+  direction», «slide», «sliding», «wedge», «phase», «settle», «data», «support», «settings»…), que se
+  puede escribir en cualquier forma aunque coincida con una parte del nombre de un programa
+  (decisión de la propietaria del 2026-12-08, que confirma la del 2026-12-06).
 - **RF-22** (no deseado): SI un archivo versionado es binario (imagen, PDF), ENTONCES EL SISTEMA
   comprobará su nombre y ruta y, si es una imagen o un PDF, también sus metadatos de texto.
 - **RF-28** (no deseado): SI un PDF guarda sus metadatos con una compresión que el test no sabe
   leer, ENTONCES EL SISTEMA lo dirá como aviso con el archivo, no lo dará por bueno en silencio (decisión S-9 del 2026-12-06).
+
+Regla 9 sin nombres en el código (cambio del 2026-12-08):
+
+- **RF-47** (ubicuo): EL SISTEMA detectará con las huellas exactamente lo mismo que con la lista de
+  fragmentos del 2026-12-07: los mismos problemas, con el mismo archivo, la misma línea y el mismo
+  texto citado, en las tres familias, con los separadores entre las dos mitades del nombre de la
+  empresa, los nombres dentro de otra palabra o de una ruta, los mismos límites de palabra y las
+  mismas equivalencias de mayúsculas que hoy (también las de Unicode, como «ſ» por «s»); y dejará
+  pasar las palabras ordinarias de la geotecnia (RF-20, RF-21).
+- **RF-48** (ubicuo): EL SISTEMA dará en `ogr_coreblock.testing.rule9` una muestra pública,
+  `sample()`, que devuelve siempre la misma cadena: un nombre inventado, que no es de la empresa, de
+  ningún programa ni una palabra de la geotecnia, y que la comprobación trata como prohibido por el
+  mismo camino que los reales, con cualquier mayúscula, dentro de otra palabra, en texto, en rutas y
+  en metadatos de binarios.
+- **RF-49** (ubicuo): EL SISTEMA probará cada familia de RF-20, los separadores, los nombres dentro de
+  otra palabra y los límites de palabra con nombres inventados que entran por el mismo camino que los
+  reales, por una vía interna de los tests que se deshace al acabar cada uno (regla 5); los tests
+  versionados no harán ninguna referencia explícita (RF-21) y solo escribirán, como permitidas,
+  palabras ordinarias de la geotecnia. Los casos permitidos que existen solo porque se parecen a un
+  nombre real van a la lista privada (RF-51).
+- **RF-50** (ubicuo): EL SISTEMA tendrá un test que falle si cambia la lista de huellas sin querer:
+  cuántas hay en cada familia y una suma de control de todas. Un cambio querido de la lista lo
+  aprueba la propietaria y cambia, en el mismo commit, las huellas y ese test, con la lista privada
+  ya corregida y el test de RF-51 en verde.
+- **RF-51** (opcional): DONDE exista la lista privada en `../Referencias/` (fuera del repositorio,
+  nunca versionada ni publicada, mantenida por la propietaria), EL SISTEMA tendrá un test que
+  compruebe que las huellas son exactamente las de esa lista, que cada nombre de ella se detecta en
+  texto y en ruta con el texto citado que apunte la lista, y que los casos permitidos que allí se
+  apunten pasan; donde no exista (la integración continua, otro clon), lo omitirá con su motivo. La
+  lista dice de cada línea si es un nombre (con su familia) o un caso permitido, admite comentarios
+  y líneas en blanco, y una línea que no se entiende hace fallar el test diciendo su número.
 
 Piezas de prueba para los programas (cambio del 2026-12-07; el mismo montaje que
 `ogr_core.testing.runner` en OGR-Core, OGR Slip2D, OGR FEM2D y OGR-GUI):
@@ -208,8 +256,8 @@ Piezas de prueba para los programas (cambio del 2026-12-07; el mismo montaje que
   (`binary_metadata(path, data)`). Sin el tercer argumento, `violations` mira los binarios solo por
   su nombre y su ruta.
 - **RF-42** (ubicuo): EL SISTEMA tendrá la lista de nombres de la regla 9 en un solo lugar, ese
-  módulo del paquete, armada a partir de fragmentos (RF-21) para los tres repositorios (decisión
-  S-1), y el test de la regla 9 de este repositorio usará esas funciones sobre sus propios archivos.
+  módulo del paquete, guardada como huellas (RF-21; cambio del 2026-12-08) para los tres repositorios
+  (decisión S-1), y el test de la regla 9 de este repositorio usará esas funciones sobre sus propios archivos.
 - **RF-43** (ubicuo): EL SISTEMA dará la comprobación de la cabecera de RF-23 como
   `ogr_coreblock.testing.header.header_problems(root, files)`, que nombra cada archivo Python o YAML
   de `.github/` que no empiece por las dos líneas (la misma regla que ya copian los dos programas), y
@@ -221,7 +269,7 @@ Piezas de prueba para los programas (cambio del 2026-12-07; el mismo montaje que
   núcleo `runner.cli`, `runner.main`, `runner.Hooks`, `runner.pinned_from_pyproject` (la versión que
   fija un `pyproject.toml`), las claves de RF-33, las opciones `--serial`, `--parallel`, `-j`,
   `--dev-core` y `--skip-timed`, la línea de totales «Passed: N  Failed: M  Skipped: K», los códigos de salida 0, 1 y
-  2, las tres funciones de RF-41 y la de RF-43: un cambio incompatible sigue la regla 5 de «Un núcleo
+  2, las tres funciones de RF-41, la de RF-43 y `sample()` de RF-48 (cambio del 2026-12-08): un cambio incompatible sigue la regla 5 de «Un núcleo
   y dos programas». El resto del informe y de los módulos es interno. `testing` no entra en la tabla
   de cálculo de RF-7 ni trabaja por lotes, y la regla 3 de `AGENTS.md` lo dirá.
 
@@ -246,6 +294,11 @@ Licencia y versiones:
 
 - **Tiempo**: la suite entera en paralelo, en el PC de desarrollo, en menos de 5 minutos; el tiempo
   en serie se mide al validar y se apunta en `AGENTS.md`.
+- **Tiempo de la regla 9** (cambio del 2026-12-08): la comprobación sobre todos los archivos
+  versionados de cada uno de los tres repositorios, en menos de 3 s en el PC de desarrollo (hoy, con
+  la lista de fragmentos, 0,7 s sobre los 268 archivos y 2,9 millones de caracteres de este; los
+  otros dos tienen 0,9 y 1,1 millones); y un texto de 1 millón de caracteres sin un solo separador,
+  el peor caso, en menos de 10 s (un prototipo tarda 4,6 s).
 - **Aislamiento**: cada proceso de test escribe sus ajustes en un directorio temporal propio; lo que
   recuerda RF-11 no se versiona.
 - Python 3.11 o posterior; sin red ni telemetría en los tests; sin pytest.
@@ -294,6 +347,19 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
 - `--dev-core` en un repositorio sin compartidos (este): no hay nada que aceptar, y lo dice.
 - Un `pyproject.toml` que no fija el compartido por etiqueta ni por versión exacta: el envoltorio no
   tiene contra qué comprobar y lo dice.
+- Un nombre prohibido escrito con mayúsculas interiores, pegado a su versión, con un separador entre
+  las dos mitades de la empresa o dentro de otra palabra: el problema lo nombra tal como está escrito
+  en el archivo (RF-47).
+- La muestra de RF-48 escrita en un archivo versionado: es un problema, como cualquier nombre.
+- La lista en claro de `../Referencias/` con un nombre que las huellas no detectan, o huellas que no
+  salen de ningún nombre de la lista: el test de RF-51 falla diciendo cuál, solo en el PC de la
+  propietaria.
+- Una huella añadida, quitada o cambiada en el módulo: falla el test de RF-50, aunque no exista la
+  lista en claro.
+- La lista privada copiada por error dentro del repositorio: la comprobación la señala, nombre a
+  nombre, como cualquier archivo versionado.
+- Un nombre escrito con letras de Unicode que hoy cuentan como su mayúscula o minúscula ASCII
+  («ſ», el signo Kelvin): se detecta igual que hoy (RF-47).
 
 ## Fuera de alcance
 
@@ -306,6 +372,14 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
   (`leaks`), la selección por fragmento, `-k`, `--list` y `--fast` con su lista de lentos, la corrida
   por trozos y la imitación de pytest. Si hacen falta, son otra spec.
 - Las comprobaciones de interfaz (`tr()`, menús): son de OGR-GUI (`ogr_ui.testing`).
+- Que las huellas sean secretas (cambio del 2026-12-08): esconden los nombres a la vista y a los
+  buscadores, pero quien ya sospeche un nombre puede calcular su huella y confirmarlo, y los cortos se
+  adivinan probando. Lo que se pide es que no se puedan leer.
+- Reescribir la historia de git de este repositorio para quitar los fragmentos de antes del
+  2026-12-08: lo decide la propietaria aparte (exige recrear el repositorio en GitHub por las
+  referencias de las PR).
+- Los tests de la regla 9 de OGR SupraBlock y OGR InfraBlock: cada programa cambia el suyo a
+  `sample()` (RF-48).
 
 ## Criterios de finalización
 
@@ -415,6 +489,59 @@ documentos) falló tres veces seguidas. Linux y macOS pasaron.
     esos se perdería.
   - Relanzar a mano hasta que salga verde: es lo que se hizo al publicar la `v0.1.0`, y no se sostiene.
 
+## Cambio 2026-12-08: la lista de la regla 9 como huellas (RF-21, RF-42, RF-45; RF-47 a RF-51)
+
+[DECIDIDO 2026-12-08, propietaria: RF-47 a RF-51 y los cambios de RF-21, RF-42 y RF-45 aprobados tal
+como están: huellas, una muestra con un nombre inventado y la lista en claro en `../Referencias/`
+para un test local.] Petición de OGR
+SupraBlock del 2026-12-08 (`../../Promps/2026_12_08_suprablock_pide_coreblock_regla9_sin_nombres_en_publico.md`),
+al pasar su repositorio a público: la propietaria quiere el código público de la suite limpio de
+referencias a la empresa del programa de referencia y a sus programas. Este repositorio es público
+desde el 2026-12-07, y la lista armada de fragmentos (RF-21 de antes) se lee a simple vista en
+`ogr_coreblock/testing/rule9.py` y en `tests/test_rule9.py`. OGR InfraBlock escribe además la empresa
+en dos mitades en su `tests/test_rules.py`.
+
+- **Lo que se comprobó antes de escribir esto.** Ningún commit de la historia (75, todas las ramas)
+  lleva un nombre entero: solo los fragmentos de esos dos archivos. Un prototipo con huellas sobre los
+  archivos de hoy tarda 1,0 s, frente a 0,7 s con la lista de fragmentos.
+- **Lo que se detecta no cambia** (RF-47): solo cambia cómo se guarda la lista. Antes de cerrar el
+  cambio se comparan las dos comprobaciones sobre todos los archivos de los tres repositorios y sobre
+  los casos de los tests de hoy.
+- **La muestra es inventada** (RF-48): con solo huellas, el módulo ya no conoce ningún nombre real y
+  no podría devolverlo sin guardarlo de nuevo en una forma legible. A un programa le basta para
+  probar que su test usa bien la comprobación; que la lista real detecta los nombres reales es cosa
+  de este repositorio (RF-50, RF-51).
+- **Cómo se sabe que la lista real funciona** sin escribirla: el mecanismo, con nombres inventados
+  (RF-49); que no cambia sin querer, con su suma de control (RF-50); y que detecta cada nombre real,
+  con la lista en claro, que solo vive en `../Referencias/` (RF-51), en el PC de la propietaria. En la
+  integración continua y en otros clones, RF-51 se omite con su motivo.
+- **Lo que deja de ser público.** `FORBIDDEN` y los fragmentos (`_R`, `_SUFFIXES` y los demás)
+  desaparecen. No estaban en la interfaz estable (RF-45), pero el test de OGR SupraBlock usa `_R` y
+  `_SUFFIXES`: antes de etiquetar, cambia a `sample()` y pasa su suite contra la rama con
+  `--dev-core` (RF-26). Como solo se añade una función estable, la versión sube Z (RF-24).
+- **Decisiones de la reevaluación del 2026-12-08** (la propietaria respondió RF-21, RF-41, RF-47 a
+  RF-51 y aceptó las propuestas para el resto):
+  - Lo que se prohíbe es la referencia explícita a la empresa y a sus programas; las palabras de la
+    geotecnia y del software se pueden usar aunque coincidan con una parte de un nombre (RF-21). Eso
+    alcanza a los comentarios y docstrings que describen la lista: dicen las familias, no qué
+    programa usa qué.
+  - La vía para añadir nombres inventados en los tests es interna, no entra en RF-45 (RF-49).
+  - `names_in_text` e `is_binary` se quedan como están, fuera de la interfaz estable.
+  - Que los nombres reales se detectan solo se prueba donde está la lista privada (RF-51). No es una
+    excepción a la regla 1: la referencia de la regla 9 es la lista que aprobó la propietaria
+    (S-1), y esa lista no puede publicarse.
+  - La lista privada va en `../Referencias/`; `AGENTS.md` («Estructura») dice desde ahora que esa
+    carpeta guarda también esa lista.
+  - El plan de este cambio va en una sección nueva de `plan.md`, como los del 2026-12-07; lo que el
+    plan de 2026-12-06 dice de los fragmentos queda como historia, marcado como sustituido.
+- **Alternativas descartadas:**
+  - Guardar la expresión de hoy codificada (por ejemplo en base64): detecta exactamente lo mismo, pero
+    cualquiera la descodifica con una línea.
+  - Que `sample()` devuelva un nombre real: obligaría a guardar al menos uno en una forma legible.
+  - Que los tests de este repositorio sigan escribiendo nombres troceados: es lo que se quiere quitar.
+  - Probar los nombres reales solo con la suma de control: diría que la lista no cambió, no que
+    detecte lo que debe.
+
 ## Dudas abiertas
 
 - [DECIDIDO 2026-12-06, propietaria: opción A. La apariencia común viene de OGR-GUI por etiqueta y lo propio de Block vive en `ogr_coreblock.ui`, sin repositorio aparte. La etiqueta de OGR-GUI la fija **solo** OGR-CoreBlock, en su extra `[gui]`; los programas la reciben por él y no la fijan (pip no admite dos referencias git a la misma distribución). Subir esa etiqueta es un cambio de OGR-CoreBlock, con su versión.]
@@ -422,7 +549,8 @@ documentos) falló tres veces seguidas. Linux y macOS pasaron.
 - [DECIDIDO 2026-12-06, propietaria (S-1): la regla 9 prohíbe el nombre de la empresa, los de los
   dos programas de referencia (taludes y túneles) y **todas** sus extensiones propias de fichero
   (proyectos, resultados y vistas). La lista no se escribe en ningún archivo versionado: solo existe
-  armada a partir de fragmentos dentro del test.]
+  armada a partir de fragmentos dentro del test. Cambiado el 2026-12-08: solo como huellas (RF-21), y
+  en claro únicamente en `../Referencias/` (RF-51).]
 - [DECIDIDO 2026-12-06, propietaria (S-2): la 001 solo deja el mecanismo para omitir un test con su
   motivo; si la vista 3D necesita renderizado por software en la integración continua se decide en
   la spec 015.]
