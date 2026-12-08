@@ -165,3 +165,73 @@ Núcleo sin Qt; no hay ventana, idioma ni tema.
 - **Tolerancia a 10⁶ m, de 1e-9 a 1e-8 del tamaño** (cambio de la spec, 2026-12-06): en la CI de
   macOS las áreas se pasaban de 1e-9. Medido: redondear solo los d de entrada (medio ulp de
   d ≈ 10⁶ m) ya da errores de 1,09 veces la tolerancia de antes; el algoritmo no añade nada.
+
+## Cambio del 2026-12-08: bloques compuestos de muchas partes (RF-23, RF-24)
+
+> Estado: **aprobado** (2026-12-08). Sin código.
+
+Comprobación previa (regla 10 de `AGENTS.md`, 2026-12-08): la única dependencia, C-002, es dura y
+está hecha (`spec/completed/002-orientaciones-y-planos/`, «Hecho» en el roadmap); ni su código
+(`ogr_coreblock/orientation/`) ni su spec han cambiado desde el 2026-12-07. No hay blandas. El
+cambio se escribió el 2026-12-08 contra el código de ese día (`geometry/polyhedra.py` y
+`geometry/_hull.py` de la `v0.1.1`), con las medidas de la spec.
+
+### Decisiones
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Las partes con el mismo número de semiespacios se calculan juntas**: `block` agrupa las P partes por su número k de semiespacios y, para cada grupo de G partes, apila los N casos × G partes como N·G casos de una sola llamada a `convex_part`; luego reparte el resultado por partes y lo funde como hoy (el bucle de fusión sobre las partes se queda: cuesta poco y es lineal). Con un grupo de una parte es exactamente lo de hoy. | **Rellenar** las partes pequeñas con un semiespacio que no corte, para hacer un solo grupo: cambia las ternas de planos y el punto de referencia de mínimos cuadrados de la parte (plan 004, «Tolerancia»), así que cambia los números y rompe RF-23. **Vectorizar también la fusión**: más código y más riesgo por unos milisegundos; solo si RF-24 no se cumple sin ella. | RF-23, RF-24 |
+| **Grupos troceados**: un grupo se calcula en trozos de como mucho 10⁵ casos (N·G, una constante privada del módulo), para que un lote grande de muchas partes (10⁴ muestras × 60 partes = 6·10⁵ casos) no multiplique la memoria de una sola llamada. Cada caso de `convex_part` es independiente de los demás del lote (solo el relleno depende del lote), así que trocear no cambia ningún número. | Sin trocear: con N grande, la memoria de la llamada crece con N·G. Trocear por N fijo: depende del número de partes. | RF-23 |
+| **Persistencia solo sobre los puntos reales**: en vez de juntar en cada cara los huecos de todas las partes (P · anchura puntos por cara, casi todos NaN) y medir todas las parejas, se reúnen solo los puntos reales de cada pareja (caso, cara) de todas las partes, se ordenan por pareja y se agrupan por cuántos puntos tienen (en tamaños de potencias de 2); cada grupo mide sus parejas con el relleno justo de su tamaño. La distancia se calcula con la misma fórmula y sobre las mismas parejas de puntos reales, así que la mayor es exactamente la de hoy (RF-23, «exacta»). El trabajo pasa a ser Σ c² sobre las caras (c, los puntos de la cara), no m · (P · anchura)². | **Diámetro por la envolvente convexa** (calibres giratorios sobre cada cara): una cara de un bloque compuesto puede no ser convexa, y con otro orden de cálculo la mayor distancia cambiaría en la última cifra. **Quitar los vértices repetidos** (las partes comparten vértices): pide una tolerancia para decidir qué es repetido y la copia que queda cambia la última cifra; no hace falta para RF-24. | RF-7, RF-23, RF-24 |
+| **Nada más cambia**: ni la interfaz de `block`, ni `BlockResult`, ni `segment_crossing` ni el escalado de la 013 (fuera de alcance, con sus medidas, en la spec). `block_measures` y `scale_block` mejoran porque llaman a `block`. | — | — |
+
+### Capas y archivos
+
+Todo en el núcleo, sin Qt ni VTK.
+
+- `ogr_coreblock/geometry/polyhedra.py`: `block` (agrupar y trocear las partes; reunir los puntos
+  reales de las caras) y `_persistence` (por grupos de tamaño). Su docstring deja de decir que cada
+  parte se calcula por separado y dice que las de igual número de semiespacios van juntas. — RF-23,
+  RF-24
+- `ogr_coreblock/geometry/_hull.py`: sin cambios.
+- `CHANGELOG.md`, «Sin publicar»: el cambio, compatible, sin nombres nuevos.
+- Este plan: el primer punto de «Riesgos» (el objetivo de I-005) remite a este cambio.
+
+### Validación
+
+- **Referencia externa (regla 1)**: un abanico de P triángulos de un P-gono regular de radio R
+  inscrito (P par), entre z = 0 y z = h, con un tercer plano de junta que no corta: solución
+  cerrada. Volumen = (P/2) R² sin(2π/P) · h; área de la cara superior e inferior = (P/2) R²
+  sin(2π/P); área de cada cara lateral = 2R sin(π/P) · h; persistencia de la cara superior = 2R (el
+  diámetro de un P-gono regular con P par); centro de gravedad en (0, 0, h/2); el tercer plano,
+  redundante. Tolerancia 1e-12 relativo. Con P = 60 y P = 100 es también el bloque de los tests de
+  tiempos.
+- **RF-23**: el mismo abanico, girado y con un plano superior inclinado (que corta todas las partes
+  de forma distinta), y otro bloque compuesto con partes de 5 y de 6 semiespacios (dos grupos),
+  comparados con lo que da reunir, en el test y como dice RF-19, `block` de cada parte sola: volumen
+  sumado, centro ponderado, áreas y trazas sumadas por semiespacio sin las particiones, a 1e-12
+  relativo; persistencia, por fuerza bruta sobre los vértices de las caras de cada parte, exacta.
+  En lote (N = 3, con valores distintos por caso y uno inválido en medio, RF-18): cada caso igual
+  que solo. Troceado: con la constante del trozo bajada en el test a unos pocos casos (y
+  restaurada, regla 5), el mismo lote da lo mismo que sin trocear; un lote real de más de 10⁵
+  casos·parte tardaría segundos.
+- **RF-24**: dos tests de tiempos en `tests/test_geometry_batches.py` (en `TIMED`, el mejor de tres
+  como los demás de la spec): el abanico de 60 partes en menos de 20 ms y el de 100 en menos de
+  35 ms, con N = 1 y todas las medidas de `block`.
+- **Lo que no se toca**: los tests de validación de la spec 004 (`tests/test_geometry_validation.py`)
+  y el rendimiento de 10⁴ tetraedros con dos recortes en menos de 1 s, que sigue en la suite.
+
+### Riesgos
+
+- **Tiempos en la integración continua**: los tests de tiempos no corren allí (spec 001, RF-46);
+  se miden en el PC de desarrollo, en la serie de tiempos del runner.
+- **La fusión sigue siendo un bucle**: si con 100 partes no baja de 35 ms, se vectoriza también
+  (dicho arriba); se mide antes de decidirlo.
+- **El tiempo de I-005 no es solo el núcleo**: con RF-24, una terna de unas 200 partes ocupa unos
+  70 ms de núcleo; lo demás de I-005 es suyo.
+
+### Publicación
+
+Va en la `v0.1.2`, con el cambio del 2026-12-08 de la spec 001. Antes de etiquetar, las suites de
+OGR SupraBlock y OGR InfraBlock pasan contra ella (regla 4 de «Un núcleo y dos programas»). Después
+se contesta a OGR InfraBlock en su prompt, con la etiqueta.

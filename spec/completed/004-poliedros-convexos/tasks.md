@@ -202,3 +202,64 @@ Suite entera: `Passed: 270  Failed: 0  Skipped: 0`. Archivos: `tests/test_geomet
   trazas, persistencias y los 18 ángulos, todos a la tercera cifra decimal) y el ejemplo de Brady y
   Brown (2004).
 - Sin Qt: `tests/test_layers.py` en verde. La spec no dibuja: no hay lista UX.
+
+## Cambio del 2026-12-08: bloques compuestos de muchas partes (RF-23, RF-24)
+
+> Estado: **aprobadas** (2026-12-08) por la propietaria, que pidió hacerlas todas. Spec y plan aprobados el mismo día
+> (plan, sección «Cambio del 2026-12-08»).
+
+Mismas reglas: en orden, cada tarea ≤ 30 min, tests primero, `[x]` con la suite en verde, una cada
+vez. Dependencias: C-002, dura, hecha y sin cambios desde el 2026-12-07 (comprobado otra vez el
+2026-12-08). Los tests de T18 y T19 pasan ya con el código de hoy: son la red que protege los
+cambios de T20 y T21, que no deben mover ningún número.
+
+- [ ] **T18** El abanico de solución cerrada: en los tests, un bloque compuesto de P triángulos de un
+  P-gono regular de radio R (P par) entre z = 0 y z = h, con un tercer plano de junta que no corta
+  (6 semiespacios por parte: tres juntas, el lado libre y dos particiones). Test de validación contra
+  la solución cerrada del plan. — RF-19, RF-23
+  - Hecho cuando: en `tests/test_geometry_blocks.py`, en verde con el código de hoy y P = 4, 60:
+    volumen (P/2) R² sin(2π/P) h, áreas de las caras superior e inferior (P/2) R² sin(2π/P), de cada
+    lateral 2R sin(π/P) h, persistencia de la cara superior 2R, centro (0, 0, h/2) y el tercer plano
+    redundante, a 1e-12 relativo.
+- [ ] **T19** La reunión de las partes como red: tests que comparan `block` de un bloque compuesto
+  con lo que da reunir, como dice RF-19, `block` de cada parte sola (volumen sumado, centro
+  ponderado, áreas y trazas por semiespacio sin las particiones, persistencia por fuerza bruta sobre
+  los vértices de cada parte). — RF-23
+  - Hecho cuando: en verde con el código de hoy: el abanico girado y con el plano superior inclinado;
+    un bloque con partes de 5 y de 6 semiespacios; y un lote de N = 3 con valores distintos por caso
+    y uno inválido en medio, cada caso igual que solo. Volumen, centro, áreas y trazas a 1e-12
+    relativo; persistencia exacta.
+- [ ] **T20** Las partes con el mismo número de semiespacios, juntas: `block` agrupa las partes por
+  k, calcula cada grupo como N·G casos de una llamada a `convex_part`, en trozos de como mucho una
+  constante privada (10⁵ casos), y reparte el resultado por partes para la fusión de hoy. — RF-23,
+  RF-24
+  - Hecho cuando: T18, T19 y los tests de la spec en verde sin tocarlos; un test nuevo baja la
+    constante del trozo a unos pocos casos (y la restaura), y el lote de T19 da lo mismo troceado; y
+    medido en la carpeta temporal, el abanico de 60 partes deja de pasar unos 20 ms en `convex_part`.
+- [ ] **T21** La persistencia solo sobre los puntos reales: `block` reúne los puntos reales de cada
+  pareja (caso, cara) de todas las partes y `_persistence` mide las parejas por grupos de tamaño
+  (potencias de 2), con la misma fórmula de la distancia. — RF-7, RF-23, RF-24
+  - Hecho cuando: T18, T19 y los tests de la spec en verde sin tocarlos (persistencia exacta); un
+    test con una cara sin puntos (0) y con un caso inválido (NaN); y medido en la carpeta temporal el
+    abanico de 60 y de 100 partes.
+- [ ] **T22** Los tiempos de RF-24: dos tests en `tests/test_geometry_batches.py`, en `TIMED`, el
+  mejor de tres como los demás: el abanico de 60 partes en menos de 20 ms y el de 100 en menos de
+  35 ms, con N = 1 y todas las medidas de `block`. Si no se cumplen, se para y se avisa con lo
+  medido antes de vectorizar la fusión (riesgo del plan; sería una tarea más). — RF-24
+  - Hecho cuando: los dos tests en verde en la serie de tiempos del runner, y el de 10⁴ tetraedros
+    con dos recortes sigue por debajo de 1 s.
+- [ ] **T23** Documentación: el docstring de `block` (las partes de igual número de semiespacios van
+  juntas), `CHANGELOG.md` en «Sin publicar» (compatible, sin nombres nuevos) y el primer punto de
+  «Riesgos» del plan, que remite al cambio. — RF-23, RF-24
+  - Hecho cuando: los tres textos escritos, sin nombres de la regla 9, y la suite en verde.
+- [ ] **T24** Validación final del cambio: cada RF con su test y su resultado en una sección
+  «Validación del cambio» de este archivo, la suite entera en verde (también `--serial`), el estado
+  del cambio en la spec y en `spec/constitution/roadmap.md` como hecho («irá en la `v0.1.2`»). —
+  RF-23, RF-24
+  - Hecho cuando: el informe escrito con la salida de la suite y los tiempos medidos.
+
+Después, fuera de estas tareas y cuando la propietaria lo pida: la `v0.1.2`, con las suites de los
+dos programas contra ella, y la respuesta a OGR InfraBlock en su prompt con la etiqueta (criterio de
+finalización del cambio en la spec).
+
+Cobertura: RF-23 en T18 a T21, T23 y T24; RF-24 en T20 a T24. Ningún RF de la spec queda sin tarea.

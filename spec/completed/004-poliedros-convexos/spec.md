@@ -4,7 +4,7 @@
 > retirado a la spec 013 el mismo día. Las decisiones de la reevaluación están al final.
 >
 > Cambio del 2026-12-08 (RF-23 y RF-24 nuevos: bloques compuestos de muchas partes, a petición de
-> OGR InfraBlock): **aprobado** (2026-12-08), en plan. Irá en la `v0.1.2`.
+> OGR InfraBlock): **aprobado** (2026-12-08), con plan y tareas; en implementación. Irá en la `v0.1.2`.
 
 ## Dependencias
 
