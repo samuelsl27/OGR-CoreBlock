@@ -103,7 +103,7 @@ Cambios hechos durante las tareas: en el plan, «Cambios hechos durante las tare
 Dependencias duras (regla 10): C-002, C-005, C-008, C-009, C-010 y C-012 hechas (`spec/completed/`,
 «Hecho» en el roadmap); OGR-GUI `v0.2.0` (la etiqueta del extra `[gui]`) trae todo lo que se usa.
 
-Suite entera: `Passed: 1007  Failed: 0  Skipped: 0` en paralelo (1 min 13 s) y en serie (2 min 21 s), con los tiempos (antes de la spec, 902; 105
+Suite entera: `Passed: 1007  Failed: 0  Skipped: 0` en paralelo (1 min 13 s) y en serie (2 min 21 s); con el arreglo de la igualdad de `JointRow` (CI con Python 3.13), `Passed: 1008  Failed: 0  Skipped: 0` en paralelo (1 min 12 s), con los tiempos (antes de la spec, 902; 105
 tests nuevos: 98 de los editores, 3 de idioma y tema en `test_ui_texts.py` y 4 de tiempos).
 Tiempos medidos (mejor de cinco): curva τ–σn 31 ms, diagrama del bulón 41 ms, densidad 34 ms, pegar 1000
 filas 10 ms.

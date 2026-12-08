@@ -98,6 +98,20 @@ def test_shotcrete_and_distribution_values_have_the_defaults_of_the_core():
     assert DistributionValue().kind == Distribution.NONE
 
 
+def test_two_rows_without_a_fisher_dispersion_are_equal():
+    # RF-4: a row without a dispersion (NaN) is the same row as another without one, whatever NaN
+    # each holds; the equality of a dataclass compares NaN with ==, and NaN == NaN is false (since
+    # Python 3.13 even for the NaN of the default)
+    from ogr_coreblock.ui.editors.model import JointRow
+
+    assert JointRow() == JointRow()
+    assert JointRow(dispersion=float("nan")) == JointRow(dispersion=float("nan"))
+    assert JointRow(dispersion=float("nan")) != JointRow(dispersion=9.0)
+    assert JointRow(dispersion=9.0) == JointRow(dispersion=9.0) != JointRow(dispersion=8.0)
+    assert JointRow(dip=float("nan")) != JointRow()  # only the dispersion may be NaN
+    assert JointRow() != (40.0, 180.0)
+
+
 def test_shotcrete_shear_strength_from_its_compressive_strength_csa():
     """CSA A23.3, simplified: τ = 0.2·√f'c (MPa); the help of the tunnel program: 35 MPa → ≈ 1.2 MPa."""
 

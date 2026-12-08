@@ -121,6 +121,9 @@ No hay fórmulas nuevas salvo la de la gunita; las gráficas enseñan lo que cal
 - T13 (capturas): los márgenes de la gráfica en píxeles (70 y 46) y no en fracción, para que los números
   y el título del eje quepan a cualquier tamaño; las columnas de la tabla de orientaciones a lo ancho de
   su título y de sus 50 primeras filas; la tabla de coeficientes tan ancha como sus columnas.
+- PR (CI con Python 3.13, 2026-12-08): dos `JointRow` sin dispersión (NaN) eran distintas, porque la
+  igualdad de una dataclass compara la NaN con `==` (desde 3.13, también la NaN por defecto). `JointRow`
+  tiene su igualdad: la dispersión NaN es igual a otra NaN (RF-4); su test, en `test_ui_editors_model.py`.
 
 ## Riesgos
 

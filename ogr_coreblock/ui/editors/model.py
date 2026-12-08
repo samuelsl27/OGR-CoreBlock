@@ -139,6 +139,18 @@ class JointRow:
     dip_direction_stats: DistributionValue = DistributionValue()
     dispersion: float = math.nan
 
+    def __eq__(self, other) -> bool:
+        # a row without a dispersion is the same as another without one (RF-4): the equality a
+        # dataclass writes compares the NaN with ==, false since Python 3.13 even for the default
+        if other.__class__ is not self.__class__:
+            return NotImplemented
+        same_dispersion = self.dispersion == other.dispersion or (
+            math.isnan(self.dispersion) and math.isnan(other.dispersion))
+        return same_dispersion and (self.dip, self.dip_direction, self.property, self.extra, self.dip_stats,
+                                    self.dip_direction_stats) == (other.dip, other.dip_direction, other.property,
+                                                                  other.extra, other.dip_stats,
+                                                                  other.dip_direction_stats)
+
     def replace(self, **changes) -> JointRow:
         return dataclasses.replace(self, **changes)
 
