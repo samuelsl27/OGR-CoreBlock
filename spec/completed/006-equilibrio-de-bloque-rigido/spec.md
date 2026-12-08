@@ -284,6 +284,15 @@ necesaria». Regla B11 de la guía de interfaz: el resultado dice qué fuerzas f
   FS y en la presión necesaria, para los coeficientes parciales que no se pueden aplicar a los
   parámetros (γRe y el de los otros modelos). Opcional: sin él el cálculo es el de esta spec, bit a
   bit (lo protege su suite).
+- **2026-12-08, aviso de OGR SupraBlock (S-004, decisión 2; aprobado por la propietaria)**: la
+  presión de RF-17 es el criterio de túneles, y el programa de referencia de taludes **no** lo usa.
+  En el proyecto por defecto de taludes (cuña de las juntas 1 y 2, D 4212,42 kN, R 4164,35 kN,
+  cara del talud 108,40 m²) RF-17 da 0,375 kPa y la referencia 0,44 kPa; lo que la reproduce,
+  comprobado por SupraBlock en siete cuñas y solo con FS de diseño 1, es
+  p = max(0, (FS_d · D − R) / área de la cara del talud). No cambia ningún requisito ni ningún
+  número del núcleo: la documentación de `block_equilibrium` dice que `exposed` es el criterio de
+  túneles y que en taludes el programa calcula su presión con D y R
+  (`../../Promps/2026_12_08_suprablock_avisa_coreblock_presion_necesaria_de_taludes.md`).
 
 ## Decisiones de la reevaluación
 
