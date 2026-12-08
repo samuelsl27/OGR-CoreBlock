@@ -485,7 +485,7 @@ ella antes de sustituirla.
 
 ### Cierre
 
-- [ ] **T43** Validación final — RF-21, RF-42, RF-45, RF-47 a RF-51 y el RNF de tiempo.
+- [x] **T43** Validación final — RF-21, RF-42, RF-45, RF-47 a RF-51 y el RNF de tiempo.
   - Hecho cuando: cada RF tiene su test en verde; la suite entera pasa en serie y en paralelo; la
     integración continua en verde en la PR (con RF-51 omitido con su motivo); las suites de
     SupraBlock e InfraBlock pasan con `--dev-core` contra la rama tras su cambio (si aún no, queda
@@ -527,13 +527,18 @@ Skipped: 0` (2 min 11 s); **en paralelo** `Passed: 1023  Failed: 0  Skipped: 0` 
 | RF-51 | `test_the_table_is_that_of_the_private_list`, `test_every_name_of_the_private_list_is_found_and_its_cases_give_what_they_say`, `test_the_search_finds_what_the_pattern_of_the_private_list_finds` (omitidos con su motivo sin la lista) | verde en el PC de la propietaria |
 | RNF «Tiempo de la regla 9» | `test_the_whole_repository_is_checked_in_less_than_three_seconds` (1,3 s), `test_a_million_characters_without_a_separator_in_less_than_ten_seconds` (7,0–7,3 s) | verde |
 
-Criterios y «Hecho cuando»: T33 a T42 hechos. Pendiente para cerrar T43:
+Criterios y «Hecho cuando»: T33 a T43 hechos.
 
-- [ ] La integración continua en verde en la PR, con RF-51 omitido con su motivo (falta el commit y
-  el push, que pide la propietaria).
-- [ ] Las suites de OGR SupraBlock y OGR InfraBlock con `--dev-core` contra la rama, tras cambiar su
-  test a `sample()` (avisados en sus archivos de `Promps/`). Si no llegan antes del cierre, quedan
-  pendientes de la `v0.1.2` (`docs/publicar.md`, paso 2).
+- [x] La integración continua en verde en la PR #25 (fusionada el 2026-12-08), los 8 trabajos a la
+  primera, con los tests de RF-51 omitidos con su motivo (Ubuntu, Python 3.11: `Passed: 983
+  Failed: 0  Skipped: 40`).
+- [ ] Las suites de OGR SupraBlock y OGR InfraBlock contra `main`, tras cambiar su test a `sample()`
+  (avisados en sus archivos de `Promps/`): **pendientes de la `v0.1.2`** (`docs/publicar.md`, paso
+  2). Hasta entonces, la suite de SupraBlock con `--dev-core` falla contra `main`, porque usa `_R` y
+  `_SUFFIXES`; la `v0.1.1` que fija no cambia.
+
+Veredicto: **completa** en este repositorio (2026-12-08). Lo que queda es de la publicación de la
+`v0.1.2`, no de la spec.
 
 Fuera de los RF: el test `test_ui_stereonet_output.py::test_a_drag_with_twenty_planes_runs_at_thirty_images_a_second_or_more`
 falló varias veces el 2026-12-08 (1054 ms frente a 1000) también **sin** este cambio (comprobado con

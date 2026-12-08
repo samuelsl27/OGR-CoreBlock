@@ -8,7 +8,9 @@
 > (`tasks.md`, «Validación del cambio»). Llega con la `v0.1.0`.
 >
 > Cambio del 2026-12-08 (RF-21, RF-42 y RF-45 cambiados, RF-47 a RF-51 nuevos: la lista de la
-> regla 9 como huellas, sin nombres ni trozos de nombres): **en curso**, aprobado el 2026-12-08.
+> regla 9 como huellas, sin nombres ni trozos de nombres): **hecho** (2026-12-08), validado con la
+> suite y la integración continua de la PR #25 (`tasks.md`, «Validación del cambio (2026-12-08,
+> T43)»). Llega con la `v0.1.2`, cuando pasen las suites de los dos programas.
 
 ## Dependencias
 
