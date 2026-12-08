@@ -10,6 +10,28 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.1 — 2026-12-08 — compatible
+
+Solo añade: los programas suben la etiqueta sin cambiar nada (y reinstalan su
+entorno, que trae OGR-GUI 0.2.1).
+
+- El extra `[gui]` fija OGR-GUI `v0.2.1` (era `v0.2.0`), que trae el buscador
+  de órdenes (`ogr_ui.command_search`, Ctrl+K) que piden OGR SupraBlock y OGR
+  InfraBlock; se importa de `ogr_ui`, no de aquí. Compatible con la 0.2.0.
+- Spec 016 (extra `[gui]`): `ogr_coreblock.ui.editors`, los editores comunes
+  de los dos programas, cada uno como widget y como diálogo no modal: la tabla
+  de orientaciones de juntas (`JointOrientationTable`, pegar desde una hoja de
+  cálculo con el informe de lo que se salta, distribuciones de buzamiento y de
+  dirección de buzamiento o dispersión de Fisher por fila), las propiedades de
+  junta (`JointPropertiesEditor`, los tres modelos de la spec 005 con su
+  gráfica τ–σn), los bulones (`BoltPropertiesEditor`, los siete tipos de la
+  spec 008 con su diagrama de fuerza y el bulón de usuario en CSV), la gunita
+  (`ShotcreteEditor`), la distribución de un dato (`DistributionEditor`, con
+  su densidad) y la norma de diseño (`DesignStandardEditor`, con importar y
+  exportar). Los datos, sin Qt, en `ogr_coreblock.ui.editors.model`; el
+  español, registrado al importar. matplotlib dibuja las gráficas (ya estaba
+  en el extra). Falta la demostración manual de la propietaria para cerrar la
+  spec.
 - Spec 001 (cambio del 2026-12-07, RF-46): `--skip-timed` en el runner (y
   `skip_timed` en `runner.main`), que omite los tests de tiempos con su motivo.
   La integración continua la usa: sus máquinas pasaban los límites, que son los
