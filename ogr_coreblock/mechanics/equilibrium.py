@@ -310,7 +310,10 @@ def block_equilibrium(normals, areas, model, params, waviness, weight, active=0.
     ``seismic_direction`` as :func:`sliding_direction`. ``exposed`` (N, 3), Σ aₖ · n̂ₖ of the
     polygons of the exposed face with their outward normals (m²), asks for the support pressure
     (kPa) that brings ``fs`` to ``design_fs`` (N,) applied as passive, −p · ``exposed``, normal to
-    each polygon and towards the rock (RF-17).
+    each polygon and towards the rock (RF-17). This is the criterion of the reference program for
+    tunnels; the one for slopes does not use it: it takes max(0, (FS_d · D − R) / A) with A the area
+    of the slope face, which a program computes from ``driving_force`` and ``resisting_force`` without
+    ``exposed`` (spec 006, change of 2026-12-08: 0.375 kPa against 0.44 kPa in its default project).
 
     ``strength_factor`` (N, m), by name, one value per face or one for all (spec 009, RF-18): the
     divisor of the strength of each face, its Sᵢ and its tension, in the three factors of safety and
