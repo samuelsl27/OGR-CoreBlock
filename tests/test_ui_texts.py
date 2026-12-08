@@ -13,8 +13,12 @@ from ogr_ui.testing import texts
 
 UI = Path(__file__).resolve().parent.parent / "ogr_coreblock" / "ui"
 
-#: texts that are the same in both languages, each a decision
-SAME_IN_SPANISH = ("N", "E", "S")
+#: texts that are the same in both languages, each a decision: the points of the compass, the names of
+#: distributions and the «3σ» that spec 010 fixes the same in both, the models of spec 005, and the bolt
+#: types, failure mode and efficiency methods spec 008 fixes the same in both
+SAME_IN_SPANISH = ("N", "E", "S", "Normal", "Triangular", "Beta", "Lognormal", "Gamma", "Fisher", "3σ",
+                   "Mohr-Coulomb", "Barton-Bandis", "Split set", "Swellex", "Stripping", "Cosine Tension/Shear",
+                   "Linear Tension/Shear", "General")
 
 
 def test_importing_the_interface_registers_its_spanish_without_changing_ogr_gui():
@@ -178,3 +182,80 @@ def test_the_3d_view_repaints_with_the_background_of_the_new_theme():
     finally:
         apply_theme(app, previous)
         canvas.close()
+
+
+# ------------------------------------------------------------ spec 016, RF-23: the editors, live
+
+
+def test_an_open_editor_changes_language_without_losing_what_was_edited():
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_coreblock.strength import StrengthModel
+    from ogr_coreblock.ui.editors import JointPropertiesDialog, JointProperty
+
+    QApplication.instance() or QApplication([])
+    dialog = JointPropertiesDialog((JointProperty.default("p1", "Strong", "#e69f00"),))
+    editor = dialog.editor
+    editor.name.setText("Hard")
+    editor.parameter_boxes(StrengthModel.MOHR_COULOMB)[0].setValue(12.0)
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("es")
+        assert dialog.windowTitle() == "Propiedades de junta"
+        assert editor.model_combo.itemText(2) == "Curva potencial"
+        assert editor.parameter_boxes(StrengthModel.MOHR_COULOMB)[1].toolTip() == ""
+        assert editor._parameters[StrengthModel.MOHR_COULOMB][0].label.text() == "Cohesión (c):"
+        assert editor.chart.axes.get_xlabel() == "Tensión normal σn (kPa)"
+        assert editor.actions()["copy_values"].text() == "Copiar valores a"
+        assert editor.name.text() == "Hard" and editor.values()[0].parameter("cohesion") == 12.0
+        i18n.set_language("en")
+        assert dialog.windowTitle() == "Joint properties"
+    finally:
+        i18n.set_language(previous)
+        dialog.close()
+
+
+def test_the_tables_and_reasons_of_the_editors_change_language():
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_coreblock.ui.editors import BoltPropertiesEditor, BoltProperty, JointOrientationTable, JointProperty
+    from ogr_coreblock.ui.editors.model import JointRow
+
+    QApplication.instance() or QApplication([])
+    table = JointOrientationTable()
+    table.set_properties((JointProperty.default("p1", "Strong", "#e69f00"),))
+    table.set_rows((JointRow(45.0, 125.0, "p1"), JointRow(50.0, 10.0, "gone")))
+    bolts = BoltPropertiesEditor((BoltProperty.default("b1", "Bolt", "#0072b2"),))
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("es")
+        assert table.view.model().headerData(1, Qt.Horizontal) == "Dirección de buzamiento (°)"
+        assert table.actions()["delete_rows"].text() == "Borrar las filas seleccionadas"
+        assert table.invalid_reason() == "Fila 2: elige una propiedad de junta"
+        assert bolts.kind_combo.currentText() == "Anclado mecánicamente"
+        assert bolts.tabs.tabText(1) == "Coeficientes de diseño (Ninguna)"
+    finally:
+        i18n.set_language(previous)
+
+
+def test_an_open_editor_takes_the_new_theme():
+    from matplotlib.colors import to_hex
+    from ogr_ui.themes import apply_theme, current_theme, theme_color
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_coreblock.statistics import Distribution
+    from ogr_coreblock.ui.editors import DistributionDialog, DistributionValue
+
+    app = QApplication.instance() or QApplication([])
+    previous = current_theme(app)
+    dialog = DistributionDialog(DistributionValue(Distribution.NORMAL, 35.0, 2.0, 6.0, 6.0))
+    dialog.show()
+    try:
+        apply_theme(app, "dark")
+        app.processEvents()
+        assert to_hex(dialog.editor.chart.figure.get_facecolor()) == theme_color("canvas_bg", "dark")
+        assert dialog.editor.value() == DistributionValue(Distribution.NORMAL, 35.0, 2.0, 6.0, 6.0)
+    finally:
+        apply_theme(app, previous)
+        dialog.close()

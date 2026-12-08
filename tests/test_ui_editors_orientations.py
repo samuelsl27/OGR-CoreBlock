@@ -1,0 +1,307 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Spec 016, T4 and T6: the table of joint orientations, off screen.
+
+RF-5 (the columns, the colour of the property, the program's columns), RF-6 (copy, paste, add one, add
+N, delete, assign a property), RF-7 (the report of the rows not pasted), RF-8 (the drop-down opens with
+one click), RF-9 (the columns of a probabilistic analysis), RF-22 (the commands as actions with their
+reason), RF-3 and RF-4 (the dialog).
+"""
+
+from __future__ import annotations
+
+import math
+
+from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtGui import QKeyEvent, QMouseEvent
+from PySide6.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QMainWindow
+
+from ogr_coreblock.units import Quantity, UnitSystem
+
+
+def _app() -> QApplication:
+    return QApplication.instance() or QApplication([])
+
+
+def _properties():
+    from ogr_coreblock.ui.editors.model import JointProperty
+
+    return (JointProperty.default("p1", "Strong", "#e69f00"), JointProperty.default("p2", "Weak", "#56b4e9"))
+
+
+def _rows():
+    from ogr_coreblock.ui.editors.model import JointRow
+
+    return (JointRow(45.0, 125.0, "p1"), JointRow(70.0, 225.0, "p2"), JointRow(30.0, 185.0, "p1"),
+            JointRow(60.0, 5.0, "p2"))
+
+
+def _table(rows=None):
+    from ogr_coreblock.ui.editors.orientations import JointOrientationTable
+
+    _app()
+    table = JointOrientationTable()
+    table.set_properties(_properties())
+    table.set_rows(_rows() if rows is None else rows)
+    table.resize(700, 400)
+    return table
+
+
+def _cell(table, row, column):
+    return table.view.model().index(row, column)
+
+
+def _select(table, rows):
+    from PySide6.QtCore import QItemSelectionModel
+
+    selection = table.view.selectionModel()
+    selection.clearSelection()
+    for row in rows:
+        selection.select(_cell(table, row, 0), QItemSelectionModel.Select | QItemSelectionModel.Rows)
+
+
+def test_the_table_shows_dip_direction_and_the_property_with_its_colour():
+    table = _table()
+    model = table.view.model()
+    headers = [model.headerData(c, Qt.Horizontal) for c in range(model.columnCount())]
+    assert headers == ["Dip (°)", "Dip direction (°)", "Joint property"]
+    assert model.data(_cell(table, 0, 0)) == "45" and model.data(_cell(table, 0, 1)) == "125"
+    assert model.data(_cell(table, 1, 2)) == "Weak"
+    icon = model.data(_cell(table, 1, 2), Qt.DecorationRole)
+    assert icon.pixmap(8, 8).toImage().pixelColor(4, 4).name() == "#56b4e9"  # B4: the colour of the property
+    assert table.rows() == _rows()  # RF-4: what was given comes back unchanged
+
+
+def test_editing_a_cell_checks_its_range_and_takes_the_direction_round():
+    table = _table()
+    model = table.view.model()
+    assert not model.setData(_cell(table, 0, 0), 95.0)  # a dip beyond 90°
+    assert model.setData(_cell(table, 0, 1), 365.0)
+    assert table.rows()[0].dip_direction == 5.0
+    assert model.setData(_cell(table, 0, 2), "p2") and table.rows()[0].property == "p2"
+
+
+def test_the_program_adds_its_own_columns_in_the_units_of_the_user():
+    from ogr_coreblock.ui.editors.model import ExtraColumn, JointRow, Units
+
+    table = _table()
+    table.set_extra_columns((ExtraColumn("spacing", "Joint spacing", Quantity.LENGTH, 2.4, minimum=0.0),
+                             ExtraColumn("use", "Use", None, "yes", choices=(("yes", "Yes"), ("no", "No")))))
+    table.set_units(Units(UnitSystem.IMPERIAL_PSF))
+    model = table.view.model()
+    assert model.headerData(3, Qt.Horizontal) == "Joint spacing (ft)"
+    assert model.headerData(4, Qt.Horizontal) == "Use"
+    assert table.rows()[0].extra == {"spacing": 2.4, "use": "yes"}  # the defaults for the rows given
+    assert model.data(_cell(table, 0, 3)) == "7.87401575"  # 2.4 m in ft
+    assert model.data(_cell(table, 0, 4)) == "Yes"
+    assert model.setData(_cell(table, 0, 3), 10.0)  # in ft
+    assert math.isclose(table.rows()[0].extra["spacing"], 3.048)
+    assert not model.setData(_cell(table, 0, 3), -1.0)
+    table.set_rows((JointRow(45.0, 125.0, "p1", {"spacing": 1.0}),))
+    assert table.rows()[0].extra == {"spacing": 1.0, "use": "yes"}
+
+
+def test_add_one_row_add_several_and_delete_the_selected():
+    table = _table()
+    table.actions()["add_row"].trigger()
+    assert len(table.rows()) == 5 and table.rows()[-1] == table.rows()[-1].replace(dip=40.0, dip_direction=180.0)
+    assert table.rows()[-1].property == "p1"  # B1: a valid row
+    table.append_count.setValue(3)
+    table.actions()["append_rows"].trigger()
+    assert len(table.rows()) == 8
+    _select(table, (1, 3))
+    table.actions()["delete_rows"].trigger()
+    assert [r.dip for r in table.rows()[:2]] == [45.0, 30.0] and len(table.rows()) == 6
+
+
+def test_assign_a_property_to_the_selected_rows():
+    table = _table()
+    _select(table, (0, 2))
+    table.assign_combo.setCurrentIndex(table.assign_combo.findData("p2"))
+    table.actions()["assign_property"].trigger()
+    assert [r.property for r in table.rows()] == ["p2", "p2", "p2", "p2"]
+
+
+def test_commands_without_a_selection_are_grey_saying_why_and_all_are_in_a_menu():
+    from ogr_ui.testing import menus
+
+    table = _table()
+    _select(table, ())
+    actions = table.actions()
+    for key in ("delete_rows", "assign_property", "copy"):
+        assert not actions[key].isEnabled() and actions[key].statusTip() == "Select rows first"
+    _select(table, (0,))
+    assert actions["delete_rows"].isEnabled() and actions["delete_rows"].statusTip() == ""
+    window = QMainWindow()
+    table.fill_menu(window.menuBar().addMenu("Joints"))
+    assert not menus.unreachable(window, actions)
+    _select(table, ())
+    assert not menus.silent_disabled(window)
+    assert actions["copy"].shortcut().toString() == "Ctrl+C" and actions["paste"].shortcut().toString() == "Ctrl+V"
+
+
+def test_copy_gives_the_selected_rows_as_a_spreadsheet_takes_them():
+    table = _table()
+    _select(table, (0, 1))
+    clipboard = QApplication.clipboard()
+    previous = clipboard.text()
+    try:
+        table.actions()["copy"].trigger()
+        assert clipboard.text() == "45\t125\tStrong\n70\t225\tWeak\n"
+    finally:
+        clipboard.setText(previous)  # rule 5
+
+
+def test_pasting_from_a_spreadsheet_overwrites_from_the_current_cell_and_adds_rows():
+    table = _table()
+    table.view.setCurrentIndex(_cell(table, 2, 0))
+    result = table.paste_text("50,5\t100\tWeak\n\n95\t10\n20\t-10\n35\t40\tStrong\n")
+    rows = table.rows()
+    assert [(r.dip, r.dip_direction, r.property) for r in rows[2:]] == [
+        (50.5, 100.0, "p2"), (20.0, 350.0, "p2"), (35.0, 40.0, "p1")]
+    assert rows[:2] == _rows()[:2]
+    # RF-7: the bad line is said, with its number and why
+    assert [(i.line, i.reason) for i in result.issues] == [(3, "dip_out_of_range")]
+    assert table.report_label.text() == "Rows pasted: 3. Not pasted: line 3 (the dip is not from 0° to 90°)."
+    # a new row starts as a new row and takes only the cells given
+    table.view.setCurrentIndex(_cell(table, 4, 1))
+    table.paste_text("7\n8\n")
+    assert [(r.dip, r.dip_direction) for r in table.rows()[4:]] == [(35.0, 7.0), (40.0, 8.0)]
+
+
+def test_paste_reads_the_clipboard():
+    table = _table()
+    table.view.setCurrentIndex(_cell(table, 0, 0))
+    clipboard = QApplication.clipboard()
+    previous = clipboard.text()
+    try:
+        clipboard.setText("10;20;Weak")
+        table.actions()["paste"].trigger()
+        assert table.rows()[0] == table.rows()[0].replace(dip=10.0, dip_direction=20.0, property="p2")
+    finally:
+        clipboard.setText(previous)
+
+
+def test_the_property_drop_down_opens_with_one_click():
+    table = _table()
+    table.show()
+    try:
+        QApplication.processEvents()
+        rect = table.view.visualRect(_cell(table, 1, 2))
+        point = QPointF(rect.center())
+        for kind in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease):
+            buttons = Qt.LeftButton if kind == QEvent.MouseButtonPress else Qt.NoButton
+            QApplication.sendEvent(table.view.viewport(), QMouseEvent(
+                kind, point, QPointF(table.view.viewport().mapToGlobal(point.toPoint())), Qt.LeftButton, buttons,
+                Qt.NoModifier))
+        QApplication.processEvents()
+        combos = table.view.viewport().findChildren(QComboBox)
+        assert combos and combos[-1].view().isVisible()  # RF-8: open after one click
+        combo = combos[-1]
+        combo.setCurrentIndex(combo.findData("p1"))
+        combo.activated.emit(combo.currentIndex())
+        QApplication.processEvents()
+        assert table.rows()[1].property == "p1"
+    finally:
+        table.close()
+
+
+def test_a_row_whose_property_is_gone_makes_the_table_invalid():
+    table = _table()
+    assert table.invalid_reason() == ""
+    table.set_properties(_properties()[:1])
+    assert table.invalid_reason() == "Row 2: choose a joint property"
+
+
+def test_the_dialog_applies_the_rows_and_escape_in_a_cell_closes_only_the_cell():
+    from ogr_coreblock.ui.editors.orientations import JointOrientationDialog
+
+    _app()
+    dialog = JointOrientationDialog(_properties(), _rows())
+    got = []
+    dialog.applied.connect(got.append)
+    dialog.show()
+    try:
+        assert dialog.windowTitle() == "Joint orientations" and not dialog.isModal()
+        table = dialog.table
+        table.view.edit(_cell(table, 0, 0))
+        assert table.view.state() == table.view.State.EditingState
+        from ogr_coreblock.ui.editors.fields import ValueBox
+
+        editor = table.view.viewport().findChildren(ValueBox)[-1]
+        QApplication.sendEvent(editor.lineEdit(), QKeyEvent(QEvent.KeyPress, Qt.Key_Escape, Qt.NoModifier))
+        QApplication.processEvents()
+        assert table.view.state() != table.view.State.EditingState and dialog.isVisible()
+        table.view.model().setData(_cell(table, 0, 0), 50.0)
+        dialog.buttons.button(QDialogButtonBox.Apply).click()
+        assert got and got[-1].rows[0].dip == 50.0 and got[-1].statistics == "none" and dialog.isVisible()
+    finally:
+        dialog.close()
+
+
+# ------------------------------------------------------------ T6: a probabilistic analysis (RF-9)
+
+
+def _headers(table):
+    model = table.view.model()
+    return [model.headerData(c, Qt.Horizontal) for c in range(model.columnCount())]
+
+
+def test_a_deterministic_table_has_no_statistics_and_hides_their_choice():
+    table = _table()
+    assert table.statistics() == ("none", "std")
+    assert not table.method_combo.isVisibleTo(table) and not table.fisher_combo.isVisibleTo(table)
+
+
+def test_the_distributions_of_dip_and_dip_direction_open_the_distribution_editor():
+    from ogr_coreblock.statistics import Distribution
+    from ogr_coreblock.ui.editors.model import DistributionValue
+
+    table = _table()
+    table.set_statistics("dip_dip_direction")
+    assert _headers(table)[3:] == ["Dip distribution", "Dip direction distribution"]
+    assert table.method_combo.isVisibleTo(table) and not table.fisher_combo.isVisibleTo(table)
+    model = table.view.model()
+    assert model.data(_cell(table, 0, 3)) == "No distribution"
+    table.view.activated.emit(_cell(table, 0, 3))  # Enter or a double click on the cell
+    from ogr_coreblock.ui.editors.distribution import DistributionDialog
+
+    dialog = table.findChildren(DistributionDialog)[-1]
+    try:
+        assert dialog.isVisible() and not dialog.isModal()
+        assert dialog.editor.mean.internal_value() == 45.0 and not dialog.editor.mean.isEnabled()
+        dialog.editor.set_value(DistributionValue(Distribution.NORMAL, 45.0, 5.0, 15.0, 15.0))
+        dialog.buttons.button(QDialogButtonBox.Ok).click()
+        assert table.rows()[0].dip_stats == DistributionValue(Distribution.NORMAL, 45.0, 5.0, 15.0, 15.0)
+        assert model.data(_cell(table, 0, 3)) == "Normal, σ = 5"
+        assert table.rows()[1].dip_stats == DistributionValue()  # the other rows are not touched
+    finally:
+        dialog.close()
+
+
+def test_fisher_takes_a_deviation_or_a_k_for_each_row_and_switching_keeps_the_dispersion():
+    table = _table()
+    table.set_statistics("fisher")
+    assert _headers(table)[3:] == ["Std. Dev. (°)"]
+    assert table.fisher_combo.isVisibleTo(table)
+    model = table.view.model()
+    assert model.data(_cell(table, 0, 3)) == "—"  # none given: the orientation is fixed
+    assert model.setData(_cell(table, 0, 3), 9.0)
+    assert not model.setData(_cell(table, 0, 3), 0.0)
+    assert table.rows()[0].dispersion == 9.0
+    table.fisher_combo.setCurrentIndex(table.fisher_combo.findData("k"))
+    # the same dispersion as a K: K = (81°/θ)² (Butler 1992, spec 010)
+    assert table.statistics() == ("fisher", "k") and _headers(table)[3:] == ["Fisher K"]
+    assert math.isclose(table.rows()[0].dispersion, 81.0, rel_tol=1e-12)
+    assert math.isnan(table.rows()[1].dispersion)
+    table.method_combo.setCurrentIndex(table.method_combo.findData("dip_dip_direction"))
+    assert table.statistics()[0] == "dip_dip_direction" and len(_headers(table)) == 5
+
+
+def test_the_statistics_of_the_rows_are_kept_when_the_columns_change():
+    table = _table()
+    table.set_statistics("fisher")
+    table.view.model().setData(_cell(table, 2, 3), 4.0)
+    table.set_statistics("dip_dip_direction")
+    table.set_statistics("fisher")
+    assert table.rows()[2].dispersion == 4.0

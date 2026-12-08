@@ -88,7 +88,7 @@ Ganará cuando las specs de cálculo añadan archivos.
 | `ogr_coreblock/io/` | Importación de juntas (spec 011) |
 | `ogr_coreblock/units/` | Unidades de usuario: magnitudes, sistemas, conversión y escritura (spec 012) |
 | `ogr_coreblock/testing/` | Lo que comparten las suites de los tres repositorios: el runner, la regla 9 y la cabecera de licencia (spec 001, RF-32 a RF-45); sin Qt |
-| `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica (`ui/stereonet/`, spec 014), vista 3D (`ui/view3d/`, spec 015), colores de estado y de bloque (`ui/colours.py`), traducciones (`ui/i18n/`); editores comunes (spec 016) |
+| `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica (`ui/stereonet/`, spec 014), vista 3D (`ui/view3d/`, spec 015), colores de estado y de bloque (`ui/colours.py`), traducciones (`ui/i18n/`); editores comunes (`ui/editors/`, spec 016: orientaciones, propiedades de junta, bulones, gunita, distribución y norma) |
 | `tests/` | `test_<área>.py`, funciones `test_*` sin argumentos |
 | `docs/decisiones/` | ADR |
 | `docs/consumidores.md` | Qué etiqueta fija cada programa |

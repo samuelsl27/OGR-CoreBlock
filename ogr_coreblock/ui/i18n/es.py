@@ -104,3 +104,8 @@ ES: dict[str, str] = {
     "The blocks are in their places": "Los bloques están en su sitio",
     "No block has a direction to move in": "Ningún bloque tiene una dirección en la que moverse",
 }
+
+# spec 016: the common editors, in their own table
+from .es_editors import ES_EDITORS  # noqa: E402
+
+ES.update(ES_EDITORS)
