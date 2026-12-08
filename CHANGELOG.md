@@ -10,8 +10,13 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.2 — 2026-12-08 — compatible
+
 Compatible: solo añade. Los programas que usan nombres internos de la regla 9
-tienen que cambiar su test (ver abajo).
+tienen que cambiar su test (ver abajo). Probada contra el commit `152a2a1`
+con las suites de OGR InfraBlock (446 pasados, 0 fallos, en paralelo y en
+serie) y de OGR SupraBlock (267 pasados, 0 fallos, 1 omitido: el que
+comprueba la versión fijada); los dos solo cambiaron su test de la regla 9.
 
 - Spec 004, cambio del 2026-12-08 (petición de OGR InfraBlock, I-005): un
   bloque de muchas partes convexas se calcula mucho más deprisa. `block` hace
@@ -22,6 +27,12 @@ tienen que cambiar su test (ver abajo).
   áreas y los centros de cara pueden cambiar en la última cifra (hasta 4e-16
   relativo). La persistencia es la misma, bit a bit. `block_measures` y
   `scale_block` mejoran con él.
+
+- Spec 006, aviso de OGR SupraBlock del 2026-12-08: la documentación de
+  `block_equilibrium` dice que `exposed` da la presión necesaria con el
+  criterio de túneles, y que en taludes la referencia usa
+  max(0, (FS_d · D − R) / área de la cara del talud), que calcula el programa.
+  Ningún número cambia.
 
 - Spec 001, cambio del 2026-12-08: la lista de la regla 9 se guarda solo como
   huellas (SHA-256) en `ogr_coreblock.testing.rule9`, sin nombres ni trozos de

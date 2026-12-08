@@ -5,7 +5,7 @@
 >
 > Cambio del 2026-12-08 (RF-23 y RF-24 nuevos: bloques compuestos de muchas partes, a petición de
 > OGR InfraBlock): **hecho** (2026-12-08), validado con la suite (`tasks.md`, «Validación del
-> cambio (2026-12-08, T24)»). Irá en la `v0.1.2`, cuando pasen las suites de los dos programas.
+> cambio (2026-12-08, T24)»). Publicado en la `v0.1.2` (2026-12-08), con las suites de los dos programas en verde.
 
 ## Dependencias
 
@@ -367,7 +367,8 @@ Criterios de finalización del cambio:
 - [x] RF-23 y RF-24 con su test en verde y la suite entera en verde, con los tests de validación de
   esta spec sin tocar.
 - [x] El rendimiento de esta spec (10⁴ tetraedros con dos recortes en menos de 1 s) se sigue cumpliendo.
-- [ ] Respuesta a OGR InfraBlock en su prompt, con la etiqueta que lo trae.
+- [x] Respuesta a OGR InfraBlock en su prompt, con la etiqueta que lo trae (`v0.1.2`; su suite y la
+  terna de I-005 medidas contra la candidata `152a2a1`: aviso común del 2026-12-08).
 
 ## Dudas abiertas
 
