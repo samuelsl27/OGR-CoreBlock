@@ -1,9 +1,9 @@
 # Spec 016 — Editores comunes
 
-> Estado: **implementada y validada** (2026-12-07), salvo la demostración manual de los criterios de
-> finalización, que es de la propietaria. Reevaluada con `/sdd-clarify`, planificada e implementada el
+> Estado: **completada** (2026-12-08). Reevaluada con `/sdd-clarify`, planificada e implementada el
 > mismo día a petición de la propietaria (adaptarla al estado del código, de la bibliografía y de la
-> documentación, planificarla y hacer todas sus tareas). Las decisiones de la reevaluación están al final, con su
+> documentación, planificarla y hacer todas sus tareas); la propietaria hizo la demostración manual y la
+> cerró el 2026-12-08. Las decisiones de la reevaluación están al final, con su
 > evidencia; las que no tienen fuente están marcadas **[SIN FUENTE]**.
 
 ## Dependencias
@@ -246,7 +246,8 @@ Lista por pieza (al validar, para cada editor):
 - [x] Todos los RF con su test en verde y la suite entera en verde.
 - [x] La lista por pieza marcada para los cinco editores, con capturas en los dos temas y los dos
       idiomas.
-- [ ] Demostración manual de pegar desde una hoja de cálculo y de editar un bulón de usuario.
+- [x] Demostración manual de pegar desde una hoja de cálculo y de editar un bulón de usuario (la
+      propietaria, 2026-12-08).
 
 ## Decisiones de la reevaluación
 

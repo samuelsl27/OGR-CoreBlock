@@ -28,9 +28,9 @@ cuanto existe la versión que marca la última columna.
 | 013 | Escalado de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
 | 014 | Widget de estereográfica | 003 | **Hecho** (2026-12-07) | 0.2.0 |
 | 015 | Vista 3D de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
-| 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005, 012 | implementada (2026-12-07); falta la demostración manual | 0.2.0 |
-| 016b | Editores comunes: bulones y gunita | 008, 012 | implementada (2026-12-07); falta la demostración manual | 0.2.0 |
-| 016c | Editores comunes: distribuciones y normas | 009, 010, 012 | implementada (2026-12-07); falta la demostración manual | 0.3.0 |
+| 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005, 012 | **Hecho** (2026-12-08) | 0.2.0 |
+| 016b | Editores comunes: bulones y gunita | 008, 012 | **Hecho** (2026-12-08) | 0.2.0 |
+| 016c | Editores comunes: distribuciones y normas | 009, 010, 012 | **Hecho** (2026-12-08) | 0.3.0 |
 | 009 | Normas de diseño y coeficientes parciales | 006 | **Hecho** (2026-12-07) | 0.3.0 |
 | 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | 0.3.0 |
 | 011 | Importación de juntas | 002, 010 | **Hecho** (2026-12-07) | 0.3.0 |
