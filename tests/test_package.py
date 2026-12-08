@@ -225,6 +225,7 @@ STABLE = {
         "versioned_files": ["root"],
         "violations": ["root", "files", "metadata"],
         "binary_metadata": ["path", "data"],
+        "sample": [],
     },
     "ogr_coreblock.testing.header": {
         "header_problems": ["root", "files"],

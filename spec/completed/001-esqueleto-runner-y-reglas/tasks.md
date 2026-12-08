@@ -365,3 +365,176 @@ en la cabecera de la spec y en el roadmap.
   estable, `AGENTS.md`, `tests/README.md`, `docs/consumidores.md` y `CHANGELOG.md`. — RF-46, RF-18, RF-45
   - Hecho cuando: con una suite falsa con dos tests de tiempos, `--skip-timed` da los dos como omitidos con su motivo, en serie y en paralelo, y la línea del modo lo dice; sin la opción corren como antes; un `TIMED` que nombra un test que no existe sigue siendo fallo con la opción; `test_ci.py` y la suite entera en verde; y la integración continua en verde en la PR sin relanzar ningún trabajo.
 
+
+---
+
+## Cambio del 2026-12-08: la lista de la regla 9 como huellas (RF-21, RF-42, RF-45, RF-47 a RF-51)
+
+> Estado: **aprobadas (2026-12-08)** por la propietaria. Spec y plan aprobados el mismo día (plan, sección «Cambio del
+> 2026-12-08»).
+
+Mismas reglas: en orden, cada tarea ≤ 30 min, tests primero, `[x]` con la suite en verde, una cada
+vez. Dependencias: ninguna (comprobado otra vez el 2026-12-08). Hasta T38, la comprobación de hoy
+(`FORBIDDEN`) sigue siendo la que usa `violations`: la nueva se construye al lado y se compara con
+ella antes de sustituirla.
+
+### La lista privada y el mecanismo
+
+- [x] **T33** Lista privada: `../Referencias/regla9-lista-privada.txt` (fuera del repositorio), sacada
+  de los fragmentos de hoy en el orden de la expresión (empresa en dos mitades, prefijo con sus
+  continuaciones, nombres distintivos, nombres con versión con sus límites, extensiones), con los
+  casos permitidos de `test_the_ordinary_words_of_geotechnics_are_allowed` que solo existen por
+  parecerse a un nombre, y los casos encontrados de `test_each_family_is_found_in_text_and_in_paths`.
+  Se enseña a la propietaria. — RF-51
+  - Hecho cuando: un script de la carpeta temporal de la sesión arma con la lista, de forma genérica,
+    una expresión como la de hoy, y da los mismos problemas que `FORBIDDEN` sobre los archivos
+    versionados de los tres repositorios y sobre los textos de los tests de hoy; y la propietaria ha
+    visto la lista.
+  - Hecho (2026-12-08): 36 entradas (1 empresa, 1 prefijo con 7 continuaciones, 7 distintivos, 13
+    con versión, 14 extensiones), 4 casos permitidos y 9 encontrados. Expresión armada de la lista
+    frente a `FORBIDDEN`: 0 diferencias en los 581 archivos versionados de los tres repositorios
+    (`violations` y texto de cada archivo) y en las líneas de `tests/test_rule9.py`; una lista
+    alterada a propósito (un límite cambiado) sí da diferencias. Enseñada a la propietaria en la
+    conversación del mismo día.
+- [x] **T34** En `rule9.py`, al lado de lo de hoy: las seis formas, la normalización que conserva
+  posiciones (la letra ASCII con la que casa cada carácter sin distinguir mayúsculas, calculada como
+  la expresión de hoy) y el analizador interno que convierte un texto con el formato de la lista en la
+  tabla de huellas (forma, longitud, prioridad, huella). Tests primero, con una lista inventada. — RF-47, RF-49
+  - Hecho cuando: en `tests/test_rule9.py`, en verde, la lista inventada da una entrada por forma con
+    su prioridad en el orden de las líneas; los separadores se normalizan a una sola huella; «ſ»,
+    «K», «İ» e «ı» se normalizan sin mover posiciones; una línea que no se entiende hace fallar el
+    análisis diciendo su número; comentarios y líneas en blanco no cuentan.
+- [x] **T35** La búsqueda por huellas: ventanas por forma y longitud con los límites de cada forma,
+  cifras de `\d` citadas en las formas 2 y 4, prioridad izquierda primero y luego el orden, sin
+  solapes; y el gestor de contexto interno que añade una lista inventada y deja la tabla como estaba
+  al salir. Tests primero, con la lista inventada. — RF-47, RF-49
+  - Hecho cuando: en verde, con nombres inventados: cada forma casa donde debe y no donde no (dentro
+    de otra palabra, con cada separador, con letra o cifra delante y detrás, con mayúsculas mezcladas,
+    con «ſ» y «K»); el texto citado es el del original; dos formas en la misma posición dan la de más
+    prioridad; y la tabla vuelve a ser la de antes tras el gestor, también si dentro se lanza una
+    excepción.
+- [x] **T36** Comparación de la comprobación de hoy y la nueva antes de sustituirla: un script de la
+  carpeta temporal, con la tabla armada de la lista privada, sobre los archivos versionados de los
+  tres repositorios, todos los blobs de su historia, los casos de los tests de hoy y un corpus
+  generado (mayúsculas mezcladas, los cuatro separadores, letras, cifras, puntos y Unicode delante y
+  detrás, «ſ», «K», «İ», «ı», cifras no ASCII, solapes entre familias). — RF-47
+  - Hecho cuando: cero diferencias en la lista de problemas (número, orden y texto citado); los
+    números de archivos, blobs y textos comparados quedan apuntados en «Validación del cambio».
+  - Hecho (2026-12-08): 0 diferencias en 303 785 textos: los 582 archivos versionados de los tres
+    repositorios (contenido, ruta y metadatos de binarios), los 1142 blobs de su historia con cada
+    ruta que tuvieron, las líneas de `tests/test_rule9.py`, los 13 casos de la lista y 300 000 textos
+    generados (el 62 % con algún nombre). Con una normalización más simple (sin «ſ», «K», «İ», «ı») la
+    misma comparación da 1955 diferencias en 20 000: la comparación ve lo que debe.
+
+### La sustitución
+
+- [x] **T37** La tabla real en `rule9.py` (generada de la lista privada) y `sample()`: devuelve
+  siempre la palabra inventada del plan, escrita en dos trozos en el módulo, con su huella en la tabla
+  como un nombre distintivo. `sample` entra en los nombres estables de `tests/test_package.py`. Tests
+  primero. — RF-48, RF-45, RF-42
+  - Hecho cuando: en verde: `sample()` devuelve siempre la misma cadena; la búsqueda nueva la
+    encuentra en texto, en ruta, con otras mayúsculas, dentro de otra palabra y en los metadatos de un
+    PNG, un JPEG y un PDF; `test_package.py` exige `sample`.
+- [x] **T38** `violations` y `names_in_text` pasan a la búsqueda por huellas; desaparecen
+  `FORBIDDEN` y todos los fragmentos; el docstring del módulo dice las seis formas y las palabras
+  permitidas sin decir qué programa lleva qué. `tests/test_rule9.py` sin `_company` ni `_program`:
+  los casos de familias y de binarios, con `sample()` y con la lista inventada; los permitidos, solo
+  palabras de la geotecnia y del software. — RF-21, RF-42, RF-47, RF-49
+  - Hecho cuando: la suite entera en verde; el módulo y el test pasan su propia comprobación; un
+    script de la carpeta temporal confirma que ningún archivo versionado contiene ninguno de los
+    trozos que formaban los nombres en la lista de fragmentos; y `versioned_files`, `violations`,
+    `binary_metadata`, `names_in_text` e `is_binary` conservan sus argumentos.
+
+### Lo que comprueba la lista
+
+- [x] **T39** RF-50 y RF-51: el test de la suma de control (número por forma y SHA-256 de la tabla
+  en su orden, que es la prioridad; la muestra aparte), y el test de la lista privada: se omite con su motivo si no está; si
+  está, exige que la tabla sea la de la lista (y si no, imprime la tabla y la suma nuevas), que cada
+  nombre se detecte en texto y en ruta con el texto que apunta la lista, y que los casos permitidos y
+  encontrados den lo que dicen. — RF-50, RF-51
+  - Hecho cuando: en verde con la lista; con la lista movida a otro sitio, el test sale como omitido
+    con su motivo; con una huella cambiada a mano en una copia del módulo, fallan el de RF-50 y el de
+    RF-51, este con la tabla para pegar.
+  - Hecho (2026-12-08): en verde con la lista; sin ella, los dos tests de RF-51 salen omitidos con su
+    motivo; con una huella cambiada, fallan el de RF-50 (otra suma) y el de RF-51 (con la tabla, el
+    número y la suma para pegar).
+- [x] **T40** RF-51, la comparación permanente: el test arma con la lista privada, de forma genérica,
+  una expresión como la de hoy y la compara con la búsqueda por huellas sobre el corpus generado de
+  T36. — RF-47, RF-51
+  - Hecho cuando: en verde con la lista; con una entrada de la lista cambiada de forma (por ejemplo un
+    límite de un nombre con versión), el test falla diciendo el texto que da distinto.
+  - Hecho (2026-12-08): 20 000 textos generados, 0 diferencias (0,7 s); con un límite de un nombre
+    con versión cambiado en una copia de la lista, 34 textos distintos, nombrados. En CI, el mismo
+    mecanismo con la lista inventada: igual consigo misma, distinta con un límite cambiado.
+
+### Tiempos, documentos y avisos
+
+- [x] **T41** Tiempos en `TIMED`: el repositorio entero en menos de 3 s; 1 millón de caracteres sin
+  separador en menos de 10 s. Medidos también SupraBlock e InfraBlock. — RNF «Tiempo de la regla 9»
+  - Hecho cuando: los dos tests en verde en la fase final; los tiempos de los tres repositorios
+    apuntados en «Validación del cambio».
+  - Hecho (2026-12-08), en el PC de desarrollo sin otra carga: este repositorio 1,3–1,4 s (268
+    archivos; con la expresión de antes, 0,7 s); OGR SupraBlock 0,6 s (151); OGR InfraBlock 0,7–1,0 s
+    (207); 1 millón de caracteres sin separador, 7,0–7,3 s (el más justo: con otra sesión cargando el
+    PC llegó a 12 s, como le pasa al test de arrastre de la estereográfica). Tras las mejoras de
+    velocidad se repitió la comparación de T36: 0 diferencias en 304 129 textos.
+- [x] **T42** `CHANGELOG.md` («Sin publicar»: `sample()`, y que desaparecen los nombres internos de la
+  lista); `docs/consumidores.md` (`rule9.sample()` para los programas); aviso a SupraBlock en su
+  petición y a InfraBlock en su aviso de que la rama está lista para `--dev-core`. — RF-45, RF-24
+  - Hecho cuando: `test_release.py` en verde; los dos avisos dicen la rama y qué cambiar.
+
+### Cierre
+
+- [ ] **T43** Validación final — RF-21, RF-42, RF-45, RF-47 a RF-51 y el RNF de tiempo.
+  - Hecho cuando: cada RF tiene su test en verde; la suite entera pasa en serie y en paralelo; la
+    integración continua en verde en la PR (con RF-51 omitido con su motivo); las suites de
+    SupraBlock e InfraBlock pasan con `--dev-core` contra la rama tras su cambio (si aún no, queda
+    pendiente de la `v0.1.2`, `docs/publicar.md`, paso 2); el informe de `/sdd-validate` está abajo; y
+    el cambio, marcado hecho en la cabecera de la spec y en el roadmap.
+
+### Cobertura del cambio
+
+| RF | Tareas |
+|---|---|
+| RF-21 (texto nuevo) | T38 |
+| RF-42 (texto nuevo) | T37, T38 |
+| RF-45 (texto nuevo) | T37, T42 |
+| RF-47 | T34, T35, T36, T38, T40 |
+| RF-48 | T37 |
+| RF-49 | T34, T35, T38 |
+| RF-50 | T39 |
+| RF-51 | T33, T39, T40 |
+| RNF «Tiempo de la regla 9» | T41 |
+
+Todos los RF del cambio tienen tarea. La limpieza de la historia queda fuera (spec, «Fuera de
+alcance»).
+
+### Validación del cambio (2026-12-08, T43)
+
+Dependencias: ninguna. Suite entera en el PC de desarrollo: **en serie** `Passed: 1023  Failed: 0
+Skipped: 0` (2 min 11 s); **en paralelo** `Passed: 1023  Failed: 0  Skipped: 0` (13 procesos, 1 min
+15 s). Con `--skip-timed`, `Passed: 995  Failed: 0  Skipped: 28`.
+
+| RF | Test que lo cubre (`tests/test_rule9.py` salvo que se diga) | Resultado |
+|---|---|---|
+| RF-21 | `test_this_file_makes_no_reference`, `test_the_module_that_keeps_the_list_makes_no_reference`, `test_no_versioned_file_names_them`; script de T38 (ningún nombre armado de trozos en CoreBlock, salvo la muestra inventada) | verde |
+| RF-42 | `test_the_module_that_keeps_the_list_makes_no_reference`, `test_the_table_is_that_of_the_private_list` | verde |
+| RF-45 | `tests/test_package.py::test_the_stable_names_of_testing_are_there` (`sample`) | verde |
+| RF-47 | `test_each_shape_matches_where_it_should_and_not_where_it_should_not`, `test_folding_keeps_every_position_and_matches_like_the_old_pattern`, `test_each_family_is_found_in_text_and_in_paths`, `test_names_in_image_and_pdf_metadata_are_found_and_named_by_field`, `test_the_search_finds_what_the_pattern_of_the_private_list_finds`; comparación de T36 (0 diferencias en 304 129 textos, repetida tras T41) | verde |
+| RF-48 | `test_the_sample_is_always_the_same_made_up_name`, `test_the_sample_is_found_like_any_name_in_text_paths_and_metadata`, `test_cp1252_text_is_read_too` | verde |
+| RF-49 | `test_the_list_gives_one_fingerprint_per_shape_in_the_order_of_its_lines`, `test_a_line_of_the_list_that_is_not_understood_is_named_by_its_number`, `test_the_cases_of_the_list_give_what_they_say`, `test_the_extra_names_go_away_afterwards_also_after_an_error`, `test_the_ordinary_words_of_geotechnics_and_software_are_allowed`, `test_the_comparison_sees_a_difference_of_the_list` | verde |
+| RF-50 | `test_the_table_has_not_changed_by_accident` | verde |
+| RF-51 | `test_the_table_is_that_of_the_private_list`, `test_every_name_of_the_private_list_is_found_and_its_cases_give_what_they_say`, `test_the_search_finds_what_the_pattern_of_the_private_list_finds` (omitidos con su motivo sin la lista) | verde en el PC de la propietaria |
+| RNF «Tiempo de la regla 9» | `test_the_whole_repository_is_checked_in_less_than_three_seconds` (1,3 s), `test_a_million_characters_without_a_separator_in_less_than_ten_seconds` (7,0–7,3 s) | verde |
+
+Criterios y «Hecho cuando»: T33 a T42 hechos. Pendiente para cerrar T43:
+
+- [ ] La integración continua en verde en la PR, con RF-51 omitido con su motivo (falta el commit y
+  el push, que pide la propietaria).
+- [ ] Las suites de OGR SupraBlock y OGR InfraBlock con `--dev-core` contra la rama, tras cambiar su
+  test a `sample()` (avisados en sus archivos de `Promps/`). Si no llegan antes del cierre, quedan
+  pendientes de la `v0.1.2` (`docs/publicar.md`, paso 2).
+
+Fuera de los RF: el test `test_ui_stereonet_output.py::test_a_drag_with_twenty_planes_runs_at_thirty_images_a_second_or_more`
+falló varias veces el 2026-12-08 (1054 ms frente a 1000) también **sin** este cambio (comprobado con
+`git stash`), mientras otra sesión cargaba el PC; solo pasa. No se ha tocado (regla 6).

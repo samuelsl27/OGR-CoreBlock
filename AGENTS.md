@@ -105,7 +105,8 @@ programas conviertan en su frontera (interfaz, API, MCP): ningún otro módulo
 del núcleo lo importa, porque ningún cálculo convierte (`tests/test_layers.py`).
 
 Fuera del repositorio, en la carpeta del contenedor: `../Referencias/`
-(material de terceros: nunca se publica). Los programas tienen sus propias
+(material de terceros y la lista privada de la regla 9, spec 001, RF-51: nunca
+se publica). Los programas tienen sus propias
 `../Referencias/` en `../../InfraBlock/` y `../../SupraBlock/`.
 
 ---

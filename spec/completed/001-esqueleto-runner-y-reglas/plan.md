@@ -60,7 +60,7 @@ la spec).
 | Decisión | Alternativa descartada y por qué | RF |
 |---|---|---|
 | Lista de archivos: `git ls-files` desde la raíz; sin git, el árbol de trabajo sin `.git`, `.venv`, `build`, `dist`, `*.egg-info` ni cachés, y lo dice | Siempre el árbol: miraría el `.venv` y lo no versionado | RF-20, casos límite |
-| Los nombres prohibidos se arman **en el test a partir de fragmentos**, como en OGR-GUI; ni la spec, ni el plan, ni ningún otro archivo los escriben. La lista la aprueba la propietaria **fuera del repositorio** (en la conversación o en `../../Promps/`) **(S-1)** | Escribirlos en la spec para aprobarlos: la spec es un archivo versionado y la regla 9 la cubre | RF-20, RF-21 |
+| *[Sustituida el 2026-12-08 por las huellas: ver «Cambio del 2026-12-08» al final.]* Los nombres prohibidos se arman **en el test a partir de fragmentos**, como en OGR-GUI; ni la spec, ni el plan, ni ningún otro archivo los escriben. La lista la aprueba la propietaria **fuera del repositorio** (en la conversación o en `../../Promps/`) **(S-1)** | Escribirlos en la spec para aprobarlos: la spec es un archivo versionado y la regla 9 la cubre | RF-20, RF-21 |
 | Tres familias de patrones, sin distinguir mayúsculas: (1) el nombre de la empresa, también con espacio, guion o punto entre sus partes; (2) cada programa como nombre propio: con la marca delante o con la versión pegada, de modo que las palabras ordinarias sueltas («dip», «slide», «sliding»…) no casan; (3) cada extensión propia de fichero, como `.ext` seguida de algo que no sea letra ni cifra | Buscar palabras sueltas: contradice la decisión del 2026-12-06 y daría fallos en cada spec de orientación | RF-20 |
 | Texto: UTF-8 y, si no decodifica, cp1252 con sustitución; los finales `\r\n` no cambian el número de línea. Cada hallazgo: `archivo:línea: nombre encontrado` (para nombre y ruta, `archivo: (ruta)`) | Saltar lo que no sea UTF-8: un archivo copiado de Windows escaparía al test | RF-20, casos límite |
 | Binarios: se mira siempre nombre y ruta. Metadatos con la biblioteca estándar (sin dependencias nuevas): PNG, los trozos `tEXt`, `zTXt` e `iTXt` (con `zlib`); JPEG, los segmentos de comentario y APP1 (EXIF y XMP como bytes); PDF, el diccionario `Info` y el XMP, también dentro de flujos `FlateDecode` (con `zlib`) | `pypdf` o Pillow: dependencias nuevas para un test. Un PDF con otro filtro de compresión no se puede leer así: el test lo dice como aviso con el archivo, no lo pasa por bueno en silencio **(S-9)** | RF-22, RF-28 |
@@ -299,3 +299,108 @@ comprueba con casos escritos a mano (etiqueta con y sin `v`, con extras, `==`, i
 | `.github/workflows/tests.yml`: `python tests/_runner.py --parallel --skip-timed` en los dos trabajos; `tests/test_ci.py` lo exige | Solo en Windows: Linux y macOS son la misma clase de máquina y fallarán igual con otra carga | RF-18, RF-46 |
 | `--skip-timed` entra en la lista estable (RF-45) y en el test de nombres estables | — | RF-45 |
 
+
+---
+
+## Cambio del 2026-12-08: la lista de la regla 9 como huellas (RF-21, RF-42, RF-45, RF-47 a RF-51)
+
+> Estado: **aprobado (2026-12-08)** por la propietaria. Spec aprobada el mismo día, con su reevaluación.
+
+Sin código. Sustituye, en «Regla 9» de arriba, la fila «Los nombres prohibidos se arman en el test a
+partir de fragmentos» y la parte de «armado de fragmentos» de la fila de los casos sintéticos; el
+resto de aquella tabla (lista de archivos, texto, binarios, S-10) no cambia.
+
+### Dependencias (regla 10)
+
+Ninguna dura ni blanda. Reevaluada el 2026-12-08 con `/sdd-clarify` («Última reevaluación» de la
+spec); nada ha cambiado desde entonces. Los dos programas usan de `rule9` solo `versioned_files`,
+`violations` y `binary_metadata`, que no cambian, y SupraBlock además `_R` y `_SUFFIXES`, que
+desaparecen (ver «Riesgos»).
+
+### Decisiones
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Huella**: los 16 primeros bytes del SHA-256 (biblioteca estándar) de `forma + "\0" + candidato normalizado`, guardados en hexadecimal en `rule9.py`. La forma va dentro de la huella para que el mismo texto no case en una forma que no es la suya (una extensión no es un nombre suelto) | SHA-256 entero: 64 cifras por entrada sin ganar nada a esta escala. Una sal secreta: el módulo es público, no puede haber secreto. Codificar la expresión de hoy: descartado en la spec | RF-21, RF-42 |
+| **Una forma por cada construcción de la expresión de hoy**, con sus límites: (1) pegado en cualquier sitio, (2) igual y seguido de cifras que entran en el texto citado (`\d*`), (3) dos mitades con un separador de los cuatro de hoy, sin letra delante, (4) igual con cifras detrás, (5) nombres con versión, una forma por cada combinación de límite izquierdo (sin letra, o sin letra ni cifra) y derecho (ni letra ni cifra, ni cifra, nada), (6) extensión: tras un punto y sin letra ni cifra detrás. En la forma (3) y (4) el separador se normaliza antes de la huella, así una sola huella cubre los cuatro | Una sola forma «palabra entera»: cambiaría lo que se detecta (los nombres dentro de otra palabra, las cifras citadas, los límites de los nombres con versión), y RF-47 pide exactamente lo mismo | RF-47 |
+| **Búsqueda**: para cada forma y cada longitud que tenga alguna huella de esa forma, cada ventana del texto normalizado que cumpla los límites de la forma se pasa por la huella y se busca en un conjunto. Solo se prueban ventanas de los caracteres que pueden formar un nombre (letras, cifras y, en las formas 3 y 4, un separador). Las longitudes se guardan con las huellas | Probar todas las subcadenas de todas las longitudes: 13 s sobre este repositorio (medido); con longitudes por forma y solo dentro de palabras, 1,0 s. *Al implementar (T41)*: cada palabra (secuencia de letras y cifras) se analiza una vez y su resultado se guarda, porque las palabras se repiten; los nombres con versión se descartan por sus límites antes de calcular ninguna huella; y `names_in_text` busca en el texto entero y reparte por líneas (ningún nombre cruza un fin de línea). Sin eso, 3–7 s sobre este repositorio | RF-47, RNF tiempo |
+| **Normalización que conserva posiciones**: cada carácter pasa a la letra ASCII con la que hoy casa sin distinguir mayúsculas (se calcula una vez por carácter con la misma regla de Python que usa la expresión de hoy: así «ſ», «K», «İ» e «ı» quedan igual que ahora), y las cifras de `\d` (cualquier cifra decimal de Unicode) se tratan como hoy en las formas 2 y 4. Un carácter por carácter, para que el texto citado salga del original con las mismas posiciones | `str.lower()` o `casefold()`: la «ſ» no cambia con la primera, y la segunda convierte un carácter en dos y mueve las posiciones | RF-47 |
+| **Qué gana cuando dos casan**: la de la izquierda; en la misma posición, la que va antes en el orden de la expresión de hoy (empresa pegada, empresa separada, prefijo pegado, prefijo separado, nombres distintivos, nombres con versión, extensiones; y dentro de cada grupo, el orden de la lista). Después se sigue tras el final de la elegida, sin solapes. Es como `finditer` recorre una alternancia, así que los problemas salen en el mismo número, orden y texto. Cada huella lleva su prioridad | Quedarse con la más larga: otro texto citado en algunos solapes | RF-47 |
+| **La lista privada**: `../Referencias/regla9-lista-privada.txt` (relativo a la raíz del repositorio), UTF-8. Cada línea, una entrada: el nombre de la empresa en dos mitades, un prefijo con sus continuaciones, un nombre distintivo, un nombre con versión y sus límites, una extensión, un caso permitido (texto que no debe dar nada) o un caso encontrado (texto y lo que debe citar). Admite `#` y líneas en blanco; el orden de las líneas es la prioridad. El formato exacto va en la tarea | Un JSON: más difícil de mantener a mano para la propietaria. Dentro del repositorio: lo prohíbe la spec | RF-51 |
+| **Una sola función interna arma la tabla de huellas a partir de un texto con ese formato**. La usan el test de RF-51 (la lista privada) y los tests de RF-49 (una lista de nombres inventados con el mismo formato), así que el analizador y la búsqueda se prueban en CI aunque la lista real no esté. Para añadir nombres inventados, un gestor de contexto interno que amplía la tabla y la deja como estaba al salir, también si el test falla (regla 5) | Una vía pública: no la pide nadie y la obligaría a ser estable (decidido en la reevaluación) | RF-49, RF-51 |
+| **Cambiar la lista**: si las huellas del módulo no son las de la lista privada, el test de RF-51 falla e imprime la tabla que corresponde a la lista, lista para pegar en `rule9.py`, con el número y la suma de control nuevos para el test de RF-50 | Un programa o una opción aparte para generarla: otro punto de entrada que mantener para algo que pasa pocas veces | RF-50, RF-51 |
+| **`sample()`**: devuelve siempre la misma palabra inventada (no se escribe aquí: la comprobación la señalaría) que no es de geotecnia ni de ningún programa. Su huella va en la tabla como un nombre distintivo más, así que se detecta en cualquier sitio y con cualquier mayúscula, por el mismo camino. En `rule9.py` se escribe en dos trozos para que el módulo no se señale a sí mismo; al ser inventada, sus trozos no son una referencia (RF-21) | Guardar su huella aparte: no probaría el mismo camino. Escribirla entera y eximir el módulo: RF-21 no quiere excepciones | RF-48 |
+| **RF-50**: el test guarda cuántas huellas hay de cada forma y una suma de control (SHA-256 de la tabla en su orden, que es la prioridad). La muestra cuenta aparte | Solo la suma: un fallo no diría qué forma cambió | RF-50 |
+| **Desaparecen** `FORBIDDEN` y todos los fragmentos (`_SEP`, `_R`, `_COMPANY`, `_SUFFIXES`, `_PREFIXED`, `_DISTINCT`, `_VERSIONED`, `_EXTENSIONS`). `versioned_files`, `violations`, `binary_metadata`, `names_in_text` e `is_binary` conservan nombre, argumentos y salida. `sample` entra en la lista de nombres estables de `tests/test_package.py` y en `docs/consumidores.md` | Dejar `FORBIDDEN` como una función que imite a una expresión: nadie fuera la usa | RF-42, RF-45 |
+| **El docstring de `rule9.py`** dice las seis formas y la regla de las palabras ordinarias, sin decir qué programa lleva qué (hoy dice «las del programa de estereográfica») | — | RF-21 |
+| **Versión `v0.1.2`, compatible**: solo añade `sample()`. En `CHANGELOG.md` se dice que desaparecen los nombres internos, para el test de SupraBlock | `v0.2.0`: nada estable se rompe | RF-24, RF-45 |
+
+### Capas y archivos
+
+- `ogr_coreblock/testing/rule9.py`: la tabla de huellas, las formas, la normalización, la búsqueda,
+  el analizador de la lista, `sample()`, el gestor de contexto interno; sin la lista de fragmentos.
+  Sigue con la biblioteca estándar sola y sin Qt (RF-4, RF-35).
+- `tests/test_rule9.py`: rehecho (ver «Estrategia de tests»).
+- `tests/test_package.py`: `sample` en los nombres estables.
+- `../Referencias/regla9-lista-privada.txt`: nueva, fuera del repositorio, creada a partir de los
+  fragmentos de hoy **antes** de quitarlos, con los casos permitidos de hoy que solo existen por
+  parecerse a un nombre. Se te enseña en la conversación (como en la T13 del 2026-12-06).
+- `CHANGELOG.md`, `docs/consumidores.md` (la muestra para los programas), roadmap, `tasks.md`.
+
+### Modelo de datos
+
+La tabla de `rule9.py`: una entrada por huella con su forma, la longitud del candidato, la prioridad
+y los 32 caracteres hexadecimales. Ninguna otra cosa sobre los nombres.
+
+### Validación (RF-47)
+
+No hay fórmulas. La referencia es la comprobación de hoy, que la propietaria aprobó (S-1):
+
+- **Antes de quitarla**, un script fuera del repositorio (en la carpeta temporal de la sesión)
+  compara la vieja y la nueva sobre: todos los archivos versionados de los tres repositorios, todos
+  los blobs de la historia de los tres, los casos de `tests/test_rule9.py` de hoy y un corpus
+  generado (cada nombre de la lista con mayúsculas mezcladas, con los cuatro separadores, con letras,
+  cifras, puntos y caracteres de Unicode delante y detrás, con «ſ», «K», «İ», «ı» y cifras no ASCII,
+  y solapes entre familias). Tolerancia: ninguna diferencia en la lista de problemas (texto citado,
+  orden y número).
+- **Después, para siempre**, el test de RF-51 hace lo mismo con el corpus generado: arma con la lista
+  privada una expresión como la de hoy (el armado es genérico: no escribe ningún nombre) y exige los
+  mismos problemas que la búsqueda por huellas. Corre donde está la lista.
+
+### Estrategia de tests
+
+- **Mecanismo con nombres inventados (RF-49)**, en CI: una lista inventada con una entrada de cada
+  forma; cada forma casa donde debe y no donde no (límites, separadores, cifras citadas, dentro de
+  otra palabra, mayúsculas, «ſ» y «K»); prioridad y solapes; en texto, en ruta, en cp1252 con `\r\n`,
+  y en PNG, JPEG y PDF (los mismos de hoy, con `sample()` en lugar del nombre armado); una línea de la
+  lista que no se entiende da su número; el gestor deja la tabla como estaba, también tras un fallo.
+- **Palabras permitidas**: solo palabras de la geotecnia y del software («dip», «dip direction»,
+  «slides», «sliding», `joint.dip`, `plane.dips`, «wedge analysis», «settings»…); los casos de hoy que
+  se parecen a un nombre pasan a la lista privada.
+- **`sample()`**: detectada en texto, en ruta, con otras mayúsculas y dentro de otra palabra; siempre
+  la misma cadena.
+- **RF-50**: número por forma y suma de control.
+- **RF-51**: se omite con su motivo si no está la lista; si está: huellas = lista (y, si no, imprime
+  la tabla), cada nombre detectado con lo que cita la lista, casos permitidos y encontrados, y la
+  comparación con la expresión armada sobre el corpus generado.
+- **Lo de siempre**: el repositorio entero pasa; ni el módulo ni el test hacen referencia (se
+  comprueban a sí mismos con la búsqueda nueva).
+- **Tiempos** (`TIMED`): el repositorio entero en menos de 3 s; 1 millón de caracteres sin separador
+  en menos de 10 s. SupraBlock e InfraBlock se miden al validar y se apuntan.
+- **Idioma y tema**: no aplica.
+
+### Riesgos
+
+- **El test de SupraBlock se rompe contra la rama**: usa `_R` y `_SUFFIXES`. Al terminar la tarea
+  del módulo se le avisa en su petición; cambia a `sample()` y pasa su suite con `--dev-core` antes
+  de etiquetar (RF-26). InfraBlock no se rompe (solo usa lo estable), pero tiene que quitar su línea
+  35 por la regla 9.
+- **Diferencias finas con la expresión de hoy** (Unicode, `\d`, prioridad): por eso la comparación
+  sobre los tres repositorios, su historia y el corpus antes de quitarla, y la de RF-51 después.
+- **La CI no ve nunca los nombres reales**: solo el mecanismo y la suma de control. Aceptado en la
+  spec.
+- **Si se pierde la lista privada**, las huellas siguen funcionando, pero no se pueden comprobar ni
+  ampliar sin rehacerla. `../Referencias/` no se versiona: conviene que la propietaria tenga copia.
+- **Las huellas de nombres cortos se adivinan probando**: fuera de alcance en la spec.
+- **El texto de la muestra escrito en un archivo versionado** se señala: lo dicen el docstring de
+  `sample()` y los avisos a los programas.
