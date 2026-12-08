@@ -74,6 +74,9 @@ cuanto existe la versión que marca la última columna.
   (RF-14) pasó a los programas y a la 013, y la reducción de cuñas de encaje (RF-22) a la 013
   (RF-11). Desbloquea C-007, C-013, C-015 y, con C-005, C-006; los programas la reciben con la
   `v0.1.0`.
+  Cambio del 2026-12-08 hecho (RF-23 y RF-24 nuevos, petición de OGR InfraBlock): bloques
+  compuestos de muchas partes en lote, sin cambio de interfaz (60 partes en 9 ms, antes 197). Irá
+  en la `v0.1.2`, cuando las suites de los dos programas pasen contra ella.
 - **005** Resistencia de juntas — 2026-12-07
   (`spec/completed/005-resistencia-de-juntas/`): `ogr_coreblock.strength` (Mohr-Coulomb,
   Barton-Bandis y curva potencial con ondulación; τ, fuerza por cara con contacto y tracción,

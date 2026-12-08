@@ -2,8 +2,9 @@
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """One convex part of a block, in batches: vertices, faces, edges and measures (spec 004, plan).
 
-Not public: :func:`~ogr_coreblock.geometry.block` checks the data, calls this once per convex part
-and puts the parts together (RF-19).
+Not public: :func:`~ogr_coreblock.geometry.block` checks the data, calls this for its convex parts
+(those with the same number of half-spaces together, as one batch of blocks × parts) and puts the
+parts together (RF-19).
 
 The method (plan 004, «Decisiones»):
 

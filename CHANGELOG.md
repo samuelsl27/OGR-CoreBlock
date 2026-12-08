@@ -13,6 +13,16 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 Compatible: solo añade. Los programas que usan nombres internos de la regla 9
 tienen que cambiar su test (ver abajo).
 
+- Spec 004, cambio del 2026-12-08 (petición de OGR InfraBlock, I-005): un
+  bloque de muchas partes convexas se calcula mucho más deprisa. `block` hace
+  juntas las partes con el mismo número de semiespacios y mide la persistencia
+  solo sobre los puntos reales de cada cara: un bloque de 60 partes de 6
+  semiespacios pasa de 197 ms a 9 ms y uno de 100 de 815 ms a 22 ms. Sin
+  cambio de interfaz. Los números no cambian con un solo bloque; en lotes, las
+  áreas y los centros de cara pueden cambiar en la última cifra (hasta 4e-16
+  relativo). La persistencia es la misma, bit a bit. `block_measures` y
+  `scale_block` mejoran con él.
+
 - Spec 001, cambio del 2026-12-08: la lista de la regla 9 se guarda solo como
   huellas (SHA-256) en `ogr_coreblock.testing.rule9`, sin nombres ni trozos de
   nombres en el código; se detecta exactamente lo mismo que antes. Nuevo y

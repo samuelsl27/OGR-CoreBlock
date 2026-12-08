@@ -19,6 +19,8 @@ TIMED = (
     "test_ten_thousand_cut_tetrahedra_with_all_their_measures_in_less_than_a_second",
     "test_ten_thousand_blocks_scaled_to_two_limits_in_less_than_two_seconds",
     "test_two_hundred_thousand_segments_cross_their_blocks_in_less_than_half_a_second",
+    "test_a_block_of_sixty_parts_with_all_its_measures_in_less_than_twenty_milliseconds",
+    "test_a_block_of_a_hundred_parts_with_all_its_measures_in_less_than_thirty_five_milliseconds",
 )
 
 
@@ -156,6 +158,26 @@ def test_two_hundred_thousand_segments_cross_their_blocks_in_less_than_half_a_se
     starts = rng.uniform(-2.0, 2.0, (len(ds), 3))
     ends = starts + rng.normal(size=(len(ds), 3)) * 3.0
     assert (seconds := _best_of_three(segment_crossing, normals, ds, starts, ends)) < 0.5, seconds
+
+
+def test_a_block_of_sixty_parts_with_all_its_measures_in_less_than_twenty_milliseconds():
+    """Spec 004, RF-24: the composite block of a tunnel wedge of I-005, 6 half-spaces per part."""
+
+    from test_geometry_blocks import fan_block
+
+    normals, ds, layout = fan_block(60)
+    assert block(normals, ds, layout=layout).valid[0]
+    assert (seconds := _best_of_three(lambda: block(normals, ds, layout=layout))) < 0.020, seconds
+
+
+def test_a_block_of_a_hundred_parts_with_all_its_measures_in_less_than_thirty_five_milliseconds():
+    """Spec 004, RF-24: the time does not grow with the square of the parts any more."""
+
+    from test_geometry_blocks import fan_block
+
+    normals, ds, layout = fan_block(100)
+    assert block(normals, ds, layout=layout).valid[0]
+    assert (seconds := _best_of_three(lambda: block(normals, ds, layout=layout))) < 0.035, seconds
 
 
 def test_a_cut_does_not_move_what_it_does_not_cut():

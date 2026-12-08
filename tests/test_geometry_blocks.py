@@ -8,6 +8,8 @@ cases, the edges, the identities and the options (rule 7).
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from ogr_coreblock.geometry import BlockLayout, FaceKind
@@ -382,6 +384,197 @@ def test_empty_and_unbounded_parts():
     result = block(open_normals, ds, layout=layout)
     assert result.code[0] == Code.UNBOUNDED_BLOCK
     assert np.allclose(result.unbounded_direction[0], [-1.0, 0.0, 0.0], atol=1e-9)
+
+
+# ------------------------------------------------------------ T18: a fan of many parts (RF-19, RF-23)
+
+
+def fan_block(parts: int, radius: float = 5.0, height: float = 2.0):
+    """A regular polygon of ``parts`` sides inscribed in a circle of ``radius`` round the z axis,
+    between z = 0 and z = ``height``, as ``parts`` triangles from the axis: the composite block of a
+    tunnel wedge in I-005 (spec 004, change of 2026-12-08). The half-spaces are the top (z <= h), the
+    bottom (z >= 0) and a third joint that cuts nothing (x <= 2R), the ``parts`` free sides and the
+    ``parts`` radial partitions: 6 per part. Part k lies between the partitions at θₖ and θₖ₊₁."""
+
+    step = 2.0 * np.pi / parts
+    theta = step * np.arange(parts)
+    middle = theta + step / 2.0
+    sides = np.stack([np.cos(middle), np.sin(middle), np.zeros(parts)], axis=1)
+    radial = np.stack([-np.sin(theta), np.cos(theta), np.zeros(parts)], axis=1)
+    normals = np.vstack([[[0.0, 0.0, 1.0], [0.0, 0.0, -1.0], [1.0, 0.0, 0.0]], sides, radial])
+    ds = np.concatenate([[height, 0.0, 2.0 * radius], np.full(parts, radius * np.cos(step / 2.0)),
+                         np.zeros(parts)])
+    m = 3 + 2 * parts
+    rows = []
+    for k in range(parts):
+        row = [0] * m
+        row[0] = row[1] = row[2] = 1
+        row[3 + k] = 1
+        row[3 + parts + k] = -1  # on the side of θₖ towards larger angles
+        row[3 + parts + (k + 1) % parts] = 1  # and below θₖ₊₁
+        rows.append(row)
+    layout = BlockLayout([J, J, J] + [F] * parts + [P] * parts, parts=rows)
+    return normals, ds, layout
+
+
+def test_a_fan_of_triangles_measures_as_its_regular_polygon():
+    from ogr_coreblock.geometry import block
+
+    radius, height = 5.0, 2.0
+    for parts in (4, 60):
+        normals, ds, layout = fan_block(parts, radius, height)
+        result = block(normals, ds, layout=layout)
+        assert result.valid[0], parts
+        polygon = parts / 2.0 * radius**2 * np.sin(2.0 * np.pi / parts)  # closed form
+        side = 2.0 * radius * np.sin(np.pi / parts)
+        assert abs(result.volume[0] / (polygon * height) - 1.0) < 1e-12, parts
+        assert np.allclose(result.centroid[0], [0.0, 0.0, height / 2.0], rtol=0, atol=1e-12 * radius)
+        assert np.allclose(result.face_area[0, :2], polygon, rtol=1e-12, atol=0)
+        assert np.allclose(result.face_area[0, 3:3 + parts], side * height, rtol=1e-12, atol=0)
+        assert np.allclose(result.edge_length[0, 0, 3:3 + parts], side, rtol=1e-12, atol=0)
+        # the diameter of a regular polygon with an even number of sides
+        assert abs(result.persistence[0, 0] / (2.0 * radius) - 1.0) < 1e-12, parts
+        assert result.redundant[0, 2] and result.face_area[0, 2] == 0.0  # the third joint cuts nothing
+        assert result.redundant[0, 3 + parts:].all()  # the partitions are not faces
+
+
+def _tilted_fan(parts: int, radius: float = 5.0, height: float = 2.0):
+    """The fan turned round a skew axis, with its top tilted so that it cuts every part differently."""
+
+    normals, ds, layout = fan_block(parts, radius, height)
+    normals = normals.copy()
+    normals[0] = [0.15, -0.1, 1.0]
+    c, s = np.cos(0.7), np.sin(0.7)
+    turn = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]) @ np.array([[1.0, 0, 0], [0, c, -s], [0, s, c]])
+    return normals @ turn.T, ds, layout
+
+
+def _reunited(normals, ds, layout):
+    """What RF-19 says the composite block measures, from ``block`` of each part on its own: volumes
+    summed, centroid weighted, areas and traces summed per half-space without the partitions, and the
+    persistence by brute force over the points of each face of every part (spec 004, RF-23)."""
+
+    from ogr_coreblock.geometry import block
+
+    normals, ds = np.asarray(normals, dtype=float), np.atleast_2d(ds)
+    normals = normals[None] if normals.ndim == 2 else normals
+    n, m = ds.shape
+    keep = np.array([kind != FaceKind.PARTITION for kind in layout.kinds])
+    volume, moment = np.zeros(n), np.zeros((n, 3))
+    area, edge = np.zeros((n, m)), np.zeros((n, m, m))
+    points = [[[] for _ in range(m)] for _ in range(n)]
+    for row in layout.parts:
+        row = np.asarray(row)
+        index = np.nonzero(row)[0]
+        sign = row[index].astype(float)
+        part = block(normals[:, index] * sign[:, None], ds[:, index] * sign)
+        own = keep[index]
+        for case in range(n):
+            if part.code[case] != 0:
+                continue
+            volume[case] += part.volume[case]
+            moment[case] += part.volume[case] * part.centroid[case]
+            area[case, index[own]] += part.face_area[case, own]
+            both = own[:, None] & own[None, :]
+            edge[case, index[:, None], index[None, :]] += np.where(both, part.edge_length[case], 0.0)
+            for local in np.nonzero(own)[0]:
+                corners = part.faces[case, 0, local]
+                points[case][index[local]].extend(part.vertices[case, 0, corners[corners >= 0]])
+    persistence = np.zeros((n, m))
+    for case in range(n):
+        for face in range(m):
+            here = points[case][face]
+            for a in range(len(here)):
+                for b in range(a + 1, len(here)):
+                    persistence[case, face] = max(persistence[case, face], math.dist(here[a], here[b]))
+    return volume, moment / volume[:, None], area, edge, persistence
+
+
+def _same_as_reunited(result, reunited, case=0, reference_case=0):
+    volume, centroid, area, edge, persistence = reunited
+    size = np.cbrt(volume[reference_case])
+    return (abs(result.volume[case] / volume[reference_case] - 1.0) < 1e-12
+            and np.allclose(result.centroid[case], centroid[reference_case], rtol=0, atol=1e-12 * size)
+            and np.allclose(result.face_area[case], area[reference_case], rtol=1e-12, atol=1e-12 * size**2)
+            and np.allclose(result.edge_length[case], edge[reference_case], rtol=1e-12, atol=1e-12 * size)
+            # the same pairs of points; the distance computed another way differs in the last bit
+            and np.allclose(result.persistence[case], persistence[reference_case], rtol=1e-15, atol=0))
+
+
+def test_a_composite_block_measures_as_its_parts_put_together():
+    from ogr_coreblock.geometry import block
+
+    normals, ds, layout = _tilted_fan(12)
+    result = block(normals, ds, layout=layout)
+    assert result.valid[0] and _same_as_reunited(result, _reunited(normals, ds, layout))
+
+
+def test_a_composite_block_with_parts_of_five_and_six_half_spaces():
+    from ogr_coreblock.geometry import block
+
+    normals, ds, layout = _tilted_fan(10)
+    # the odd parts leave out the third joint, which cuts nothing: parts of 5 and of 6 half-spaces
+    rows = [tuple(0 if (k % 2 and i == 2) else v for i, v in enumerate(row)) for k, row in enumerate(layout.parts)]
+    layout = BlockLayout(layout.kinds, parts=rows)
+    assert sorted({sum(map(abs, row)) for row in layout.parts}) == [5, 6]
+    result = block(normals, ds, layout=layout)
+    assert result.valid[0] and _same_as_reunited(result, _reunited(normals, ds, layout))
+
+
+def test_each_composite_block_of_a_batch_measures_as_on_its_own():
+    from ogr_coreblock.geometry import block
+
+    first, ds_first, layout = _tilted_fan(8)
+    second, ds_second, _ = _tilted_fan(8, radius=3.0, height=4.0)
+    normals = np.stack([first, first, second])
+    ds = np.stack([ds_first, ds_first, ds_second])
+    ds[1, 5] = np.nan  # an invalid case in the middle
+    batch = block(normals, ds, layout=layout)
+    assert batch.valid.tolist() == [True, False, True] and batch.code[1] == Code.DISTANCE_NOT_FINITE
+    assert np.isnan(batch.volume[1]) and np.isnan(batch.persistence[1]).all()
+    reunited = _reunited(normals[[0, 2]], ds[[0, 2]], layout)
+    assert _same_as_reunited(batch, reunited, case=0, reference_case=0)
+    assert _same_as_reunited(batch, reunited, case=2, reference_case=1)
+    for case in (0, 2):
+        alone = block(normals[case], ds[case], layout=layout)
+        assert np.array_equal(alone.volume, batch.volume[case:case + 1])
+        assert np.array_equal(alone.persistence, batch.persistence[case:case + 1])
+
+
+def test_the_parts_computed_in_pieces_measure_the_same():
+    from ogr_coreblock.geometry import block, polyhedra
+
+    first, ds_first, layout = _tilted_fan(8)
+    second, ds_second, _ = _tilted_fan(8, radius=3.0, height=4.0)
+    normals, ds = np.stack([first, second, first]), np.stack([ds_first, ds_second, ds_first])
+    whole = block(normals, ds, layout=layout)
+    saved = polyhedra._PIECE
+    try:
+        for piece in (1, 5):  # 3 cases × 8 parts in pieces of 1 and of 5 cases
+            polyhedra._PIECE = piece
+            pieces = block(normals, ds, layout=layout)
+            for field in ("volume", "centroid", "face_area", "edge_length", "persistence", "code"):
+                assert np.array_equal(getattr(whole, field), getattr(pieces, field)), (piece, field)
+    finally:
+        polyhedra._PIECE = saved
+
+
+def test_the_persistence_of_faces_without_points_and_of_bad_cases():
+    from ogr_coreblock.geometry import block, polyhedra
+
+    normals, ds, layout = _tilted_fan(6)
+    batch_normals, batch_ds = np.stack([normals, normals]), np.stack([ds, ds])
+    batch_normals[1, 4] = np.nan  # a bad case
+    result = block(batch_normals, batch_ds, layout=layout)
+    assert (result.persistence[0, 2] == 0.0) and (result.persistence[0, 3 + 6:] == 0.0).all()  # no points
+    assert (result.persistence[0, :2] > 0.0).all() and np.isnan(result.persistence[1]).all()
+    saved = polyhedra._PAIRS
+    try:
+        polyhedra._PAIRS = 1  # one face at a time
+        assert np.array_equal(block(batch_normals, batch_ds, layout=layout).persistence, result.persistence,
+                              equal_nan=True)
+    finally:
+        polyhedra._PAIRS = saved
 
 
 # ------------------------------------------------------------ T10: traces, apex height, extent (RF-6, RF-8, RF-9)

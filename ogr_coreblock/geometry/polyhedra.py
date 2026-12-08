@@ -24,6 +24,12 @@ from ._hull import REL_TOL, convex_part
 from .layout import BlockLayout, FaceKind
 from .results import BlockResult, CrossingResult, HalfSpacesResult, HeightResult, LengthResult, TraceResult
 
+#: The most cases (blocks × parts) of one call to :func:`convex_part`: the parts of a block with the
+#: same number of half-spaces are computed together, in pieces of at most this many cases, so that
+#: a large batch of many parts does not multiply the memory of one call (spec 004, change of
+#: 2026-12-08). Every case is computed on its own, so the pieces do not change any number.
+_PIECE = 100_000
+
 
 def _check_rel_tol(rel_tol) -> float:
     rel_tol = float(rel_tol)
@@ -50,13 +56,90 @@ def _half_spaces(normals, ds) -> tuple[np.ndarray, np.ndarray, int, int, _batch.
     return normals, ds, m, n, codes
 
 
-def _persistence(points: np.ndarray) -> np.ndarray:
-    """The largest distance between two of the points (N, m, K, 3) of each face; NaN points (the
-    padding) do not count, and a face without points has 0 (RF-7)."""
+#: The most pairs of points measured at once by :func:`_persistence` (about 50 MB of differences).
+_PAIRS = 2_000_000
 
-    gap = points[:, :, :, None, :] - points[:, :, None, :, :]
-    distance = np.sqrt(np.einsum("nfabd,nfabd->nfab", gap, gap))
-    return np.where(np.isnan(distance), 0.0, distance).max(axis=(2, 3), initial=0.0)
+
+def _persistence(case: np.ndarray, face: np.ndarray, points: np.ndarray, n: int, m: int) -> np.ndarray:
+    """The largest distance between two of the points of each face (N, m) (RF-7): ``points`` (K, 3)
+    are the real points of the faces, each with its ``case`` and its ``face`` (K,); a face without
+    points has 0. The faces are measured in groups of about the same number of points (the next
+    power of 2), padded with NaN only to the size of their group, so that the work is Σ c² over the
+    faces and not the square of every padding slot of every part (spec 004, change of 2026-12-08);
+    the pairs and the formula of each distance are those of every point against every point."""
+
+    result = np.zeros(n * m)
+    if not len(points):
+        return result.reshape(n, m)
+    key = case * m + face
+    order = np.argsort(key, kind="stable")
+    key, points = key[order], points[order]
+    count = np.bincount(key, minlength=n * m)
+    start = np.concatenate([[0], np.cumsum(count)[:-1]])
+    rank = np.arange(len(key)) - start[key]  # the place of each point in its face
+    faces = np.flatnonzero(count >= 2)
+    size = 1 << np.ceil(np.log2(count[faces])).astype(np.int64)
+    for width in np.unique(size):
+        group = faces[size == width]
+        rows = max(1, _PAIRS // int(width) ** 2)
+        for first in range(0, len(group), rows):
+            some = group[first:first + rows]
+            slot = np.full(n * m, -1)
+            slot[some] = np.arange(len(some))
+            mine = slot[key] >= 0
+            padded = np.full((1, len(some), int(width), 3), np.nan)
+            padded[0, slot[key[mine]], rank[mine]] = points[mine]
+            gap = padded[:, :, :, None, :] - padded[:, :, None, :, :]
+            distance = np.sqrt(np.einsum("nfabd,nfabd->nfab", gap, gap))
+            result[some] = np.where(np.isnan(distance), 0.0, distance).max(axis=(2, 3), initial=0.0)[0]
+    return result.reshape(n, m)
+
+
+def _pad(arrays: list[np.ndarray]) -> np.ndarray:
+    """The pieces of one field of :class:`~._hull.Part` joined along the cases, each padded to the
+    largest of their shapes with what pads that field (NaN, −1 or False)."""
+
+    if len(arrays) == 1:
+        return arrays[0]
+    shape = tuple(max(sizes) for sizes in zip(*(array.shape[1:] for array in arrays)))
+    padded = []
+    for array in arrays:
+        if array.shape[1:] != shape:
+            fill = np.nan if array.dtype.kind == "f" else (False if array.dtype.kind == "b" else -1)
+            wider = np.full((array.shape[0],) + shape, fill, dtype=array.dtype)
+            wider[tuple(slice(0, size) for size in array.shape)] = array
+            array = wider
+        padded.append(array)
+    return np.concatenate(padded)
+
+
+def _parts(normals: np.ndarray, ds: np.ndarray, layout: BlockLayout, rel_tol: float) -> list:
+    """(index, Part) of each convex part of the layout, in its order. The parts with the same number
+    k of half-spaces go as one batch of N·G cases (N blocks × G parts) to :func:`convex_part`, in
+    pieces of at most ``_PIECE`` cases; each case is computed on its own, so this gives the numbers of
+    one call per part without the fixed cost of each call (spec 004, RF-23, RF-24)."""
+
+    n = normals.shape[0]
+    rows = [np.asarray(row) for row in layout.parts]
+    index = [np.nonzero(row)[0] for row in rows]
+    groups: dict[int, list[int]] = {}
+    for k, used in enumerate(index):
+        groups.setdefault(len(used), []).append(k)
+    parts: list = [None] * len(rows)
+    for members in groups.values():
+        used = np.stack([index[k] for k in members])  # (G, k)
+        sign = np.stack([rows[k][index[k]] for k in members]).astype(float)
+        g = len(members)
+        group_normals = (normals[:, used] * sign[None, :, :, None]).reshape(n * g, used.shape[1], 3)
+        group_ds = (ds[:, used] * sign[None]).reshape(n * g, used.shape[1])
+        step = max(1, int(_PIECE))
+        pieces = [convex_part(group_normals[start:start + step], group_ds[start:start + step], rel_tol)
+                  for start in range(0, max(n * g, 1), step)]  # an empty batch is one empty piece
+        fields = [_pad([piece[f] for piece in pieces]) for f in range(len(pieces[0]))]
+        for position, k in enumerate(members):
+            parts[k] = (index[k], type(pieces[0])(*(field.reshape((n, g) + field.shape[1:])[:, position]
+                                                    for field in fields)))
+    return parts
 
 
 def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_TOL) -> BlockResult:
@@ -66,9 +149,11 @@ def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_T
     ``normals`` (N, m, 3): outward normals of any non-zero length; ``ds`` (N, m) in metres.
     ``layout``: the kinds and the convex parts of the half-spaces (by default, m joints in one
     convex part). Each part is computed as in :mod:`._hull` (vertices by triples of planes, areas
-    and volume by Goldman 1991, centroids by Mirtich 1996) and the parts are put together (RF-19):
-    volumes summed, centroid weighted, areas, edge lengths and face centroids summed per half-space
-    without the partitions, persistence over the points of every part. The block is unbounded if a
+    and volume by Goldman 1991, centroids by Mirtich 1996), the parts with the same number of
+    half-spaces together as one batch, and the parts are put together (RF-19, RF-23): volumes summed,
+    centroid weighted, areas, edge lengths and face centroids summed per half-space without the
+    partitions, persistence over the points of every part. A block of 60 parts of 6 half-spaces takes
+    some 10 ms (RF-24). The block is unbounded if a
     part is, and empty or flat only if every part is. See :class:`BlockResult` for the fields.
 
     The parts must be disjoint and meet only on partitions, each partition being the whole face
@@ -94,12 +179,7 @@ def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_T
     unit = normals / np.linalg.norm(normals, axis=2)[..., None]
 
     partition = np.array([kind == FaceKind.PARTITION for kind in layout.kinds])
-    parts = []
-    for row in layout.parts:
-        row = np.asarray(row)
-        index = np.nonzero(row)[0]
-        sign = row[index].astype(float)
-        parts.append((index, convex_part(normals[:, index] * sign[:, None], ds[:, index] * sign, rel_tol)))
+    parts = _parts(normals, ds, layout, rel_tol)
 
     p = len(parts)
     capacity = max(part.vertices.shape[1] for _, part in parts)
@@ -115,7 +195,7 @@ def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_T
     volume = np.zeros(n)
     moment = np.zeros((n, 3))
     gives_face = np.zeros((n, m), dtype=bool)
-    face_points = []
+    point_case, point_face, point_xyz = [], [], []
     status = []
     for k, (index, part) in enumerate(parts):
         alive = part.code == 0
@@ -137,14 +217,15 @@ def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_T
             alive[:, None, None] & both[None], part.edge_length, 0.0)
         volume += np.where(alive, part.volume, 0.0)
         moment += np.where(alive[:, None], part.volume[:, None] * np.nan_to_num(part.centroid), 0.0)
-        # the points of each face of this part, in the global numbering of the half-spaces
-        points = np.full((n, m, local_faces.shape[2], 3), np.nan)
-        picked = part.vertices[np.arange(n)[:, None, None], np.where(local_faces >= 0, local_faces, 0)]
-        points[:, index] = np.where((local_faces >= 0)[..., None], picked, np.nan)
-        face_points.append(points)
+        # the real points of each face of this part, in the global numbering of the half-spaces
+        rows, local, corner = np.nonzero(local_faces >= 0)
+        point_case.append(rows)
+        point_face.append(index[local])
+        point_xyz.append(part.vertices[rows, local_faces[rows, local, corner]])
         status.append(part)
 
-    persistence = _persistence(np.concatenate(face_points, axis=2))
+    persistence = _persistence(np.concatenate(point_case), np.concatenate(point_face),
+                               np.concatenate(point_xyz), n, m)
     part_codes = np.stack([part.code for part in status])  # (P, N)
     unbounded = (part_codes == Code.UNBOUNDED_BLOCK).any(axis=0)
     degenerate = ~unbounded & np.isin(part_codes, [Code.EMPTY_BLOCK, Code.FLAT_BLOCK]).all(axis=0)
