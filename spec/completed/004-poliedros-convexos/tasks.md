@@ -205,7 +205,7 @@ Suite entera: `Passed: 270  Failed: 0  Skipped: 0`. Archivos: `tests/test_geomet
 
 ## Cambio del 2026-12-08: bloques compuestos de muchas partes (RF-23, RF-24)
 
-> Estado: **aprobadas** (2026-12-08) por la propietaria, que pidió hacerlas todas. Spec y plan aprobados el mismo día
+> Estado: **aprobadas y hechas** (2026-12-08); la propietaria pidió hacerlas todas. Spec y plan aprobados el mismo día
 > (plan, sección «Cambio del 2026-12-08»).
 
 Mismas reglas: en orden, cada tarea ≤ 30 min, tests primero, `[x]` con la suite en verde, una cada
@@ -213,7 +213,7 @@ vez. Dependencias: C-002, dura, hecha y sin cambios desde el 2026-12-07 (comprob
 2026-12-08). Los tests de T18 y T19 pasan ya con el código de hoy: son la red que protege los
 cambios de T20 y T21, que no deben mover ningún número.
 
-- [ ] **T18** El abanico de solución cerrada: en los tests, un bloque compuesto de P triángulos de un
+- [x] **T18** El abanico de solución cerrada: en los tests, un bloque compuesto de P triángulos de un
   P-gono regular de radio R (P par) entre z = 0 y z = h, con un tercer plano de junta que no corta
   (6 semiespacios por parte: tres juntas, el lado libre y dos particiones). Test de validación contra
   la solución cerrada del plan. — RF-19, RF-23
@@ -221,42 +221,101 @@ cambios de T20 y T21, que no deben mover ningún número.
     volumen (P/2) R² sin(2π/P) h, áreas de las caras superior e inferior (P/2) R² sin(2π/P), de cada
     lateral 2R sin(π/P) h, persistencia de la cara superior 2R, centro (0, 0, h/2) y el tercer plano
     redundante, a 1e-12 relativo.
-- [ ] **T19** La reunión de las partes como red: tests que comparan `block` de un bloque compuesto
+  - Hecho (2026-12-08): `fan_block` y
+    `test_a_fan_of_triangles_measures_as_its_regular_polygon`, en verde con el código de la `v0.1.1`;
+    además, la traza de la cara superior sobre cada lateral (la cuerda). Suite: 1024, 0 fallos.
+- [x] **T19** La reunión de las partes como red: tests que comparan `block` de un bloque compuesto
   con lo que da reunir, como dice RF-19, `block` de cada parte sola (volumen sumado, centro
   ponderado, áreas y trazas por semiespacio sin las particiones, persistencia por fuerza bruta sobre
   los vértices de cada parte). — RF-23
   - Hecho cuando: en verde con el código de hoy: el abanico girado y con el plano superior inclinado;
     un bloque con partes de 5 y de 6 semiespacios; y un lote de N = 3 con valores distintos por caso
     y uno inválido en medio, cada caso igual que solo. Volumen, centro, áreas y trazas a 1e-12
-    relativo; persistencia exacta.
-- [ ] **T20** Las partes con el mismo número de semiespacios, juntas: `block` agrupa las partes por
+    relativo; persistencia a 1e-15 (corrección de RF-23).
+  - Hecho (2026-12-08): `_reunited` (cada parte con `block` sola, reunida en el test; persistencia
+    por fuerza bruta con `math.dist`) y tres tests, en verde con el código de la `v0.1.1`. La
+    persistencia difiere en la última cifra de la fuerza bruta (hasta 2,2e-16 relativo): RF-23 pasa
+    de «exacta» a 1e-15, apuntado en la spec, y la igualdad bit a bit con la `v0.1.1` queda para T21.
+    Suite: 1027, 0 fallos.
+- [x] **T20** Las partes con el mismo número de semiespacios, juntas: `block` agrupa las partes por
   k, calcula cada grupo como N·G casos de una llamada a `convex_part`, en trozos de como mucho una
   constante privada (10⁵ casos), y reparte el resultado por partes para la fusión de hoy. — RF-23,
   RF-24
   - Hecho cuando: T18, T19 y los tests de la spec en verde sin tocarlos; un test nuevo baja la
     constante del trozo a unos pocos casos (y la restaura), y el lote de T19 da lo mismo troceado; y
     medido en la carpeta temporal, el abanico de 60 partes deja de pasar unos 20 ms en `convex_part`.
-- [ ] **T21** La persistencia solo sobre los puntos reales: `block` reúne los puntos reales de cada
+  - Hecho (2026-12-08): `_parts` y `_pad` en `polyhedra.py`, constante `_PIECE`;
+    `test_the_parts_computed_in_pieces_measure_the_same` (trozos de 1 y de 5 casos, bit a bit). Medido
+    (mejor de 7): el abanico de 60 partes hace 1 llamada a `convex_part` de 1,9 ms, y `block` sin la
+    persistencia baja de unos 22 ms a 7,3 ms (100 partes: 17 ms). Frente a la `v0.1.1`, con N = 1 todo
+    igual bit a bit; en lotes (N = 3 y N = 50) las áreas y los centros de cara cambian en la última
+    cifra (hasta 4e-16 relativo y 3e-14 m): el relleno de las caras depende del lote más ancho, y con
+    él el orden de algunas sumas. Dentro de RF-23 (1e-12). Suite: 1028, 0 fallos (el lote vacío, que
+    falló la primera vez, va como un trozo vacío).
+- [x] **T21** La persistencia solo sobre los puntos reales: `block` reúne los puntos reales de cada
   pareja (caso, cara) de todas las partes y `_persistence` mide las parejas por grupos de tamaño
   (potencias de 2), con la misma fórmula de la distancia. — RF-7, RF-23, RF-24
-  - Hecho cuando: T18, T19 y los tests de la spec en verde sin tocarlos (persistencia exacta); un
+  - Hecho cuando: T18, T19 y los tests de la spec en verde sin tocarlos; la persistencia bit a bit igual a
+    la de la `v0.1.1` en los abanicos de T18 y T19, comprobado en la carpeta temporal; un
     test con una cara sin puntos (0) y con un caso inválido (NaN); y medido en la carpeta temporal el
     abanico de 60 y de 100 partes.
-- [ ] **T22** Los tiempos de RF-24: dos tests en `tests/test_geometry_batches.py`, en `TIMED`, el
+  - Hecho (2026-12-08): `_persistence(case, face, points, n, m)` con grupos por potencias de 2 y
+    trozos de como mucho `_PAIRS` parejas; `block` reúne solo los puntos reales de cada cara.
+    `test_the_persistence_of_faces_without_points_and_of_bad_cases` (también con `_PAIRS` = 1, una
+    cara cada vez). La persistencia es bit a bit la de la `v0.1.1` en los nueve bloques comparados
+    (abanicos de 4, 60 y 100 partes, inclinados de 12 y 60, mixto de 10, lote de 3 con uno inválido y
+    50 muestras). Medido (mejor de 7): `block` del abanico de 60 partes, 8,7 ms (antes 197 ms); de
+    100, 21,9 ms (antes 815 ms). Suite: 1029, 0 fallos.
+- [x] **T22** Los tiempos de RF-24: dos tests en `tests/test_geometry_batches.py`, en `TIMED`, el
   mejor de tres como los demás: el abanico de 60 partes en menos de 20 ms y el de 100 en menos de
   35 ms, con N = 1 y todas las medidas de `block`. Si no se cumplen, se para y se avisa con lo
   medido antes de vectorizar la fusión (riesgo del plan; sería una tarea más). — RF-24
   - Hecho cuando: los dos tests en verde en la serie de tiempos del runner, y el de 10⁴ tetraedros
     con dos recortes sigue por debajo de 1 s.
-- [ ] **T23** Documentación: el docstring de `block` (las partes de igual número de semiespacios van
+  - Hecho (2026-12-08): los dos tests, en `TIMED`, en verde en la serie de tiempos. Medido (mejor de
+    tres): 8,6 ms con 60 partes y 22,0 ms con 100; 10⁴ tetraedros con dos recortes, 0,318 s (0,32 s
+    en la validación del 2026-12-06). No hizo falta vectorizar la fusión. Suite: 1031, 0 fallos.
+- [x] **T23** Documentación: el docstring de `block` (las partes de igual número de semiespacios van
   juntas), `CHANGELOG.md` en «Sin publicar» (compatible, sin nombres nuevos) y el primer punto de
   «Riesgos» del plan, que remite al cambio. — RF-23, RF-24
   - Hecho cuando: los tres textos escritos, sin nombres de la regla 9, y la suite en verde.
-- [ ] **T24** Validación final del cambio: cada RF con su test y su resultado en una sección
+  - Hecho (2026-12-08): docstrings de `block` y de `_hull` (que ya no se llama una vez por parte),
+    `CHANGELOG.md` en «Sin publicar» con los tiempos y las diferencias en la última cifra de los
+    lotes, y el primer riesgo del plan. Suite: 1031, 0 fallos (con `tests/test_rule9.py` y
+    `tests/test_release.py`).
+- [x] **T24** Validación final del cambio: cada RF con su test y su resultado en una sección
   «Validación del cambio» de este archivo, la suite entera en verde (también `--serial`), el estado
   del cambio en la spec y en `spec/constitution/roadmap.md` como hecho («irá en la `v0.1.2`»). —
   RF-23, RF-24
   - Hecho cuando: el informe escrito con la salida de la suite y los tiempos medidos.
+
+### Validación del cambio (2026-12-08, T24)
+
+| RF | Test | Resultado |
+|---|---|---|
+| RF-19, RF-23 (referencia externa: solución cerrada del P-gono regular) | `test_geometry_blocks.py::test_a_fan_of_triangles_measures_as_its_regular_polygon` (P = 4 y 60) | volumen, áreas, trazas, persistencia 2R y centro a 1e-12: pasa |
+| RF-23 | `test_a_composite_block_measures_as_its_parts_put_together` (abanico girado e inclinado de 12 partes) | a 1e-12, persistencia a 1e-15: pasa |
+| RF-23 | `test_a_composite_block_with_parts_of_five_and_six_half_spaces` (dos grupos) | pasa |
+| RF-23, RF-18 | `test_each_composite_block_of_a_batch_measures_as_on_its_own` (N = 3, uno inválido en medio) | pasa |
+| RF-23 | `test_the_parts_computed_in_pieces_measure_the_same` (trozos de 1 y de 5 casos) | bit a bit: pasa |
+| RF-7, RF-23 | `test_the_persistence_of_faces_without_points_and_of_bad_cases` (también una cara cada vez) | pasa |
+| RF-24 | `test_geometry_batches.py::test_a_block_of_sixty_parts_with_all_its_measures_in_less_than_twenty_milliseconds` | 8,6 ms (< 20): pasa |
+| RF-24 | `test_geometry_batches.py::test_a_block_of_a_hundred_parts_with_all_its_measures_in_less_than_thirty_five_milliseconds` | 22,0 ms (< 35): pasa |
+| Rendimiento de la spec | `test_ten_thousand_cut_tetrahedra_with_all_their_measures_in_less_than_a_second` | 0,318 s (< 1): pasa |
+
+- Suite entera: en paralelo, 1031 pasados, 0 fallos; en serie (`--serial`), 1031 pasados, 0 fallos,
+  2 min 15 s. Los tests de validación de la spec (`tests/test_geometry_validation.py`) no se han
+  tocado.
+- Comparación con la `v0.1.1` en la carpeta temporal (todos los campos de `BlockResult` en nueve
+  bloques: abanicos de 4, 60 y 100 partes, inclinados de 12 y 60, mixto de 10, lote de 3 con uno
+  inválido y 50 muestras): con N = 1, todo igual bit a bit; en lotes, solo las áreas y los centros de
+  cara cambian, en la última cifra (hasta 4e-16 relativo y 3e-14 m), porque el relleno de las caras
+  depende del lote más ancho. La persistencia, bit a bit en todos.
+- Correcciones al implementar: RF-23 pide la persistencia a 1e-15 frente a una fuerza bruta externa,
+  no exacta (apuntado en la spec); la fusión no hizo falta vectorizarla.
+- Falta por probar: la terna real de I-005 (ocho cuñas de una sección de 200 vértices) contra la
+  `v0.1.2`, en la suite de OGR InfraBlock; los tiempos no corren en la integración continua (spec 001,
+  RF-46).
 
 Después, fuera de estas tareas y cuando la propietaria lo pida: la `v0.1.2`, con las suites de los
 dos programas contra ella, y la respuesta a OGR InfraBlock en su prompt con la etiqueta (criterio de

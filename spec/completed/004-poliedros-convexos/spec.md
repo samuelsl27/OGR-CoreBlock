@@ -4,7 +4,8 @@
 > retirado a la spec 013 el mismo día. Las decisiones de la reevaluación están al final.
 >
 > Cambio del 2026-12-08 (RF-23 y RF-24 nuevos: bloques compuestos de muchas partes, a petición de
-> OGR InfraBlock): **aprobado** (2026-12-08), con plan y tareas; en implementación. Irá en la `v0.1.2`.
+> OGR InfraBlock): **hecho** (2026-12-08), validado con la suite (`tasks.md`, «Validación del
+> cambio (2026-12-08, T24)»). Irá en la `v0.1.2`, cuando pasen las suites de los dos programas.
 
 ## Dependencias
 
@@ -335,8 +336,11 @@ coste fijo de calcular cada parte por separado: las mismas 60 partes como un sol
 y dan los mismos números bit a bit).
 
 - **RF-23** (ubicuo): EL SISTEMA dará las medidas de un bloque compuesto (RF-19) con los mismos
-  números, a 1e-12 relativo y la persistencia exacta, que reuniendo como dice RF-19 las de cada una
-  de sus partes calculada como bloque convexo propio.
+  números, a 1e-12 relativo y la persistencia a 1e-15, que reuniendo como dice RF-19 las de cada una
+  de sus partes calculada como bloque convexo propio. [Corrección al implementar, 2026-12-08: decía
+  «la persistencia exacta»; la mayor distancia entre los mismos puntos, calculada fuera del núcleo
+  con otra suma, difiere en la última cifra (2,2e-16 relativo medido en el abanico de 60 partes).
+  Que el cambio no mueve la persistencia del núcleo se comprueba aparte, bit a bit, en T21.]
 - **RF-24** (ubicuo): EL SISTEMA dará todas las medidas de RF-2 a RF-7 de un bloque compuesto de 60
   partes de 6 semiespacios (123 semiespacios) en menos de 20 ms, y de uno de 100 partes (203
   semiespacios) en menos de 35 ms, en el PC de desarrollo (con N = 1; un test de tiempos de los de
@@ -360,9 +364,9 @@ Fuera de alcance de este cambio, medido el mismo día con el mismo abanico de 60
 
 Criterios de finalización del cambio:
 
-- [ ] RF-23 y RF-24 con su test en verde y la suite entera en verde, con los tests de validación de
+- [x] RF-23 y RF-24 con su test en verde y la suite entera en verde, con los tests de validación de
   esta spec sin tocar.
-- [ ] El rendimiento de esta spec (10⁴ tetraedros con dos recortes en menos de 1 s) se sigue cumpliendo.
+- [x] El rendimiento de esta spec (10⁴ tetraedros con dos recortes en menos de 1 s) se sigue cumpliendo.
 - [ ] Respuesta a OGR InfraBlock en su prompt, con la etiqueta que lo trae.
 
 ## Dudas abiertas
