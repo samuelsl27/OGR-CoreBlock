@@ -16,7 +16,7 @@
 >
 > Cambio del 2026-12-11 (2) (RF-38 nuevo: las reglas en los ejes del programa, por el aviso de OGR
 > InfraBlock al adoptar la `v0.1.3`): **aprobado** (2026-12-11), con el nombre del eje; plan y tareas
-> aprobados; **implementado** el mismo día (T34 a T37). Irá en la `v0.1.4`.
+> aprobados; **implementado** el mismo día (T34 a T37) y publicado en la `v0.1.4` (PR #34).
 
 ## Dependencias
 
