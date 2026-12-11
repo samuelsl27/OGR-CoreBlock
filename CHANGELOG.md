@@ -10,6 +10,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.4 — 2026-12-11 — compatible
+
+Compatible: solo añade; sin `ruler_axes`, las reglas son las de la `v0.1.3`.
+Probada contra el commit del PR #34 (`efeddcf`), con copias limpias del
+último commit de cada programa y el núcleo en ese árbol (`--dev-core`, sin
+tocar sus `.venv`, porque otra sesión trabajaba en InfraBlock). OGR InfraBlock
+en `8ed42be`: 832 pasados y 4 fallos, todos de tiempos y los mismos 4 que con
+la `v0.1.3` instalada. OGR SupraBlock en `855ee38`: 638 pasados y 2 fallos de
+tiempos (arranque y vuelco); con la `v0.1.2` falla el del vuelco, y el
+arranque ya se midió igual con los dos núcleos en la `v0.1.3`. El PC de
+desarrollo seguía cargado por procesos ajenos.
+
 - Spec 015, cambio del 2026-12-11 (2) (aviso de OGR InfraBlock al adoptar la
   `v0.1.3`): compatible, solo añade. `View3DData.ruler_axes`: los ejes del
   programa, tres `(nombre, vector unitario)` ortogonales. Cada regla toma el

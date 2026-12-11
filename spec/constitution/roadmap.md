@@ -204,5 +204,5 @@ cuanto existe la versión que marca la última columna.
   (T14–T33, 2026-12-11) y publicado en la `v0.1.3` (2026-12-11, PR #31); pendientes la serie de tiempos con
   la máquina libre y la demostración manual.
   Cambio del 2026-12-11 (2) **aprobado** (RF-38, aviso de OGR InfraBlock al adoptar la `v0.1.3`): las reglas
-  toman el signo y el nombre de los ejes del programa; compatible, **implementado** (T34–T37). Irá en la
-  `v0.1.4`.
+  toman el signo y el nombre de los ejes del programa; compatible, **implementado** (T34–T37) y publicado
+  en la `v0.1.4` (PR #34).
