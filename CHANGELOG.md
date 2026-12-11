@@ -10,6 +10,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.3 — 2026-12-11 — compatible
+
+Compatible: solo añade; un programa que no pide nada nuevo ve la misma vista
+3D. Probada contra el commit `c3b90f9` (el mismo árbol que `be63565`) con las
+suites de OGR InfraBlock (en `7056cce`: 819 pasados y 4 fallos, todos tests de
+tiempos; sin ellos, 809 pasados y 0 fallos) y de OGR SupraBlock (en `958a990`:
+556 pasados, 2 fallos de tiempos y 1 omitido, el que comprueba la versión
+fijada). Los fallos de tiempos también salen con la `v0.1.2` en el mismo
+momento (2 en InfraBlock y 1 en SupraBlock): el PC de desarrollo tenía un
+servidor de modelos de lenguaje local cargándolo. El arranque de SupraBlock,
+medido tres veces con cada núcleo, tarda lo mismo (2,7 s con los dos).
+
 - Spec 015, cambio del 2026-12-11 (petición de OGR InfraBlock, I-011):
   compatible, solo añade; sin tocar nada, la vista 3D hace lo mismo que antes.
   - Segmentos que se eligen: `Segments3D(pickable=True)` y un clic emite

@@ -201,5 +201,5 @@ cuanto existe la versión que marca la última columna.
   segmentos que se eligen, asas que mueven extremos de segmentos (sobre una superficie, un plano o libres,
   con enganche), dato rápido de un segmento, reglas en los paneles ortogonales, nombres de panel del
   programa, cámara fijada por el programa y datos nuevos sin encuadrar; compatible. **Implementado**
-  (T14–T33, 2026-12-11); pendientes la serie de tiempos con la máquina libre y la demostración manual. Irá en
-  la `v0.1.3`.
+  (T14–T33, 2026-12-11) y publicado en la `v0.1.3` (2026-12-11, PR #31); pendientes la serie de tiempos con
+  la máquina libre y la demostración manual.
