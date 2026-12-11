@@ -106,3 +106,115 @@ No hay fórmulas de geotecnia. Lo que se prueba:
 - **Reglas sin fuente** (giro de 0,4°/px, perspectiva de partida, separación relativa, vértice de la
   etiqueta, Mayús para desplazar): marcadas **[SIN FUENTE]** en la spec.
 - **pyvistaqt sin uso**: sigue en el extra; quitarlo lo decide la propietaria.
+
+## Cambio del 2026-12-11: segmentos que se eligen, asas, reglas, nombres de panel y cámara (RF-23 a RF-37)
+
+> Estado: **aprobado** (2026-12-11) por la propietaria. Sin código.
+
+Comprobación previa (regla 10 de `AGENTS.md`, 2026-12-11): la única dependencia dura, C-004, está hecha
+(`spec/completed/`, «Hecho» en el roadmap); su cambio del 2026-12-08 no toca `BlockResult` ni lo que usa
+`Block3D.from_result`. OGR-GUI `v0.2.1` (la etiqueta del extra `[gui]`) trae todo lo que se usa; no hace
+falta nada nuevo. La spec se reevaluó el 2026-12-11 contra el código de la `v0.1.2`. No tiene blandas;
+I-011 tiene este cambio como blanda suya.
+
+### Decisiones
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Datos nuevos, todos con valor por defecto y al final** (compatibles): `Segments3D` suma `pickable=False` y `tips=None` (un texto por segmento); una clase nueva `Handle3D(key, ends, constraint="free", surface=None, plane_point=None, plane_normal=None, snap=(), colour=None)` con `ends` como tuplas `(capa, índice, "start" \| "end")`, el punto del asa en el primer extremo y `snap` un subconjunto de `("blocks", "surfaces", "segments")`; `View3DData` suma `handles=()`, `panel_names={}` (vista → texto), `ruler_origin=(0, 0, 0)` y `ruler_unit=(1.0, "")` (factor desde el metro y símbolo; vacío, `tr("m")`). Validación en `__post_init__` como hoy (RF-36). | **Setters aparte en el widget** para nombres y reglas: otro camino de estado sin validar junto a los datos; los nombres y el origen dependen del modelo (del plunge, del eje), como `front_trend`, que ya está en los datos. **Asas dentro de `Segments3D`**: no podrían mover extremos de dos capas (el vértice B de la medida, una capa por segmento o no). | RF-23–RF-26, RF-32, RF-34, RF-36 |
+| **`View3DOptions.show_rulers=False`**: la orden «Rulers in orthogonal views» la enciende; sin tocarla, la vista es la de hoy. | Encendida por defecto: cambiaría lo que ve S-010 sin pedirlo (el cambio es compatible); la referencia tampoco las enseña de entrada (captura 050). | RF-33, RF-22 |
+| **El segmento bajo el cursor, en pantalla**: se proyectan los extremos de los segmentos que cuentan (`project`, ya probada contra VTK), la distancia del cursor a cada segmento proyectado por lotes con numpy; de los que quedan a menos de 5 px, el punto 3D del segmento más cercano al rayo (distancia entre dos rectas, Lumelsky 1985, recortada al segmento) y su profundidad a lo largo del rayo; está tapado si `hit` (Möller y Trumbore, la de hoy) da un bloque visible más cerca. Gana la menor distancia en pantalla. El mismo cálculo para el clic (capas `pickable`) y para el dato rápido (capas con `tips`), y `segment_at(pos)` público. | **Picking de VTK** (`vtkCellPicker`): necesita OpenGL para probarse, como en el plan de la 015. **Solo el punto medio** de cada segmento: un bulón largo visto de lado no se elegiría por su punta. | RF-24, RF-25 |
+| **Una sola selección en el lienzo**: el estado es un bloque o `(capa, índice)`; señal nueva `segment_selection_changed(str, int)` (`""`, −1 al quitarlo) junto a `selection_changed(str)`; al pasar de uno a otro se emite primero la vacía del que se quita. `set_segment_selection(capa, índice)` y `set_selection(key)` no emiten y se quitan entre sí. `set_data` quita sin emitir el segmento que ya no existe o ya no es elegible. El segmento elegido se dibuja en la escena (VTK) como una línea más con el color `selection` y su grosor más 3 px, para que lo tapen los bloques como al resto. | Selección de segmento dibujada encima con `QPainter`: se vería a través de las cuñas. Una sola señal con un objeto «selección»: rompería a los programas que escuchan `selection_changed(str)`. | RF-23 |
+| **Orden al pulsar** en `mousePressEvent`: cubo → asa (a 6 px de su punto proyectado) → segmento elegible (RF-24) → bloque (arrastre o clic) → giro; botón central o Mayúsculas, desplazar como hoy. | — (lo fija la spec). | RF-24, RF-26, RF-9 |
+| **El arrastre de un asa es un gesto más** (`mode="handle"`) con el punto de partida P₀ y el anterior; cada movimiento calcula P (restricción y enganche), guarda el desplazamiento P − P₀ de los extremos del asa como estado del lienzo y emite `handle_moved(key, P)`; soltar emite `handle_released(key, P)` y deja el desplazamiento hasta el siguiente `set_data`; Escape, `set_data`, `set_options` con otra disposición y `maximize` lo cancelan: desplazamiento a cero y `handle_cancelled(key)`. | Que la vista cambie sus datos al soltar: los datos son del programa y son inmutables (`frozen`); el programa es quien decide si el bulón movido vale. | RF-29, RF-30 |
+| **Restricción «superficie»** (módulo nuevo `handles.py`, numpy, sin Qt ni VTK): primero todas las intersecciones del rayo con los triángulos de la superficie (Möller y Trumbore, todas y no solo la primera); si hay, gana la más cercana en 3D al punto anterior. Si no hay, la distancia en pantalla del cursor a cada arista proyectada de la superficie; las que quedan a menos de 10 px y a 0,5 px de la mejor son «igual de cercanas», y en cada una se toma el punto más cercano en 3D al anterior (una arista que se proyecta en un punto, paralela a la mirada, entra entera: así se conserva la profundidad en el alzado a lo largo del túnel); el punto de la arista se pasa de pantalla a 3D con interpolación correcta en perspectiva. | **Proyectar el cursor sobre la superficie en 3D** (el punto de la superficie más cercano al rayo): en una vista de canto todos los puntos de la pared están a la misma distancia del rayo y no hay forma de elegir. **Solo la primera intersección**: la cabeza saltaría a la pared de delante del tubo. | RF-27 |
+| **Restricciones «plano» y «libre»**: intersección del rayo con el plano (en paralela, la recta entera; en cónica, solo delante del ojo; paralelo al plano, el asa no se mueve); libre, el plano por P₀ con normal la dirección de mirada. | Umbral de «plano de canto»: descartado en la reevaluación (cifra sin fuente). | RF-27 |
+| **Enganche**: los vértices de las clases que pide el asa, solo dibujados y en su sitio (bloques visibles con desplazamiento nulo; superficies con el contexto a la vista y opacidad > 0; extremos de capas de segmentos mostradas, no atadas a un bloque fuera de su sitio y que no mueve el asa); se proyectan, los de menos de 10 px y a 0,5 px del mejor se desempatan por la distancia 3D al punto anterior. Con 20 000 vértices es una proyección y un `argmin` por movimiento (≈ 1 ms). Se recuerda si el asa está enganchada para dibujarla más grande y llena. | Rejilla espacial de vértices: no hace falta con ese número; se añade solo si el test de tiempos no llega. | RF-28 |
+| **Lo que se dibuja durante el arrastre**: la escena separa los actores de los segmentos (y del segmento elegido) de los demás; mover un asa marca solo esos como viejos, y los bloques, el contexto y los campos no se rehacen. | Rehacer toda la escena por movimiento, como el arrastre de un bloque hoy: con 2000 bloques y 5000 triángulos no se sabe si cabe en 33 ms; se mide en la primera tarea y, si cabe, esta separación se queda igual (es pequeña). | RF-29, «Rendimiento» |
+| **Asas encima con `QPainter`** (como el cubo y las etiquetas): un cuadrado de 9 px (13 px y lleno si está enganchada) con borde de `ink`, en el color del asa o el de `selection`; el cursor `Qt.SizeAllCursor` al pasar a 6 px. No se dibuja el asa con algún segmento atado a un bloque fuera de su sitio ni la de una capa oculta; sobre su punto, el texto de RF-31 en `status_text`. | Cubos de VTK como en la referencia: su tamaño en pantalla cambiaría con el acercamiento y se taparían con las cuñas, y el asa debe poder agarrarse siempre. | RF-26, RF-28, RF-31 |
+| **Reglas** (módulo nuevo `rulers.py`, numpy, sin Qt): con una cámara paralela, la coordenada del borde es lineal en el píxel, c(x) = f · [(foco − origen) · derecha + (x − w/2) · s] con s = escala / (h/2) metros por píxel (la misma de `ray`), y lo mismo con «arriba» en vertical; el paso es el menor de 1, 2, 5 × 10ⁿ (en la unidad del programa) cuyo espaciado en píxeles supera 60 y el ancho del texto más ancho más 8 px (el ancho lo mide quien pinta y se pasa como función); los decimales, max(0, −⌊log₁₀ paso⌋). `overlay.py` pinta dos bandas de 22 px con el fondo del tema, las marcas, los números (los de la vertical girados 90°) y el símbolo en la esquina; los ejes, el norte y el nombre del panel se dibujan en el rectángulo sin las bandas. | Reglas de VTK (`vtkAxisActor2D`): no usan la fuente ni el tema de Qt y no se probarían sin OpenGL, como el resto de lo de encima. | RF-32 |
+| **Cuándo hay reglas**: `camera.matches_view(camera, front_trend)`: la cámara es paralela y su `view` es una de planta, alzado, perfil o una cara del cubo, y su dirección es la de esa vista (`view_direction` o `cube_direction`) a 10⁻⁶. El giro ya pone `view="free"`; desplazar y acercar la conservan. | Mirar solo la etiqueta `view`: una cámara del programa podría decir «planta» mirando de lado. | RF-33, RF-35 |
+| **`set_camera(key, camera, remember=True)`** en el lienzo y el widget: valida (finita, dirección no nula ni paralela a «arriba», panel que existe), guarda una copia, apila la anterior si `remember`, cambia `view` a `"free"` si no `matches_view`, redibuja y emite `view_changed`. `camera(key)` sigue devolviendo la que usa la vista (no cambia, decisión de la spec). | Devolver copias desde `camera(key)`: rompe I-011 (fuera de este cambio). | RF-35, RF-36 |
+| **`set_data(data, keep_cameras=False)`**: con `True` no encuadra ni toca las cámaras (las de paneles nuevos se crean como hoy). | Detectar cambios «pequeños» de la caja: cifra sin fuente, descartada en la reevaluación. | RF-37, RF-6 |
+| **Nombres de panel**: `overlay.panel_name(view)` toma primero `data.panel_names[view]` (no vacío) y si no, el suyo; vale para la disposición de cuatro y para la sencilla (con la vista de la cámara). | — | RF-34 |
+| **Orden nueva** `show_rulers` en el grupo de capas de `MENU_GROUPS`, marcable y siempre habilitada, con su consejo «Shown in the plan, front and side views and on the faces of the view cube, while they are not turned» / «Salen en la planta, el alzado y el perfil y en las caras del cubo, mientras no se giran». | Deshabilitarla sin paneles ortogonales: es una preferencia (decisión de la reevaluación). | RF-33, RF-19, B6 |
+| **Señales nuevas en el widget**, reenviadas del lienzo como las de hoy: `segment_selection_changed`, `handle_moved`, `handle_released`, `handle_cancelled`; y `segment_at`, `set_segment_selection`, `set_camera`. | — | RF-23, RF-29, RF-30, RF-35 |
+
+### Capas y archivos
+
+Solo `ogr_coreblock/ui` cambia; el núcleo no se toca (`tests/test_layers.py`).
+
+- `ogr_coreblock/ui/view3d/model.py` — `Segments3D.pickable`, `tips`; `Handle3D`; `View3DData.handles`,
+  `panel_names`, `ruler_origin`, `ruler_unit`; `View3DOptions.show_rulers`; validación de RF-36. — RF-23,
+  RF-25, RF-26, RF-32, RF-34, RF-36
+- `ogr_coreblock/ui/view3d/camera.py` — `matches_view` y la validación de una cámara. — RF-33, RF-35
+- `ogr_coreblock/ui/view3d/handles.py` (nuevo, numpy) — segmento bajo el cursor, restricciones, enganche. —
+  RF-24, RF-27, RF-28
+- `ogr_coreblock/ui/view3d/rulers.py` (nuevo, numpy) — coordenada de borde, paso y marcas. — RF-32
+- `ogr_coreblock/ui/view3d/mesh.py` — `hit` con todas las intersecciones (opción), para RF-27.
+- `ogr_coreblock/ui/view3d/scene.py` — segmentos aparte, con desplazamiento de asa y el elegido. — RF-23, RF-29
+- `ogr_coreblock/ui/view3d/overlay.py` — asas, bandas de reglas, rectángulo interior, nombres del
+  programa. — RF-26, RF-32, RF-34
+- `ogr_coreblock/ui/view3d/canvas.py` — selección única, orden al pulsar, gesto de asa, cancelaciones,
+  `set_camera`, `keep_cameras`, dato rápido de segmento. — RF-23–RF-31, RF-33, RF-35, RF-37
+- `ogr_coreblock/ui/view3d/widget.py` — orden `show_rulers`, señales y métodos reenviados. — RF-19, RF-33
+- `ogr_coreblock/ui/view3d/__init__.py` y `ogr_coreblock/public.py` — `Handle3D` («type»).
+- `ogr_coreblock/ui/i18n/es.py` — los textos nuevos.
+- `CHANGELOG.md`, «Sin publicar»: el cambio, compatible, con los nombres nuevos.
+- Interfaz pública: solo se añade (campos con valor por defecto al final, métodos y señales nuevos). Va en
+  la siguiente etiqueta (`v0.1.3`); S-010 no tiene que cambiar nada.
+
+### Modelo de datos
+
+Ningún formato de fichero. Las opciones ganan `"show_rulers": false` en el diccionario de RF-22; uno
+guardado antes, sin la clave, la toma por defecto (`from_dict` ya lo hace).
+
+### Validación
+
+No hay fórmulas de geotecnia. Lo que se prueba, con referencia externa o solución cerrada (regla 1):
+
+| Qué | Referencia | Tolerancia |
+|---|---|---|
+| Asas, segmento elegido, vértice enganchado y marcas de las reglas sobre el punto que proyecta VTK | VTK (`WorldToDisplay`), como en la 015 | < 1 px |
+| Distancia y puntos más cercanos entre el rayo y un segmento | Lumelsky (1985), casos cerrados (segmentos paralelos, que se cruzan, extremos) | 1e-12 |
+| Asa sobre un tubo prismático de sección cuadrada (4 caras, eje y): en perspectiva sigue la pared agarrada al pasar el cursor por delante de la otra; en el alzado que mira por el eje, recorre el contorno con su y exacta | Solución cerrada (planos x = ±a, z = ±a) | 1e-9 relativo |
+| Asa sobre un plano inclinado y libre en la pantalla | Intersección recta-plano cerrada | 1e-9 relativo |
+| Enganche: el vértice esperado entre dos a la misma distancia en pantalla (anillos del tubo en el alzado), el de un bloque separado excluido | Construcción cerrada | exacto |
+| Reglas: con `front_trend` 0 en planta, los números son Este y Norte; con 30°, la rotación cerrada; con origen y factor (pies, 3,28084), lo mismo escalado; pasos 1-2-5 y su ancho | Solución cerrada | 1e-9 en la coordenada; el paso exacto |
+| `matches_view` con las cuatro vistas, las seis caras y una cámara girada 1e-3 rad | Solución cerrada | 10⁻⁶ |
+
+### Estrategia de tests
+
+- Sin OpenGL y sin pintar: `tests/test_ui_view3d_model.py` (cada `ValueError` de RF-36, valores por
+  defecto, diccionario con y sin `show_rulers`), `tests/test_ui_view3d_handles.py` (nuevo: segmento bajo el
+  cursor y tapado, restricciones, enganche y su desempate), `tests/test_ui_view3d_rulers.py` (nuevo: marcas
+  y pasos), `tests/test_ui_view3d_camera.py` (`matches_view`).
+- Ventana (con la escena desactivada): `tests/test_ui_view3d_canvas.py` — señales de la selección única
+  en los tres casos y elegir desde el programa sin emitir; orden al pulsar (cubo, asa, segmento, bloque,
+  giro); arrastre de asa con sus señales, Escape, `set_data` y `maximize` que cancelan; asa oculta con
+  bloque separado y su texto; dato rápido de segmento y el del bloque sin texto; `set_camera` con y sin
+  historial y su `view`; `keep_cameras`; nombres del programa. `tests/test_ui_view3d_widget.py` — la orden
+  de las reglas en el menú, marcable, nunca gris y con su consejo (`ogr_ui.testing.menus`), señales
+  reenviadas.
+- Con OpenGL: `tests/test_ui_view3d_scene.py` — el segmento elegido cambia los píxeles y lo tapa un bloque;
+  `tests/test_ui_view3d_output.py` — las reglas y las asas en el PNG.
+- Regla 7: `pickable`, `tips`, cada restricción, cada clase de enganche, el origen, el factor, el símbolo,
+  `panel_names`, `show_rulers`, `remember` y `keep_cameras` tienen cada uno un test que cambia lo dibujado o
+  lo emitido.
+- Tiempos (`TIMED`): un paso de arrastre con enganche, con 200 bloques, 5000 triángulos y 2000 segmentos,
+  en menos de 33 ms; `segment_at` con 2000 segmentos en menos de 5 ms.
+- Idioma y tema (`tests/test_ui_texts.py`): el censo con los textos nuevos; la orden y el texto de RF-31
+  cambian de idioma; las bandas toman el fondo del tema.
+- Cada test restaura lo que cambia (regla 5) y no abre diálogos.
+- Capturas en los dos idiomas y temas con un script en el scratchpad, para la lista por pieza.
+
+### Riesgos
+
+- **Rendimiento del arrastre**: rehacer solo los segmentos debería bastar; se mide en la primera tarea
+  que dibuja el arrastre, antes de seguir.
+- **La interpolación en perspectiva de las aristas** (restricción a la superficie sin intersección) es la
+  parte más delicada; la prueba el tubo cuadrado en perspectiva y en paralela.
+- **Tolerancias sin fuente** (5, 6 y 10 px; 60 px y 22 px de las reglas; 0,5 px de empate): marcadas en la
+  spec; se ajustan en la demostración manual si la propietaria lo pide.
+- **Orden de las señales**: un programa que escuche las dos señales de selección recibe primero la vacía;
+  dicho en el docstring y en el CHANGELOG para S-010 e I-011.

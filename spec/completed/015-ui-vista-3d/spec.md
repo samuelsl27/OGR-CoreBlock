@@ -5,6 +5,13 @@
 > la documentación, planificarla y hacer todas sus tareas); la propietaria hizo la demostración manual el
 > mismo día. Las decisiones de la reevaluación están
 > al final, con su evidencia; las que no tienen fuente están marcadas **[SIN FUENTE]**.
+>
+> Cambio del 2026-12-11 (RF-23 a RF-37 nuevos: segmentos que se eligen, asas que mueven extremos de
+> segmentos, dato rápido de un segmento, reglas, nombres de panel del programa, cámara fijada por el
+> programa y datos nuevos sin encuadrar, a petición de OGR InfraBlock): **aprobado** (2026-12-11), y
+> reevaluado y aprobado otra vez el mismo día con RF-23 a RF-36 corregidos y RF-37 nuevo; plan y tareas
+> aprobados; **implementado** el mismo día (T14 a T33). Pendientes: la serie de tiempos con la máquina libre
+> y la demostración manual de la propietaria.
 
 ## Dependencias
 
@@ -24,13 +31,17 @@ repositorio; no se versiona).
 |---|---|---|---|
 | C-004 Poliedros convexos y teoría de bloques | este repositorio | **dura** | `004-poliedros-convexos` está en `spec/completed/` y marcada en el roadmap («Hecho») |
 
-Externa: OGR-GUI (`ogr-gui`) en la etiqueta que fija el extra `[gui]` de OGR-CoreBlock (`v0.2.0`): la
+Externa: OGR-GUI (`ogr-gui`) en la etiqueta que fija el extra `[gui]` de OGR-CoreBlock (`v0.2.0` al
+hacerla; `v0.2.1` desde la `v0.1.1` del núcleo, sin cambios para la vista): la
 vista usa lo que ya trae (`tr()`, `add_translations`, `on_language_changed`, temas y `theme_color`,
 `ColourScaleLegend`, `ContourSettings` y sus paletas, `NumberBox`, `disabled_reasons`,
 `testing.texts` y `testing.menus`); no necesita nada nuevo de OGR-GUI. VTK 9 y pyvista, del mismo
 extra.
 
-La necesitan (dependencia dura): I-011, S-010 (roadmap de Block; coincide con esta tabla).
+La necesitan (dependencia dura): I-011, S-010 (roadmap de Block; coincide con esta tabla). El cambio del
+2026-12-11 no cambia esta tabla ni la dependencia externa (no necesita nada nuevo de OGR-GUI); I-011, ya
+terminada (`spec/completed/011-vistas` de OGR InfraBlock), lo tiene como dependencia **blanda** (funciona
+sin él con la `v0.1.2`).
 
 Última reevaluación: 2026-12-07 (`/sdd-clarify` contra C-004, hecha —`block` y `BlockResult` con
 sus partes convexas, vértices, caras y el bloque no acotado o vacío como `valid` falso—; C-014, hecha
@@ -41,6 +52,13 @@ de rótulos) y el análisis de interfaz de los dos programas de referencia: capt
 141 y el tutorial 1 de la ayuda del de taludes (`../../SupraBlock/Referencias/`), capturas 050–055 y
 `04_resultados_y_salidas.md` del de túneles (`../../InfraBlock/Referencias/`)). C-004 está hecha
 (`spec/completed/`, «Hecho» en el roadmap).
+
+Última reevaluación: 2026-12-11, para el cambio del mismo día (`/sdd-clarify` contra el código de
+`ogr_coreblock/ui/view3d` de la `v0.1.2`; C-004, que cambió el 2026-12-08 —RF-23 y RF-24, bloques
+compuestos en lote— sin tocar `BlockResult` ni lo que usa `Block3D.from_result`; OGR-GUI `v0.2.1`; I-011
+terminada y su petición; la ayuda del programa de túneles de referencia sobre bulones sueltos, medida de
+longitudes y ángulos, coordenadas 3D y nombres de las vistas ortogonales, y su captura 050). 23 dudas,
+resueltas en «Decisiones de la reevaluación del 2026-12-11» del cambio.
 
 ## Contexto y objetivo
 
@@ -114,7 +132,8 @@ Vistas:
   proyección paralela y la perspectiva, en perspectiva cónica.
 - **RF-6** (evento): CUANDO cambie la geometría o se pida «encuadrar», EL SISTEMA encuadrará lo que
   importa conservando la dirección de mirada: los bloques visibles (en su posición separada) con sus
-  capas; si no hay bloques, las superficies de contexto.
+  capas; si no hay bloques, las superficies de contexto (salvo los datos que el programa pasa pidiendo
+  conservar las cámaras, RF-37, cambio del 2026-12-11).
 - **RF-7** (ubicuo): EL SISTEMA permitirá girar (arrastre con el botón izquierdo fuera de un bloque
   que se pueda arrastrar), desplazar (arrastre con el botón central, o con el izquierdo y Mayúsculas)
   y acercar (rueda) con el ratón, con el eje vertical siempre hacia arriba de la pantalla, y volver a
@@ -129,7 +148,8 @@ Separar y seleccionar:
   calculada, y tendrá una orden que los devuelve a todos a su sitio.
 - **RF-9** (opcional): DONDE el programa lo permita, EL SISTEMA dejará arrastrar un bloque con el
   ratón a lo largo de su dirección de separación, solo hacia fuera (bajar el cursor lo saca si la
-  dirección se ve de frente).
+  dirección se ve de frente). Un asa o un segmento elegible delante del bloque ganan al arrastre (RF-24,
+  cambio del 2026-12-11).
 - **RF-10** (evento): CUANDO se haga clic en un bloque, EL SISTEMA lo resaltará con sus aristas
   gruesas en el color de selección del tema (contraste ≥ 3:1 con el fondo en los dos temas) y emitirá
   su identificador; CUANDO se haga clic en el vacío, quitará la selección y emitirá un identificador
@@ -181,6 +201,7 @@ Añadidos en la reevaluación:
   menos de 1 s; girar a 30 imágenes por segundo o más (un paso de giro con su dibujo en menos de
   33 ms) con 200 bloques de hasta 12 caras y una superficie de contexto de 5000 triángulos; a 15 o
   más (67 ms) con 2000 bloques; cambiar la geometría de un bloque o la separación en menos de 100 ms.
+  Segmentos que se eligen y asas: ver el cambio del 2026-12-11.
 - **Exactitud**: lo que la vista dibuja encima (etiquetas, ejes, cubo) y lo que elige con el ratón
   cae a menos de 1 píxel de donde VTK proyecta el mismo punto.
 - **Idiomas**: inglés y español, también en el cubo de vista y en los nombres de las vistas.
@@ -327,6 +348,257 @@ alrededor de una excavación):
   dependencias (C-004).
 - **Objetivos de rendimiento** (era duda): se aceptan los del borrador, medidos a 1366 × 768.
 - **Fuera de alcance** (I-011 RF-8, RF-16): las coordenadas del cursor y la medida son del programa.
+
+## Cambio 2026-12-11: segmentos que se eligen, asas, reglas, nombres de panel y cámara (RF-23 a RF-37)
+
+[APROBADO 2026-12-11 por la propietaria (RF-23 a RF-36); reevaluado el mismo día con `/sdd-clarify`
+(23 dudas, que la propietaria encargó resolver razonándolas con la ayuda del programa de túneles de
+referencia, `../../InfraBlock/Referencias/`): RF-23 a RF-36 corregidos y RF-37 nuevo, **aprobados** por la
+propietaria el mismo día.] Petición de OGR InfraBlock del 2026-12-11
+(`../../Promps/2026_12_11_infrablock_pide_coreblock_vista_3d.md`), spec I-011, decisión 36 de su
+reevaluación (y 13, 20, 23): mover un bulón suelto por las asas de su cabeza y de su final (I-009 RF-14,
+I-011 RF-13), arrastrar los extremos de la medida (I-011 RF-16), el dato emergente de un bulón en 3D
+(I-011 RF-18), reglas en los paneles ortogonales (I-011 RF-6), los nombres de panel de un pozo vertical
+(I-011 decisión 12: el programa de túneles de referencia rotula los paneles ortogonales de otra forma desde
+70° de inmersión) y fijar la cámara de un panel sin depender de que el objeto que devuelve la vista sea el
+que usa (I-011 decisión 13). I-011 está terminada sin todo ello con la `v0.1.2` (una lista de bulones
+sueltos, la medida por clics, las coordenadas en la barra de estado, el título de la vista en un pozo, los
+campos copiados en la cámara) y lo conecta cuando llegue en una etiqueta. S-010 RF-22 (el dato del bulón
+bajo el cursor) puede usar RF-25 sin depender de él.
+
+Todo es opcional para el programa: sin elegir nada de esto, la vista hace lo mismo que antes (cambio
+compatible).
+
+Segmentos que se eligen:
+
+- **RF-23** (opcional): DONDE el programa marque una capa de segmentos como elegible, CUANDO se haga clic
+  sobre uno de sus segmentos (RF-24), EL SISTEMA lo elegirá, lo resaltará más grueso y en el color de
+  selección del tema (RF-10) y emitirá la clave de la capa y el índice del segmento; si había un bloque
+  elegido, lo quitará y emitirá antes la selección de bloque vacía de RF-10. Un clic en un bloque quitará
+  el segmento elegido y emitirá antes una selección de segmento vacía; un clic en el vacío quitará lo que
+  hubiera elegido y emitirá solo su selección vacía. El programa también puede elegir un segmento o un
+  bloque sin que se emita nada, y elegir uno quita el otro.
+- **RF-24** (ubicuo): EL SISTEMA tomará como segmento bajo el cursor, para el clic, el de una capa elegible
+  y, para el dato rápido (RF-25), el de una capa con textos: el más cercano cuyo dibujo visible (no tapado
+  por un bloque opaco, de una capa y un bloque mostrados) pase a menos de 5 píxeles del cursor. Al pulsar,
+  el orden es: una cara del cubo de vista, un asa (RF-26), ese segmento, un bloque (elegirlo o arrastrarlo,
+  RF-9, RF-10) y, si no hay nada, girar; los segmentos que no cuentan no tapan al bloque. El programa
+  puede preguntar qué segmento hay bajo un punto de la pantalla, como con los bloques.
+- **RF-25** (estado): MIENTRAS el cursor esté sobre un segmento (RF-24) para el que el programa haya dado un
+  texto, EL SISTEMA mostrará ese texto como dato rápido y lo emitirá para la barra de estado, como RF-11 con
+  los bloques; un segmento sin texto no tapa el dato del bloque que haya debajo.
+
+Asas:
+
+- **RF-26** (opcional): DONDE el programa dé asas, EL SISTEMA dibujará cada una en su punto como un cuadrado
+  en el color que le dé el programa (por defecto, el de selección del tema), mientras los segmentos que
+  mueve estén a la vista, y pondrá el cursor de mover en cuatro direcciones al pasar a menos de 6 píxeles
+  de ella; pulsar ahí empezará a arrastrarla, sin cambiar la selección. Cada asa mueve los extremos de
+  segmento que le asigne el programa, de una o de varias capas, todos con su mismo desplazamiento.
+- **RF-27** (ubicuo): EL SISTEMA moverá cada asa según la restricción que le dé el programa: sobre una
+  superficie de contexto, al punto de esa superficie que se ve más cerca del cursor (sobre ella, o a menos
+  de 10 píxeles de su dibujo) y, entre los que se ven igual de cerca, al más cercano en 3D a donde estaba el
+  asa (así sigue por la pared que se agarró y, con la superficie de canto, conserva su profundidad); sobre
+  un plano, al punto del plano bajo el cursor; o libre, en el plano de la pantalla que pasa por el punto
+  donde empezó el arrastre. La restricción vale aunque la superficie esté oculta.
+- **RF-28** (opcional): DONDE el asa pida enganche a una o varias clases (vértices de bloques, de
+  superficies o de segmentos), EL SISTEMA la llevará al vértice de esas clases más cercano al cursor en
+  pantalla a menos de 10 píxeles, aunque no esté en su restricción, y, entre los que se ven igual de cerca,
+  al más cercano en 3D a donde estaba el asa; si no hay ninguno, al punto de su restricción (RF-27). Solo
+  cuentan los vértices dibujados y en su sitio (de bloques y capas mostrados, de superficies que se ven, de
+  ningún bloque fuera de su sitio ni de segmentos atados a él) y nunca los de los segmentos que mueve el
+  propio asa. Un asa enganchada se dibuja más grande y llena.
+- **RF-29** (evento): CUANDO se mueva un asa, EL SISTEMA dibujará los extremos que mueve desplazados lo
+  mismo que ella y emitirá la clave del asa y su punto nuevo (metros, ejes de la spec 002); CUANDO se
+  suelte, emitirá lo mismo como arrastre terminado, y los segmentos quedarán así hasta que el programa le
+  pase datos nuevos.
+- **RF-30** (evento): CUANDO se pulse Escape durante el arrastre de un asa, o el programa pase datos nuevos
+  o cambie la disposición de los paneles mientras se arrastra, EL SISTEMA devolverá los extremos a su punto
+  de partida y emitirá que el arrastre se ha cancelado (como RF-20).
+- **RF-31** (no deseado): SI alguno de los segmentos que mueve un asa está atado a un bloque fuera de su
+  sitio (separado con el deslizador, hacia fuera o hacia dentro, o arrastrado, RF-8, RF-9), ENTONCES EL
+  SISTEMA no dibujará el asa ni dejará arrastrarla, y al pasar sobre su punto lo dirá en el texto de
+  estado («Put the blocks back in place to move the ends» / «Devuelve los bloques a su sitio para mover
+  los extremos»).
+
+Reglas:
+
+- **RF-32** (ubicuo): EL SISTEMA dibujará en cada panel con reglas (RF-33) una banda en su borde inferior y
+  otra en su borde izquierdo, con el fondo del tema, y moverá hacia dentro lo que dibuja encima (ejes,
+  norte, nombre del panel); las numerará con la coordenada a lo largo del eje horizontal (hacia la
+  derecha) y del vertical (hacia arriba) de la pantalla, medida desde un origen que da el programa (por
+  defecto, el (0, 0, 0)) y escrita en la unidad que da el programa (un factor desde el metro y su símbolo,
+  que la regla muestra; por defecto, metros, «m»). Las marcas numeradas irán a pasos de 1, 2 o 5 × 10ⁿ, el
+  menor con el que queden separadas al menos 60 píxeles y más que el número más ancho; los números de la
+  regla vertical, girados; con los decimales que pida el paso y punto decimal, como el resto de la suite.
+- **RF-33** (estado): MIENTRAS un panel esté en proyección paralela mirando como su vista ortogonal
+  (planta, alzado o perfil) o una cara del cubo, EL SISTEMA dibujará sus reglas; en la perspectiva, después
+  de girar el panel con el ratón o con una cámara del programa que no mire así (RF-35), no las dibujará;
+  desplazar y acercar las conservan, y elegir la vista o una cara del cubo las devuelve. Las reglas son una
+  capa más que se oculta y se muestra con una orden siempre habilitada, «Rulers in orthogonal views» /
+  «Reglas en las vistas ortogonales», cuyo nombre dice dónde salen (RF-12, RF-19); entran en la imagen
+  (RF-13) y en las opciones (RF-22).
+
+Nombres de panel y cámara:
+
+- **RF-34** (opcional): DONDE el programa dé el nombre de una vista (planta, alzado, perfil o perspectiva),
+  ya traducido, EL SISTEMA lo rotulará en su panel y en la imagen en lugar del suyo (RF-5); un nombre vacío
+  vuelve al de la vista. Al cambiar de idioma, el programa da los nombres otra vez.
+- **RF-35** (ubicuo): EL SISTEMA dejará al programa fijar la cámara de un panel (punto mirado, dirección de
+  mirada, arriba, distancia, proyección paralela o cónica, escala y, si quiere, la vista que es), guardando
+  o no la anterior para «Previous view» (RF-7), y redibujará y avisará del cambio de vista como con sus
+  propias órdenes. La cámara cuenta como la vista que dice el programa (para RF-33 y el nombre del panel)
+  solo si mira como ella (a 10⁻⁶ en la dirección unitaria; en una vista paralela, también en paralela); si
+  no, cuenta como girada.
+- **RF-37** (opcional): DONDE el programa pase datos nuevos pidiendo conservar las cámaras, EL SISTEMA no
+  encuadrará (excepción de RF-6): para lo que se edita desde la vista, como un bulón movido por sus asas o
+  una medida, sin que la vista salte.
+
+Datos inválidos:
+
+- **RF-36** (no deseado): SI los textos de una capa de segmentos no son tantos como sus segmentos, un asa no
+  mueve ningún extremo o nombra una capa, un segmento o un extremo que no existen, dos asas tienen la misma
+  clave, una restricción nombra una superficie que no existe o un plano de normal nula o no finita, un
+  enganche nombra una clase que no existe, el origen o el factor de las reglas no son finitos o el factor no
+  es positivo, se da un nombre a una vista que no existe, o la cámara que se fija es de un panel que no
+  existe, no es finita o tiene la dirección de mirada nula o paralela a «arriba», ENTONCES EL SISTEMA
+  lanzará `ValueError` al recibirlo (como RF-17).
+
+Requisitos no funcionales del cambio:
+
+- **Rendimiento** (las condiciones de arriba): arrastrar un asa, con enganche, a 30 imágenes por segundo o
+  más (un paso con su dibujo en menos de 33 ms) con 200 bloques, una superficie de contexto de 5000
+  triángulos y 2000 segmentos; hallar el segmento bajo el cursor entre 2000 en menos de 5 ms
+  **[SIN FUENTE]**.
+- **Exactitud**: el segmento elegido, las asas, el vértice enganchado y las marcas de las reglas caen a
+  menos de 1 píxel de donde VTK proyecta el mismo punto, como lo demás que se dibuja encima; el punto de un
+  asa sobre un plano o una superficie está en ella a 10⁻⁹ relativo al tamaño de la escena.
+- **Idiomas**: el texto de RF-31, la orden de RF-33 y el símbolo por defecto de las reglas, por `tr()` en
+  los dos idiomas.
+
+UX del cambio: B4 (el segmento elegido con forma y color, como el bloque; el asa enganchada, con forma), B6
+(las asas que no se pueden arrastrar dicen por qué, RF-31; la orden de las reglas nunca está gris y su
+nombre dice dónde salen, RF-33), B8 (Escape cancela solo el arrastre del asa, RF-30), B10 (rótulos de panel
+legibles también en un pozo, RF-34), B12 (las reglas con su unidad, RF-32). La lista por pieza se marca
+otra vez al validar el cambio.
+
+Decisiones del cambio (entrevista y aprobación de la propietaria, 2026-12-11):
+
+- **Restricción de un asa**: plano, superficie de contexto o libre. La petición decía «sobre un plano dado,
+  o libre», pero la cabeza de un bulón suelto va sobre la excavación, que es un tubo curvo: con un plano,
+  el programa tendría que corregir el punto en cada movimiento. Descartadas: solo plano o libre (lo
+  pedido); que el programa devuelva el punto corregido en cada movimiento.
+- **Enganche en la vista**: el asa que lo pide va al vértice dibujado más cercano a 10 píxeles, la regla de
+  I-011 (decisión 23), la misma para los dos programas. Descartadas: que corrija el programa en cada
+  movimiento; sin enganche (el asa saltaría al soltar).
+- **Reglas**: la distancia a lo largo de los ejes de la pantalla desde un origen del programa. Con azimut 0
+  en planta son las coordenadas Este y Norte; en el túnel, sus coordenadas locales con el origen que elija
+  I-011. Descartadas: coordenadas globales (con otro azimut no avanzan a paso constante a lo largo del
+  borde). Ocultas en perspectiva (sin escala constante) y después de girar el panel: la distancia en
+  pantalla ya no corresponde a ejes con sentido.
+- **Una sola selección**: un bloque o un segmento, como la selección única del programa (RF-10).
+  Descartadas: dos selecciones independientes; que la vista no resalte y lo haga el programa con sus
+  datos.
+- **La cámara que se pide hoy no cambia** (RF-35): devolver una copia en vez de la cámara que la vista usa
+  rompería a I-011 (su decisión 13 copia campos en ella); es un cambio incompatible que, si se quiere, se
+  anuncia una versión antes (regla 5 de «Un núcleo y dos programas»). No entra en este cambio.
+
+Decisiones de la reevaluación del 2026-12-11 (la propietaria encargó resolver las dudas razonándolas; las
+fuentes son la ayuda del programa de túneles de referencia —bulones sueltos, medida de longitudes y
+ángulos, coordenadas 3D, nombres de las vistas ortogonales— y su captura 050; para su revisión):
+
+- **Las asas no dependen de la selección** (cambia lo aprobado: «las asas solo en el segmento elegido»).
+  En la referencia, al mover bulones sueltos se ven las asas de **todos** los bulones a la vez, y las de la
+  medida se ven siempre; el programa decide cuándo las da (en su modo de mover bulones o de medir). Asas
+  solo en el elegido obligarían a un clic más por bulón y no tapan menos, porque el programa ya las quita
+  fuera de su modo. El cursor de mover en cuatro direcciones sobre el asa es el de la referencia.
+- **Un asa mueve un conjunto de extremos con su desplazamiento** (RF-26, RF-29; dudas 12 y la del bulón
+  entero). La referencia mueve la cabeza de un bulón suelto **trasladando el bulón entero** (longitud y
+  orientación iguales; solo cambia el punto de instalación sobre la excavación) y el final, solo él (cambia
+  orientación y longitud). Y el ángulo ABC de la medida de I-011 son dos segmentos que comparten B. Las
+  tres cosas son la misma regla: un asa en P₀ con un conjunto de extremos; al llevarla a P, cada extremo
+  se desplaza P − P₀. Cabeza: los dos extremos del bulón; final: uno; B: el final de AB y el principio de
+  BC. Descartadas: un asa por extremo (no traslada el bulón ni mueve B de una vez); que la vista deduzca
+  los extremos que coinciden (frágil con números reales).
+- **Sobre una superficie, el punto que se ve más cerca y, a igualdad, el más cercano al anterior** (RF-27,
+  duda 4). El rayo del cursor corta un tubo dos veces; un arrastre es un movimiento continuo, así que el
+  asa sigue por la pared que se agarró (la intersección más cercana en 3D a la posición anterior). Y en el
+  alzado que mira a lo largo del túnel la pared se ve de canto: el rayo no la corta, pero su dibujo es el
+  contorno de la sección; tomar el punto de la superficie que se ve a menos de 10 píxeles y, entre todos
+  los de la misma línea de mirada, el más cercano a la posición anterior, mueve la cabeza por el contorno
+  **conservando su posición a lo largo del túnel**, que es lo que se espera en esa vista (la referencia
+  aconseja mover los bulones en las vistas ortogonales). Los 10 píxeles, los mismos del enganche.
+- **Plano bajo el cursor sin umbral de canto** (RF-27, duda 5). Con proyección paralela el rayo es una
+  recta y con cónica una semirrecta: si no corta el plano (paralelo, o detrás del ojo), el asa no se mueve;
+  si lo corta muy lejos, el punto es correcto aunque sensible. Un umbral de ángulo sería una cifra sin
+  fuente que deja el asa quieta en casos válidos; descartado.
+- **Enganche por clases, a lo dibujado y en su sitio, con desempate por continuidad** (RF-28, dudas 6 y
+  7). La referencia engancha a vértices de cuñas, de la excavación y de bulones, con el enganche de cada
+  clase activable por el usuario: las clases las pide el asa (el programa las enciende y apaga). Solo lo
+  dibujado, porque engancharse a algo que no se ve sorprende; no se exige que no esté tapado, porque en las
+  vistas ortogonales (donde la referencia aconseja medir) casi todo vértice está detrás de algo. En el
+  alzado a lo largo del túnel los anillos de la excavación caen en el mismo píxel: entre los igual de
+  cercanos en pantalla gana el más cercano en 3D al asa, por la misma razón que en RF-27. Los vértices de
+  un bloque fuera de su sitio no cuentan: su punto dibujado no está en las coordenadas de los datos
+  (le falta la separación), así que la medida sería de una geometría que no existe. Asa enganchada más
+  grande y llena: la referencia la agranda y la pasa de punteada a llena.
+- **Señales de la selección única** (RF-23, dudas 1, 2 y 14). Al quitar un bloque por elegir un segmento
+  se emite su selección vacía, para que la tabla del programa no siga marcando el bloque; un programa sin
+  capas elegibles nunca recibe nada nuevo (compatible). Elegir desde el programa no emite, como RF-10. Si
+  unos datos nuevos ya no tienen el segmento elegido (o su capa deja de ser elegible), la selección se
+  quita sin emitir, como hoy con los bloques.
+- **Qué segmentos cuentan y el orden al pulsar** (RF-24, dudas 3, 10 y 11). Un segmento cuenta para el
+  clic solo si su capa es elegible y para el dato rápido solo si tiene textos; si no, no tapa al bloque
+  (hoy los bulones nunca le roban el clic a una cuña, y así sigue). Orden al pulsar: el cubo (se dibuja
+  encima de todo), el asa (encima de la escena), el segmento y luego el bloque: entre dos blancos que se
+  solapan gana el más pequeño (ley de Fitts: el bloque tiene mucha más superficie donde pulsar).
+- **Datos nuevos a mitad de un arrastre** (RF-30, duda 13): el arrastre se cancela; lo arrastrado puede ya
+  no existir. Por eso el programa no debe pasar datos durante el arrastre: la vista dibuja ella misma el
+  movimiento (RF-29).
+- **Encuadrar o no al recibir datos** (RF-37, duda 9). Encuadrar al cambiar el modelo es lo correcto (RF-6);
+  al soltar un asa, el programa pasa datos que solo cambian lo que el usuario está editando, y encuadrar
+  haría saltar la vista que el usuario acercó para afinar. Lo decide el programa, que sabe por qué cambian
+  los datos. Descartada: encuadrar solo si la caja cambia «mucho» (otra cifra sin fuente).
+- **Reglas en el sitio de lo de encima y con números largos** (RF-32, dudas 15 y 16). La referencia pone la
+  regla abajo y a la izquierda (su orden de ejes); los ejes, el norte y el nombre se apartan para no
+  quedar debajo. El paso de las marcas se elige también por el ancho del número, así que coordenadas UTM
+  (7 cifras) no se solapan; girar los números de la regla vertical evita una banda ancha. Los pasos de
+  1, 2 y 5 × 10ⁿ y los 60 píxeles **[SIN FUENTE]**.
+- **Cuándo una cámara del programa lleva reglas** (RF-33, RF-35, duda 8). Lo dice la geometría, no solo la
+  etiqueta: la cámara cuenta como la vista que dice el programa si mira como ella, y si no, como girada.
+  Así una planta con el norte arriba sigue siendo planta y una perspectiva «con el norte arriba» de I-011,
+  perspectiva.
+- **La orden de las reglas nunca está gris** (RF-33, dudas 19 y 20). Es una preferencia (dibujarlas donde
+  se puede), no un estado; su nombre dice dónde salen, así que no se apagan «sin decir por qué» (B6).
+- **Las tolerancias de 5, 6 y 10 píxeles** y los 5 ms **[SIN FUENTE]**: del orden del grosor de un segmento
+  (3 px) más un margen de pulso; los 10 de la medida, de I-011 (decisión 23).
+- **Sin asas en un bloque separado** (RF-31): su punto en pantalla no está en las coordenadas de los datos
+  ni sobre la superficie que lo restringe (el contexto no se separa).
+- **Los nombres de panel son solo el rótulo** (RF-34): las órdenes («Plan», «Front»…) del menú y del
+  contexto conservan los suyos **[SIN FUENTE]**; el pozo de I-011 solo necesitaba los rótulos.
+
+Fuera de alcance de este cambio:
+
+- Medir: sigue siendo del programa (I-011 RF-16). La vista da las asas y el enganche; el programa calcula la
+  medida (longitud, trend y plunge, componentes, ángulo) y la dibuja como segmentos.
+- Mover un segmento por un punto intermedio; asas en flechas, superficies o bloques.
+- El menú contextual propio de un segmento (la referencia tiene editar y borrar un bulón con el botón
+  derecho): el programa puede preguntar qué segmento hay bajo el cursor (RF-24) y montarlo.
+- Reglas en la perspectiva, rejillas y cotas.
+- Convertir unidades: el programa da el factor y el símbolo (spec 012).
+- Los modos del dato emergente («Max», «Min», «None»): el programa decide el texto de cada segmento.
+
+Criterios de finalización del cambio:
+
+- [ ] RF-23 a RF-37 con su test en verde y la suite entera en verde, sin tocar los tests de esta spec. (RF-23 a
+      RF-37 en verde el 2026-12-11; la suite, sin tiempos, en verde; fallan tiempos de otras specs con la
+      máquina cargada: falta repetirlos con ella libre. Ver la validación en `tasks.md`.)
+- [x] El rendimiento de esta spec y el del cambio, medidos y apuntados (`tasks.md`, T25 y la validación).
+- [x] La lista por pieza marcada otra vez, con capturas en los dos temas y los dos idiomas.
+- [ ] Demostración manual con pantalla: elegir un segmento, arrastrar la cabeza de un bulón por un tubo
+      (en perspectiva y en el alzado a lo largo del eje), su final libre, el vértice compartido de dos
+      segmentos y un extremo con enganche (la propietaria).
+- [ ] Respuesta a OGR InfraBlock en su prompt, con la etiqueta que lo trae.
 
 ## Dudas abiertas
 
