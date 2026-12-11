@@ -10,8 +10,9 @@
 > segmentos, dato rápido de un segmento, reglas, nombres de panel del programa, cámara fijada por el
 > programa y datos nuevos sin encuadrar, a petición de OGR InfraBlock): **aprobado** (2026-12-11), y
 > reevaluado y aprobado otra vez el mismo día con RF-23 a RF-36 corregidos y RF-37 nuevo; plan y tareas
-> aprobados; **implementado** el mismo día (T14 a T33). Pendientes: la serie de tiempos con la máquina libre
-> y la demostración manual de la propietaria.
+> aprobados; **implementado** el mismo día (T14 a T33) y publicado en la `v0.1.3` (2026-12-11, PR #31, a
+> petición de la propietaria). Pendientes: la serie de tiempos con la máquina libre y la demostración manual
+> de la propietaria.
 
 ## Dependencias
 
