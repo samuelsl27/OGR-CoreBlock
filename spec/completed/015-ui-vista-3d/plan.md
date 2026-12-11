@@ -218,3 +218,31 @@ No hay fórmulas de geotecnia. Lo que se prueba, con referencia externa o soluci
   spec; se ajustan en la demostración manual si la propietaria lo pide.
 - **Orden de las señales**: un programa que escuche las dos señales de selección recibe primero la vacía;
   dicho en el docstring y en el CHANGELOG para S-010 e I-011.
+
+## Cambio del 2026-12-11 (2): las reglas en los ejes del programa (RF-38)
+
+> Estado: **aprobado** (2026-12-11) por la propietaria. Sin código.
+
+Comprobación previa (regla 10): C-004, dura, hecha y sin cambios; la spec se escribió hoy contra el código
+de la `v0.1.3` (`ui/view3d/rulers.py`, `overlay.draw_rulers`), que es su reevaluación.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **`View3DData.ruler_axes=None`** o tres pares `(nombre, vector)` en los ejes globales, validados en `__post_init__` (tres, nombre no vacío, finitos, unitarios y ortogonales a 10⁻⁹; `ValueError` con el campo). Al final y con valor por defecto: compatible. | Tres vectores sin nombre: el nombre lo pide la decisión de la spec. Normalizar los vectores que llegan: un eje mal dado es un error del programa (RF-17). | RF-38, RF-36 |
+| **`rulers.edge_axis(dirección del borde, ejes)` → (nombre, signo)**: el eje de mayor \|coseno\| con la dirección del borde (derecha de la pantalla para la regla de abajo, arriba para la de la izquierda), el primero en un empate a 10⁻⁹, y el signo de ese coseno. `edge_coordinates` multiplica por ese signo el valor y el paso por píxel de cada borde: con el eje paralelo al borde, la cifra es f · (P − O) · eje exacta. `axis_ticks` ya acepta un paso por píxel negativo (las cifras crecen hacia la izquierda o hacia abajo). | Proyectar sobre el eje y no sobre el borde: con plunge depende de la profundidad (decisión de la spec). | RF-38 |
+| **El nombre, en el extremo de cada regla hacia el que crecen sus cifras**, como «Z (m)», en la banda (girado en la vertical); las marcas que lo taparían no se numeran. La esquina deja de escribir el símbolo cuando hay ejes: va con cada nombre. | En la esquina de 22 × 22 px: no caben dos nombres con su unidad. | RF-38 |
+| **El texto «%s (%s)»** pasa por `tr()` (el orden de nombre y unidad es del idioma); los nombres son del programa, ya traducidos. | — | RF-38, RF-16 |
+
+Archivos: `ui/view3d/model.py` (campo y validación), `ui/view3d/rulers.py` (`edge_axis`, signo en
+`edge_coordinates`), `ui/view3d/overlay.py` (nombres en los extremos), `ui/view3d/canvas.py` (pasar los
+ejes), `ui/i18n/es.py`, `CHANGELOG.md`. Interfaz pública: solo se añade.
+
+Validación: el caso de InfraBlock, cerrado. Trend 0 y plunge 0, ejes X = (1, 0, 0), Y = (0, 0, 1),
+Z = (0, −1, 0): la regla vertical de la planta tiene signo −1 y numera la coordenada Z de los puntos que
+`project` pone en ese píxel, a 1e-9, y crece hacia abajo; la horizontal del perfil, Z, crece hacia la
+izquierda. Con trend 30 y plunge 10, los signos esperados (cosenos de 0,985) y la distancia a lo largo del
+borde. Sin ejes, los tests de RF-32 sin tocar.
+
+Tests: `test_ui_view3d_model.py` (cada `ValueError`), `test_ui_view3d_rulers.py` (signo, nombre, empate,
+caso cerrado), `test_ui_view3d_canvas.py` (la imagen cambia con los ejes y el nombre sale en el extremo),
+`test_ui_texts.py` (el texto nuevo). Riesgo: ninguno de rendimiento (un producto escalar por borde).

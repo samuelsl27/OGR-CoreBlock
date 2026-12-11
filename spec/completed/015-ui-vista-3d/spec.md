@@ -13,6 +13,10 @@
 > aprobados; **implementado** el mismo día (T14 a T33) y publicado en la `v0.1.3` (2026-12-11, PR #31, a
 > petición de la propietaria). Pendientes: la serie de tiempos con la máquina libre y la demostración manual
 > de la propietaria.
+>
+> Cambio del 2026-12-11 (2) (RF-38 nuevo: las reglas en los ejes del programa, por el aviso de OGR
+> InfraBlock al adoptar la `v0.1.3`): **aprobado** (2026-12-11), con el nombre del eje; plan y tareas
+> aprobados; **implementado** el mismo día (T34 a T37). Irá en la `v0.1.4`.
 
 ## Dependencias
 
@@ -600,6 +604,55 @@ Criterios de finalización del cambio:
       (en perspectiva y en el alzado a lo largo del eje), su final libre, el vértice compartido de dos
       segmentos y un extremo con enganche (la propietaria).
 - [ ] Respuesta a OGR InfraBlock en su prompt, con la etiqueta que lo trae.
+
+## Cambio 2026-12-11 (2): las reglas en los ejes del programa (RF-38)
+
+[APROBADO 2026-12-11 por la propietaria, con el nombre del eje.] Aviso de OGR InfraBlock en
+`../../Promps/2026_12_11_coreblock_avisa_infrablock_v0.1.3.md` («Dos cosas que no encajan», punto 1), al
+adoptar la `v0.1.3`. Las reglas de RF-32 numeran a lo largo de los ejes de la pantalla. Los ejes locales de
+un túnel (X a la derecha, Y arriba, Z a lo largo del eje y hacia quien mira la sección, como el programa de
+túneles de referencia) son de mano derecha, igual que la pantalla. Aun así, con las vistas de RF-5 la
+planta tiene arriba −Z y el perfil tiene a la derecha −Z. Comprobado aquí con `camera.view_direction` de la
+`v0.1.3` para trend 0 y plunge 0 (cosenos 1) y para trend 30 y plunge 10 (cosenos 0,985). Esas dos reglas
+numerarían −Z, y el origen y el factor de RF-32 no pueden cambiar el signo de un solo eje. Por eso
+InfraBlock no ofrece las reglas (su decisión 46).
+
+- **RF-38** (opcional): DONDE el programa dé sus ejes (tres vectores unitarios y ortogonales en los ejes
+  globales, cada uno con un nombre), EL SISTEMA numerará cada regla de RF-32 con el signo del eje del
+  programa más alineado con su borde: el de mayor |coseno| con la dirección del borde en la pantalla. Las
+  cifras crecerán hacia donde apunta ese eje, también hacia la izquierda o hacia abajo. Seguirán siendo la
+  distancia a lo largo del borde desde el origen del programa, en su unidad: con el eje paralelo al borde,
+  su coordenada exacta. La regla escribirá el nombre de ese eje junto al símbolo de la unidad. Sin ejes, la
+  regla es la de RF-32.
+- RF-36 se amplía: SI los ejes no son tres, finitos, unitarios y ortogonales (a 10⁻⁹), o un nombre está
+  vacío, ENTONCES `ValueError` al recibirlos.
+
+Decisiones del cambio (2):
+
+- **Solo el signo y el nombre siguen al eje del programa, no la medida.** Con el eje inclinado respecto al
+  borde (un túnel con plunge, cuyo alzado sigue mirando en horizontal, RF-5), la coordenada del eje en un
+  punto del borde depende de la profundidad del punto, y no hay una sola cifra para ese píxel. La distancia
+  a lo largo del borde sí la tiene, y con el eje paralelo al borde coincide con la coordenada local.
+  Descartadas: numerar la coordenada del eje en el plano del foco (depende de dónde quede el foco al
+  desplazar la vista); numerar solo si el eje es paralelo al borde (en un túnel con plunge no habría
+  reglas).
+- **El nombre del eje en la esquina** (p. ej. «Z (m)»): con el signo cambiado, el usuario necesita saber
+  qué coordenada lee. InfraBlock no lo pedía; si la propietaria no lo quiere, se quita sin tocar lo demás.
+- **Empate** de dos ejes con el mismo |coseno| (a 10⁻⁹): el primero de los tres. En las vistas de RF-5
+  con ejes de túnel no ocurre.
+- Compatible: sin ejes, nada cambia. Irá en la `v0.1.4`.
+
+Validación: el caso de InfraBlock con solución cerrada. Trend 0 y plunge 0, ejes X = Este, Y = arriba,
+Z = Sur. La regla vertical de la planta numera Z (crece hacia abajo en la pantalla) y la horizontal del
+perfil también Z (crece hacia la izquierda), con el valor exacto de la coordenada a 1e-9. Con trend 30 y
+plunge 10, las mismas reglas con su signo y la distancia a lo largo del borde.
+
+Criterios de finalización del cambio (2):
+
+- [ ] RF-38 con su test en verde y la suite entera en verde. (RF-38 en verde; la suite, sin tiempos, en verde;
+      fallan tiempos de otras specs con la máquina cargada.)
+- [x] Captura del túnel de InfraBlock con las reglas en X, Y, Z en los dos idiomas.
+- [ ] Respuesta a OGR InfraBlock en su aviso, con la etiqueta que lo trae.
 
 ## Dudas abiertas
 
