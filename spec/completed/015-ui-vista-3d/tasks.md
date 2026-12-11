@@ -174,3 +174,223 @@ igual que en `main` antes de ella.
 solo con él, esos dos tests omiten con su motivo lo que comprueba el contexto translúcido
 (`tests/_view3d.py`, `translucency_drawn`); lo demás que comprueban sigue corriendo. Sigue pendiente
 el diagnóstico y la comprobación en un Mac con tarjeta gráfica.
+
+## Cambio del 2026-12-11: segmentos que se eligen, asas, reglas, nombres de panel y cámara (RF-23 a RF-37)
+
+> Estado: **aprobadas** (2026-12-11) por la propietaria. Spec y plan aprobados el mismo día (plan,
+> sección «Cambio del 2026-12-11»).
+
+Mismas reglas: en orden, cada tarea ≤ 30 min, tests primero, `[x]` con la suite en verde, una cada vez.
+Dependencias (regla 10, comprobado otra vez el 2026-12-11): C-004, dura, hecha y sin cambios desde la
+reevaluación de hoy; OGR-GUI `v0.2.1`. Los tests de la 015 no se tocan: protegen lo que ya hace la vista.
+
+Datos y geometría (sin Qt ni OpenGL):
+
+- [x] **T14** Datos: `Segments3D.pickable` y `tips`; `Handle3D` (extremos, restricción, plano, superficie,
+  enganche, color); `View3DData.handles`, `panel_names`, `ruler_origin`, `ruler_unit`;
+  `View3DOptions.show_rulers=False`. — RF-23, RF-25, RF-26, RF-32, RF-34, RF-36, RF-22
+  - Hecho cuando: en `tests/test_ui_view3d_model.py`, cada `ValueError` de RF-36 que es de los datos
+    (textos que no son tantos como los segmentos, asa sin extremos o con capa, índice o extremo que no
+    existen, claves de asa repetidas, superficie que no existe, normal nula o no finita, clase de enganche
+    desconocida, origen o factor no finitos, factor ≤ 0, nombre de una vista que no existe) y los valores
+    por defecto; un diccionario de opciones sin `show_rulers` da `False` y con ella la conserva; los
+    datos de la 015 construidos como antes dan lo mismo.
+  - Hecha el 2026-12-11: seis tests nuevos en `tests/test_ui_view3d_model.py`. Suite con `--skip-timed`:
+    `Passed: 1007  Failed: 0  Skipped: 30`. Entera: fallan 3 a 7 tests de tiempos de otras specs (geometría,
+    regla 9, estereográfica, resistencia, sostenimiento), que ya fallaban antes de tocar código, con solo
+    texto cambiado: la máquina está más lenta desde las 8:00 (decenas de procesos `python` ajenos a esta
+    sesión). Se repite la serie de tiempos con la máquina libre antes de cerrar el cambio (T33).
+- [x] **T15** Cámara: `matches_view` (paralela y mirando como su vista o su cara del cubo, a 10⁻⁶) y la
+  validación de una cámara que fija el programa. — RF-33, RF-35, RF-36
+  - Hecho cuando: en `tests/test_ui_view3d_camera.py`, las cuatro vistas con `front_trend` 0°, 30° y
+    200° y las seis caras cuentan; la perspectiva, una cámara girada 1e-3 rad y una de planta en cónica
+    no; `orbit` las deja sin contar y `pan` y `zoom` las conservan; una cámara no finita, de dirección
+    nula o paralela a «arriba», `ValueError`.
+- [x] **T16** Reglas, el cálculo (`ui/view3d/rulers.py`): coordenada de cada borde, paso 1-2-5 × 10ⁿ por
+  60 px y por el ancho del texto (una función que se pasa), decimales y marcas. — RF-32
+  - Hecho cuando: `tests/test_ui_view3d_rulers.py` (nuevo) en verde: planta con `front_trend` 0 da Este y
+    Norte; con 30°, la rotación cerrada; alzado, la cota en vertical; origen y factor 3,28084 con su
+    escala; el paso exacto para varios anchos de panel y de texto (también 7 cifras UTM), sin dos números
+    solapados; decimales con paso 0,5 y 0,02. A 1e-9.
+- [x] **T17** El segmento bajo el cursor (`ui/view3d/handles.py`): distancia en pantalla a cada segmento
+  proyectado, punto más cercano al rayo (Lumelsky 1985) y tapado por un bloque (`hit`). — RF-24
+  - Hecho cuando: `tests/test_ui_view3d_handles.py` (nuevo): los casos cerrados de Lumelsky (paralelos,
+    que se cruzan, el más cercano en un extremo) a 1e-12; a 4 px cuenta y a 6 no; de dos, el más cercano;
+    uno detrás de un bloque opaco no cuenta y delante sí; en paralela y en cónica.
+- [x] **T18** Restricciones «plano», «libre» y «superficie» con intersecciones: `hit` devuelve todas
+  (opción) y, de ellas, la más cercana en 3D al punto anterior. — RF-27
+  - Hecho cuando: en `tests/test_ui_view3d_handles.py`: plano inclinado y libre contra la intersección
+    cerrada a 1e-9; plano paralelo a la mirada y plano detrás del ojo en cónica, el asa no se mueve; en un
+    tubo cuadrado (x = ±a, z = ±a, eje y) visto en perspectiva, el asa en la pared del fondo sigue en ella
+    cuando el cursor pasa por delante de la pared cercana, a 1e-9.
+- [x] **T19** Restricción «superficie» sin intersección: aristas proyectadas a menos de 10 px, empate a
+  0,5 px, el punto más cercano en 3D al anterior, con interpolación correcta en perspectiva; una arista
+  que se ve como un punto entra entera. — RF-27
+  - Hecho cuando: en el tubo cuadrado visto en el alzado que mira por el eje (paralela), la cabeza recorre
+    el contorno con su y exacta (1e-9) al pasar por una esquina y por los cuatro lados; en perspectiva,
+    junto a la silueta, cae en la arista correcta (contra el punto que proyecta `project`, < 0,5 px); a
+    11 px de la silueta no se mueve.
+- [x] **T20** Enganche: vértices de las clases pedidas, solo dibujados y en su sitio, sin los del propio
+  asa, a menos de 10 px, empate por la distancia 3D al punto anterior; se dice si está enganchada. — RF-28
+  - Hecho cuando: en `tests/test_ui_view3d_handles.py`: engancha a un vértice de bloque, de superficie y
+    de segmento solo si su clase está pedida; no a un bloque oculto ni separado, ni a una capa oculta, ni
+    a la superficie con el contexto oculto u opacidad 0, ni a los extremos que mueve; de dos anillos del
+    tubo en el mismo píxel, el más cercano al asa; sin vértice cerca, el punto de la restricción.
+
+El lienzo (sin OpenGL: la escena desactivada):
+
+- [x] **T21** Selección única: estado bloque o (capa, índice), `segment_selection_changed`, clic en un
+  segmento elegible, en un bloque y en el vacío con sus señales en orden, `set_segment_selection` y
+  `set_selection` que no emiten y se quitan entre sí, `segment_at`, y `set_data` que quita sin emitir el
+  segmento que ya no existe o ya no es elegible. — RF-23, RF-24
+  - Hecho cuando: en `tests/test_ui_view3d_canvas.py`, los tres casos de RF-23 con la lista de señales
+    emitidas en su orden; un segmento no elegible delante de un bloque deja elegir el bloque; los tests
+    de selección de la 015 siguen en verde sin tocarlos.
+- [x] **T22** Dato rápido de un segmento: el texto del segmento bajo el cursor (capas con `tips`) en
+  `QToolTip` y `status_text`; uno sin texto deja el del bloque. — RF-25
+  - Hecho cuando: en `tests/test_ui_view3d_canvas.py`: sobre un segmento con texto, su texto; sobre uno
+    sin texto delante de un bloque, el del bloque; fuera, vacío; `pickable` no influye.
+- [x] **T23** El gesto del asa: orden al pulsar (cubo, asa a 6 px, segmento, bloque, giro), cursor de
+  mover en cuatro direcciones sobre un asa, arrastre con desplazamiento de sus extremos, `handle_moved`
+  y `handle_released` con el punto, Escape que devuelve y emite `handle_cancelled`. — RF-24, RF-26,
+  RF-29, RF-30, RF-9
+  - Hecho cuando: en `tests/test_ui_view3d_canvas.py`, con eventos de ratón: el orden de los cinco casos;
+    el cursor cambia; un asa con los dos extremos de un segmento lo traslada entero y otra con un extremo
+    de dos capas (el vértice B) mueve los dos; las señales con su punto; Escape deja los extremos donde
+    estaban y no cierra el diálogo que contiene la vista.
+- [x] **T24** Cancelar y esconder: `set_data`, `set_options` con otra disposición y `maximize` cancelan un
+  arrastre de asa; un asa con algún segmento atado a un bloque fuera de su sitio no se dibuja ni se
+  agarra, y sobre su punto `status_text` dice el texto de RF-31. — RF-30, RF-31
+  - Hecho cuando: en `tests/test_ui_view3d_canvas.py`: las tres cancelaciones emiten `handle_cancelled`;
+    con la separación a 0,3, a −0,3 y con un bloque arrastrado, el asa no se agarra y el texto sale; con
+    los bloques en su sitio vuelve.
+
+Dibujo:
+
+- [x] **T25** Escena: los segmentos como actores aparte (rehacer solo esos al mover un asa), con el
+  desplazamiento del asa y el segmento elegido en el color de selección y 3 px más grueso. Se mide el
+  paso del arrastre antes de seguir. — RF-23, RF-29, «Rendimiento»
+  - Hecho cuando: en `tests/test_ui_view3d_scene.py` (con OpenGL): el segmento elegido cambia los píxeles
+    en el color de selección y un bloque delante lo tapa; mover un asa no rehace los actores de los
+    bloques; medido en la carpeta temporal un paso de arrastre con 200 bloques, 5000 triángulos y 2000
+    segmentos (si pasa de 33 ms, se para y se avisa con lo medido).
+  - Medido el 2026-12-11 a 1366×768 con 200 bloques, 5000 triángulos, 2000 segmentos y enganche a las tres
+    clases: un paso (mover el asa, rehacer los segmentos, pintar la imagen y lo de encima) en 15,4 ms (el
+    mejor de tres; 16,7 y 40,3 los otros), sin rehacer los demás actores.
+- [x] **T26** Encima: asas (cuadrado de 9 px; 13 px y lleno si está enganchada; color del asa o de
+  selección) y nombres de panel del programa en la disposición de cuatro y en la sencilla. — RF-26,
+  RF-28, RF-31, RF-34
+  - Hecho cuando: en `tests/test_ui_view3d_canvas.py` y `test_ui_view3d_output.py`: el asa pinta su
+    color en su punto proyectado (< 1 px contra VTK con OpenGL) y más grande enganchada; la oculta de
+    T24 no pinta; el nombre del programa sale en su panel y uno vacío vuelve al de la vista.
+- [x] **T27** Reglas, el dibujo: bandas de 22 px con el fondo del tema, marcas, números (los de la vertical
+  girados) y símbolo; ejes, norte y nombre del panel dentro; solo donde `matches_view` y con
+  `show_rulers`. — RF-32, RF-33
+  - Hecho cuando: en `tests/test_ui_view3d_output.py`: con `show_rulers` la imagen cambia en las bandas
+    de planta, alzado y perfil y no en la perspectiva ni en una planta girada; desplazar y acercar las
+    conservan y elegir la vista las devuelve; las marcas sobre el píxel que proyecta VTK (< 1 px, con
+    OpenGL); los ejes no quedan bajo la banda.
+
+Cámara, datos y widget:
+
+- [x] **T28** `set_camera(key, camera, remember=True)` y `set_data(data, keep_cameras=False)` en el lienzo
+  y el widget. — RF-35, RF-36, RF-37, RF-6
+  - Hecho cuando: en `tests/test_ui_view3d_canvas.py`: la cámara fijada es la que se usa (una copia),
+    `remember` apila o no para «Previous view», `view_changed` se emite; una cámara que dice «plan» y no
+    mira como la planta cuenta como girada (sin reglas, sin nombre); panel inexistente, `ValueError`; con
+    `keep_cameras=True` las cámaras no cambian y sin él se encuadra como hoy.
+- [x] **T29** Widget: la orden `show_rulers` en el grupo de capas, marcable, siempre habilitada y con su
+  consejo; las señales y los métodos nuevos reenviados. — RF-19, RF-33, RF-23, RF-29, RF-30, RF-35
+  - Hecho cuando: en `tests/test_ui_view3d_widget.py`: la orden está en el menú del programa y en el
+    contextual (`ogr_ui.testing.menus`, ninguna inalcanzable), nunca gris, cambia `options_changed`; cada
+    señal nueva llega al widget.
+- [x] **T30** Textos en español: la orden y su consejo, el texto de RF-31 y el símbolo «m» en
+  `ui/i18n/es.py`; el censo. — RF-16 de la 015, RF-31, RF-32, RF-33
+  - Hecho cuando: `tests/test_ui_texts.py` en verde sin nada fuera del censo; al cambiar de idioma con la
+    vista abierta cambian la orden y el texto de RF-31.
+
+Cierre:
+
+- [x] **T31** Tiempos e interfaz pública: los dos tests de `TIMED` (paso de arrastre con enganche < 33 ms;
+  `segment_at` entre 2000 < 5 ms); `Handle3D` en `__init__.py` y `public.py`; docstrings con el orden de
+  las señales; `CHANGELOG.md` en «Sin publicar» (compatible, con los nombres nuevos). — «Rendimiento»,
+  RF-23, RF-26
+  - Hecho cuando: los dos tests en verde en la serie de tiempos del runner, `tests/test_public.py` en verde
+    y los textos escritos sin nombres de la regla 9.
+- [x] **T32** Capturas y lista por pieza: un talud con bulones elegibles y un túnel con la cabeza de un
+  bulón sobre el tubo, la medida con su vértice compartido y las reglas, en los dos idiomas y los dos
+  temas a 1366×768, con un script en el scratchpad. — UX del cambio
+  - Hecho cuando: la lista por pieza de la spec revisada otra vez con lo nuevo, con las capturas.
+- [x] **T33** Validación final del cambio: cada RF de RF-23 a RF-37 con su test y su resultado en una
+  sección «Validación del cambio» de este archivo; la suite entera en verde (también `--serial`); el
+  estado en la spec y en `spec/constitution/roadmap.md` como hecho. — RF-23 a RF-37
+  - Hecho cuando: el informe escrito con la salida de la suite y los tiempos medidos.
+
+Después, fuera de estas tareas y cuando la propietaria lo pida: la demostración manual con pantalla
+(criterio de finalización del cambio), la `v0.1.3` con las suites de los dos programas contra ella, y la
+respuesta a OGR InfraBlock en su prompt con la etiqueta.
+
+## Validación del cambio del 2026-12-11
+
+Archivos de test: M `test_ui_view3d_model.py`, Ca `test_ui_view3d_camera.py`, R `test_ui_view3d_rulers.py`
+(nuevo), Hd `test_ui_view3d_handles.py` (nuevo), C `test_ui_view3d_canvas.py`, Sc `test_ui_view3d_scene.py`,
+W `test_ui_view3d_widget.py`, O `test_ui_view3d_output.py`, T `test_ui_texts.py`. Los tests de la 015 no se
+han tocado.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-23 | C `test_a_block_or_a_segment_is_chosen_and_the_one_let_go_says_so_first`, `test_new_data_without_the_chosen_segment_lets_it_go_without_a_word`; Sc `test_the_chosen_segment_is_drawn_in_the_colour_of_the_selection_and_a_block_in_front_hides_it`; M `test_segments_can_be_chosen_and_carry_a_tip_each_by_default_neither` | verde |
+| RF-24 | Hd `test_the_nearest_points_of_a_line_and_a_segment_as_lumelsky` (Lumelsky 1985, 1e-12), `test_a_segment_is_under_the_cursor_within_five_pixels_and_the_nearest_wins`, `test_a_segment_behind_an_opaque_block_does_not_count_and_one_in_front_does`; C `test_a_handle_is_taken_before_a_segment_and_after_the_cube_and_the_cursor_says_so` (orden al pulsar) | verde |
+| RF-25 | C `test_the_data_tip_of_a_segment_and_of_the_block_behind_one_without_text` | verde |
+| RF-26 | C `test_a_handle_is_taken_before_a_segment_and_after_the_cube_and_the_cursor_says_so`, `test_the_handles_are_drawn_where_they_are_larger_and_filled_when_snapped`; M `test_a_handle_by_default_and_its_constraints` | verde |
+| RF-27 | Hd `test_on_a_plane_and_free_the_handle_goes_where_the_line_of_sight_meets_its_plane` (cerrada, 1e-9), `test_on_a_tube_the_handle_keeps_to_the_wall_it_was_taken_on` (cerrada, 1e-9), `test_on_a_tube_seen_along_its_axis_the_head_goes_round_the_section_at_the_same_chainage` (y exacta a 1e-9), `test_beside_the_outline_of_a_tube_in_perspective_the_handle_goes_to_the_edge_seen_nearest` | verde |
+| RF-28 | Hd `test_a_handle_snaps_only_to_the_classes_it_asks_for_and_to_what_is_drawn_in_place`, `test_a_handle_goes_to_the_vertex_seen_nearest_and_of_two_in_the_same_pixel_to_the_nearer`, `test_where_a_handle_goes_snapped_or_on_its_constraint`; C `test_the_handles_are_drawn_where_they_are_larger_and_filled_when_snapped` | verde |
+| RF-29 | C `test_dragging_a_handle_moves_its_ends_by_its_displacement_and_says_where_it_is` (bulón trasladado, final girado, vértice B común); Sc `test_moving_a_handle_builds_only_the_segments_again` | verde |
+| RF-30 | C `test_escape_puts_the_ends_back_and_leaves_the_dialog_open`, `test_new_data_a_new_layout_or_a_maximized_panel_let_a_handle_go` | verde |
+| RF-31 | C `test_a_handle_of_a_bolt_tied_to_a_block_out_of_place_is_not_taken_and_says_why` (separación ±0,05 y arrastre); T `test_the_3d_view_says_why_a_handle_cannot_be_taken_in_the_language_chosen` | verde |
+| RF-32 | R `test_in_plan_looking_north_the_rulers_are_east_and_north`, `test_with_another_azimuth_an_origin_and_feet_the_rulers_turn_move_and_scale`, `test_the_step_is_one_two_or_five_wide_enough_for_sixty_pixels_and_its_numbers`, `test_the_numbers_have_the_decimals_of_the_step_and_go_down_the_vertical_ruler`; C `test_the_marks_of_the_rulers_fall_on_the_coordinate_they_say` | verde |
+| RF-33 | Ca `test_a_camera_counts_as_its_view_only_while_it_looks_like_it`; C `test_the_rulers_are_in_the_orthogonal_panels_and_not_in_the_perspective`, `test_turning_a_panel_takes_its_rulers_away_and_choosing_its_view_gives_them_back`; W `test_the_command_of_the_rulers_is_in_the_menus_never_grey_and_says_where_they_are`; M `test_the_rulers_are_off_by_default_and_an_older_dictionary_keeps_them_off` | verde |
+| RF-34 | C `test_the_program_names_the_panels_and_an_empty_name_is_the_view_s_own`; M `test_the_data_checks_its_handles_names_and_rulers` | verde |
+| RF-35 | C `test_the_program_sets_the_camera_of_a_panel_with_or_without_the_history`; Ca `test_a_camera_of_the_program_is_checked_and_put_square`; W `test_the_new_signals_and_commands_reach_the_program` | verde |
+| RF-36 | M `test_each_bad_value_of_a_handle_is_a_value_error_that_names_it`, `test_the_data_checks_its_handles_names_and_rulers`, `test_segments_can_be_chosen_and_carry_a_tip_each_by_default_neither`; Ca `test_a_camera_of_the_program_is_checked_and_put_square`; C `test_the_program_sets_the_camera_of_a_panel_with_or_without_the_history` (panel inexistente) | verde |
+| RF-37 | C `test_new_data_keeping_the_cameras_does_not_frame_again`; W `test_the_new_signals_and_commands_reach_the_program` | verde |
+| Compatibilidad | M `test_data_of_spec_015_built_as_before_is_the_same`; los 13 archivos de tests de la 015, sin tocar | verde |
+| «Rendimiento» | O (en `TIMED`) `test_dragging_a_handle_with_snapping_runs_at_thirty_images_a_second_or_more` (paso de arrastre con enganche a las tres clases, 200 bloques, 5000 triángulos, 2000 segmentos, 1366×768: ≈ 15 ms, medido en T25), `test_the_segment_under_the_cursor_among_two_thousand_in_less_than_five_milliseconds` (≈ 2 ms) | verde |
+| «Exactitud» | Las asas, el segmento elegido y las marcas de las reglas se dibujan y se eligen con `project` y `ray`, que Sc `test_the_camera_projects_and_casts_rays_as_vtk_does` compara con VTK (< 0,5 px); C `test_the_marks_of_the_rulers_fall_on_the_coordinate_they_say` (< 1e-6 px contra `project`) | verde |
+| Regla 7 | `pickable`, `tips`, cada restricción, cada clase de enganche, el origen, el factor, el símbolo (en las capturas), `panel_names`, `show_rulers`, `remember` y `keep_cameras`: cada uno con un test de arriba que cambia lo dibujado o lo emitido | verde |
+
+Suite (2026-12-11): sin los tests de tiempos, `Passed: 1043  Failed: 0  Skipped: 32`. Entera, en serie:
+`Passed: 1066  Failed: 9`, todos tests de tiempos de otras specs (geometría, regla 9, resistencia,
+sostenimiento, editores, estereográfica) que no pasan por el código de este cambio; los de la vista 3D, los
+seis, en verde. Esos tiempos ya fallaban esta mañana con solo texto cambiado, antes de tocar código (el
+runner midió el procesador al 63 % ocupado por procesos ajenos a la sesión). **Falta** repetir la serie de
+tiempos con la máquina libre antes de publicar.
+
+Capturas (scratchpad de la sesión, `QT_QPA_FONTDIR=C:/Windows/Fonts`, 1366×768, en inglés y español y en
+los temas claro y oscuro): un túnel cuadrado en cuatro vistas con reglas, la cabeza de un bulón suelto
+arrastrada sobre el techo en el alzado y la medida A-B-C con su vértice común; el mismo con los nombres de
+panel de un pozo (planta «Front», alzado «Top»); un talud con tres bulones elegibles y uno elegido. Lista
+por pieza revisada otra vez con lo nuevo:
+
+- [x] En un menú y en el buscador: «Rulers in orthogonal views» es una acción más del grupo de capas, en el
+      menú del programa y en el contextual (`menus.unreachable` vacío); las asas y la selección se manejan
+      con el ratón, y el programa tiene sus órdenes propias (I-011: «Move Spot Bolts...»).
+- [x] Lo deshabilitado dice por qué: la orden de las reglas nunca está gris y su nombre y su consejo dicen
+      dónde salen; un asa que no se puede mover lo dice en la barra de estado (RF-31).
+- [x] Colores y formas: el segmento elegido, más grueso y en el color de selección; el asa enganchada, más
+      grande y llena; el color de cada asa es del programa (la referencia: roja al principio, azul al final).
+- [x] Cada número con su unidad: las reglas con el símbolo en su esquina.
+- [x] Cambiar un dato redibuja: arrastrar un asa, ≈ 15 ms por paso.
+- [x] Escape cancela solo el arrastre del asa, sin cerrar el diálogo.
+- [x] Se lee en español e inglés a 1366×768, claro y oscuro (capturas).
+- [x] Ningún nombre del programa de referencia (`tests/test_rule9.py` en verde).
+- [x] La lista de OGR-GUI: textos por `tr()` y en el censo («m», igual en los dos idiomas, en
+      `SAME_IN_SPANISH`), colores del tema en bandas y asas, probado sin pantalla y sin `exec()`.
+
+Visto en las capturas y **no** cambiado (anterior a este cambio): la etiqueta de un bloque puede quedar
+pegada al rótulo de un eje (en el alzado del túnel, «8» junto a «E»), y un asa en el borde de un panel puede
+quedar junto a su nombre. Si molesta, es una mejora aparte.
+
+Queda, fuera de estas tareas: la demostración manual con pantalla de la propietaria (criterio de
+finalización del cambio), la serie de tiempos con la máquina libre, la `v0.1.3` con las suites de los dos
+programas contra ella y la respuesta a OGR InfraBlock en su prompt.

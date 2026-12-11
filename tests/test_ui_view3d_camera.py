@@ -156,3 +156,61 @@ def test_the_cube_axes_and_north_on_the_screen():
     visible = {f[0] for f in cube_polygons(front)}
     assert visible == {"south"}
     assert np.allclose(north_on_screen(front), [0.0, 0.0], atol=1e-12)
+
+
+# ------------------------------------------------------------ change of 2026-12-11: RF-33, RF-35, RF-36
+
+
+def test_a_camera_counts_as_its_view_only_while_it_looks_like_it():
+    from ogr_coreblock.ui.view3d.camera import CUBE_FACES, matches_view, on_cube, orbit, pan, standard, zoom
+
+    for front in (0.0, 30.0, 200.0):
+        for view in ("plan", "front", "side"):
+            camera = standard(view, front, BOX, 640, 480)
+            assert matches_view(camera, front), (view, front)
+            assert matches_view(pan(zoom(camera, 1.7), 12.0, -5.0, 640, 480), front)  # pan and zoom keep it
+            turned = orbit(camera, 3.0, 0.0)
+            assert not matches_view(turned, front)
+            # a camera that says it is this view and looks 1e-3 rad away is turned
+            tilted = camera.copy()
+            axis = np.cross(tilted.direction, [0.3, 0.2, 0.9])
+            axis /= np.linalg.norm(axis)
+            tilted.direction = tilted.direction * math.cos(1e-3) + np.cross(axis, tilted.direction) * math.sin(1e-3)
+            assert not matches_view(tilted, front)
+            conic = camera.copy()
+            conic.parallel = False
+            assert not matches_view(conic, front)
+        assert not matches_view(standard("perspective", front, BOX, 640, 480), front)
+        for face in CUBE_FACES:
+            assert matches_view(on_cube(standard("perspective", front, BOX, 640, 480), face, BOX, 640, 480), front)
+    # the plan looks down whatever is up: a plan with north up is still a plan
+    plan = standard("plan", 30.0, BOX, 640, 480)
+    plan.up = np.array([0.0, 1.0, 0.0])
+    assert matches_view(plan, 30.0)
+    # a front of another azimuth is not this front
+    assert not matches_view(standard("front", 0.0, BOX, 640, 480), 30.0)
+
+
+def test_a_camera_of_the_program_is_checked_and_put_square():
+    from ogr_coreblock.ui.view3d.camera import Camera, checked_camera
+
+    camera = checked_camera(Camera(np.array([1.0, 2.0, 3.0]), np.array([0.0, 0.0, -2.0]),
+                                   np.array([0.0, 1.0, 0.5]), distance=20.0, parallel=True, scale=5.0, view="plan"))
+    assert np.allclose(camera.direction, [0, 0, -1]) and np.allclose(camera.up, [0, 1, 0])
+    assert (camera.distance, camera.parallel, camera.scale, camera.view) == (20.0, True, 5.0, "plan")
+    good = dict(focal=np.zeros(3), direction=np.array([0.0, 1.0, 0.0]), up=np.array([0.0, 0.0, 1.0]))
+    for change, word in ((dict(focal=np.array([0.0, np.nan, 0.0])), "focal"),
+                         (dict(direction=np.zeros(3)), "direction"),
+                         (dict(direction=np.array([np.inf, 0.0, 0.0])), "direction"),
+                         (dict(up=np.array([0.0, 2.0, 0.0])), "up"),
+                         (dict(up=np.zeros(3)), "up"),
+                         (dict(distance=0.0), "distance"),
+                         (dict(scale=np.nan), "scale"),
+                         (dict(angle=180.0), "angle")):
+        values = dict(good, **change)
+        try:
+            checked_camera(Camera(**values))
+        except ValueError as exc:
+            assert word in str(exc), (word, str(exc))
+        else:
+            raise AssertionError(f"no ValueError for {word}")

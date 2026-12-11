@@ -330,3 +330,458 @@ def test_a_double_click_on_a_panel_of_four_leaves_it_alone():
         assert (options.layout, options.view) == ("single", "side") and got["options"] == [options]
         assert canvas.camera().same(side)
         assert [k for k, _v, _r in canvas.panels()] == ["single"]
+
+
+# ------------------------------------------------------------ change of 2026-12-11: segments (RF-23 to RF-25)
+
+
+def _segment_data(**kwargs):
+    """The two blocks with: bolts that can be chosen, one in front of the second block and one in the
+    gap between the blocks; rods in front of the second block that cannot; labelled rods with tips."""
+
+    from ogr_coreblock.ui.view3d import Segments3D
+
+    bolts = Segments3D("bolts", "Bolts", [[3.3, -0.5, 0.2], [2.0, 0.0, 0.2]], [[3.3, -0.5, 0.8], [2.0, 0.0, 0.8]],
+                       "red", pickable=kwargs.pop("pickable", True), tips=kwargs.pop("bolt_tips", None))
+    rods = Segments3D("rods", "Rods", [[3.7, -0.5, 0.2]], [[3.7, -0.5, 0.8]], "blue")
+    labelled = Segments3D("labelled", "Labelled", [[1.5, 0.0, 0.2]], [[1.5, 0.0, 0.8]], "green",
+                          tips=("Bolt L1: 12 m",))
+    return _data(segments=(bolts, rods, labelled) + tuple(kwargs.pop("more", ())), **kwargs)
+
+
+def _record_selection(canvas):
+    got = []
+    canvas.selection_changed.connect(lambda key: got.append(("block", key)))
+    canvas.segment_selection_changed.connect(lambda layer, index: got.append(("segment", layer, index)))
+    return got
+
+
+def _click(canvas, at):
+    mouse(canvas, "press", at)
+    mouse(canvas, "release", at)
+
+
+def test_a_block_or_a_segment_is_chosen_and_the_one_let_go_says_so_first():
+    with _no_vtk():
+        canvas = _canvas(data=_segment_data())
+        got = _record_selection(canvas)
+        _click(canvas, _pixel(canvas, [3.3, -0.5, 0.5]))  # the bolt in front of the block: the bolt
+        assert got == [("segment", "bolts", 0)] and canvas.segment_selection() == ("bolts", 0)
+        assert canvas.selection() is None
+        _click(canvas, _pixel(canvas, [3.5, 0.0, 0.5]))  # the block: the bolt is let go first
+        assert got[1:] == [("segment", "", -1), ("block", "b2")] and canvas.segment_selection() is None
+        _click(canvas, _pixel(canvas, [2.0, 0.0, 0.5]))  # the bolt in the gap: the block is let go first
+        assert got[3:] == [("block", ""), ("segment", "bolts", 1)] and canvas.selection() is None
+        _click(canvas, (5, 5))  # the void: only the empty selection of what was chosen
+        assert got[5:] == [("segment", "", -1)]
+        _click(canvas, (5, 5))  # the void with nothing chosen: as before the change
+        assert got[6:] == [("block", "")]
+        _click(canvas, _pixel(canvas, [3.7, -0.5, 0.5]))  # rods that cannot be chosen do not hide the block
+        assert got[7:] == [("block", "b2")]
+        # the program chooses without anything emitted, and one choice lets the other go
+        canvas.set_segment_selection("bolts", 1)
+        assert canvas.segment_selection() == ("bolts", 1) and canvas.selection() is None
+        canvas.set_selection("b1")
+        assert canvas.selection() == "b1" and canvas.segment_selection() is None
+        canvas.set_segment_selection("rods", 0)  # not a layer that can be chosen: nothing
+        assert canvas.segment_selection() is None and canvas.selection() == "b1"
+        assert len(got) == 8
+        assert canvas.segment_at(QPointF(*_pixel(canvas, [3.3, -0.5, 0.5]))) == ("bolts", 0)
+        assert canvas.segment_at(QPointF(*_pixel(canvas, [3.7, -0.5, 0.5]))) is None
+
+
+def test_new_data_without_the_chosen_segment_lets_it_go_without_a_word():
+    with _no_vtk():
+        canvas = _canvas(data=_segment_data())
+        got = _record_selection(canvas)
+        canvas.set_segment_selection("bolts", 1)
+        canvas.set_data(_segment_data())
+        assert canvas.segment_selection() == ("bolts", 1)  # still there
+        canvas.set_data(_segment_data(pickable=False))
+        assert canvas.segment_selection() is None and got == []
+
+
+def test_the_data_tip_of_a_segment_and_of_the_block_behind_one_without_text():
+    with _no_vtk():
+        canvas = _canvas(data=_segment_data())
+        got = _record(canvas)
+        mouse(canvas, "move", _pixel(canvas, [1.5, 0.0, 0.5]), Qt.NoButton)  # labelled, not pickable
+        assert canvas.hover_text() == "Bolt L1: 12 m"
+        mouse(canvas, "move", _pixel(canvas, [3.3, -0.5, 0.5]), Qt.NoButton)  # a bolt with no text: the block
+        assert canvas.hover_text() == "FS: 0.80"
+        mouse(canvas, "move", (5, 5), Qt.NoButton)
+        assert got["status"] == ["Bolt L1: 12 m", "FS: 0.80", ""]
+        canvas.set_data(_segment_data(bolt_tips=("Bolt 1: 6 m", "Bolt 2: 6 m")))
+        mouse(canvas, "move", _pixel(canvas, [3.3, -0.5, 0.5]), Qt.NoButton)
+        assert canvas.hover_text() == "Bolt 1: 6 m"
+
+
+# ------------------------------------------------------------ change of 2026-12-11: handles (RF-26, RF-29 to RF-31)
+
+
+def _handle_data(tied=None, **handle_kwargs):
+    """In the plan: a bolt between the blocks with a handle at its head that moves it whole and one at
+    its tip; and a measure of two segments A-B, B-C with a handle at the shared B."""
+
+    from ogr_coreblock.ui.view3d import Handle3D, Segments3D
+
+    bolt = Segments3D("bolt", "Bolt", [[1.5, 0.2, 0.5]], [[2.5, 0.2, 0.5]], "red", pickable=True, block=tied)
+    ab = Segments3D("ab", "AB", [[0.2, 0.8, 1.0]], [[1.5, 0.8, 1.0]], "black")
+    bc = Segments3D("bc", "BC", [[1.5, 0.8, 1.0]], [[2.8, 0.8, 1.0]], "black")
+    handles = (Handle3D("head", [("bolt", 0, "start"), ("bolt", 0, "end")], **handle_kwargs),
+               Handle3D("tip", [("bolt", 0, "end")]),
+               Handle3D("B", [("ab", 0, "end"), ("bc", 0, "start")]))
+    return _data(segments=(bolt, ab, bc), handles=handles)
+
+
+def _record_handles(canvas):
+    got = []
+    canvas.handle_moved.connect(lambda key, p: got.append(("moved", key, tuple(np.round(p, 9)))))
+    canvas.handle_released.connect(lambda key, p: got.append(("released", key, tuple(np.round(p, 9)))))
+    canvas.handle_cancelled.connect(lambda key: got.append(("cancelled", key)))
+    return got
+
+
+def _plan_canvas(data, parent=None):
+    canvas = _canvas(parent, data=data)
+    canvas.show_view("plan")
+    return canvas
+
+
+def _metres_a_pixel(canvas):
+    return canvas.camera().scale / (canvas.panels()[0][2].height() / 2.0)
+
+
+def test_a_handle_is_taken_before_a_segment_and_after_the_cube_and_the_cursor_says_so():
+    from ogr_coreblock.ui.view3d.overlay import cube_centre
+
+    with _no_vtk():
+        canvas = _plan_canvas(_handle_data())
+        got = _record_selection(canvas)
+        head = _pixel(canvas, [1.5, 0.2, 0.5])
+        assert canvas.handle_at(QPointF(head[0] + 5.0, head[1])) == "head"
+        assert canvas.handle_at(QPointF(head[0] + 7.0, head[1])) is None
+        _click(canvas, head)  # on the handle at the start of a bolt that can be chosen: the handle, no choice
+        assert got == [] and canvas.segment_selection() is None
+        _click(canvas, _pixel(canvas, [2.0, 0.2, 0.5]))  # on the bolt away from its ends: the bolt
+        assert got == [("segment", "bolt", 0)]
+        mouse(canvas, "move", head, Qt.NoButton)
+        assert canvas.cursor().shape() == Qt.SizeAllCursor
+        mouse(canvas, "move", _pixel(canvas, [2.0, 0.2, 0.5]), Qt.NoButton)
+        assert canvas.cursor().shape() == Qt.ArrowCursor
+        # the cube is before everything: a click on it looks at its face
+        rect = canvas.panels()[0][2]
+        centre = cube_centre(rect)
+        _click(canvas, (centre.x(), centre.y()))
+        assert canvas.camera().view == "top"
+
+
+def test_dragging_a_handle_moves_its_ends_by_its_displacement_and_says_where_it_is():
+    with _no_vtk():
+        canvas = _plan_canvas(_handle_data())
+        got = _record_handles(canvas)
+        k = _metres_a_pixel(canvas)
+        head = _pixel(canvas, [1.5, 0.2, 0.5])
+        mouse(canvas, "press", head)
+        mouse(canvas, "move", (head[0] + 30.0, head[1]))
+        mouse(canvas, "move", (head[0] + 30.0, head[1] - 20.0))
+        mouse(canvas, "release", (head[0] + 30.0, head[1] - 20.0))
+        moved = np.array([1.5 + 30.0 * k, 0.2 + 20.0 * k, 0.5])  # free: on the screen's plane, its height kept
+        bolt = canvas.data().segments[0]
+        starts, ends = canvas.segment_points(bolt)
+        assert np.allclose(starts[0], moved, atol=1e-9) and np.allclose(ends[0], moved + [1.0, 0.0, 0.0], atol=1e-9)
+        assert [g[0] for g in got] == ["moved", "moved", "released"]
+        assert np.allclose(got[-1][2], moved, atol=1e-8) and got[-1][1] == "head"
+        # the tip moves only the end: the bolt turns and stretches
+        tip = _pixel(canvas, ends[0])
+        mouse(canvas, "press", tip)
+        mouse(canvas, "move", (tip[0], tip[1] + 40.0))
+        mouse(canvas, "release", (tip[0], tip[1] + 40.0))
+        starts2, ends2 = canvas.segment_points(bolt)
+        assert np.allclose(starts2[0], moved, atol=1e-9)
+        assert np.allclose(ends2[0], ends[0] - [0.0, 40.0 * k, 0.0], atol=1e-9)
+        # the shared vertex of a measure moves both segments
+        b = _pixel(canvas, [1.5, 0.8, 1.0])
+        mouse(canvas, "press", b)
+        mouse(canvas, "move", (b[0] - 25.0, b[1]))
+        mouse(canvas, "release", (b[0] - 25.0, b[1]))
+        ab, bc = canvas.data().segments[1], canvas.data().segments[2]
+        new_b = np.array([1.5 - 25.0 * k, 0.8, 1.0])
+        assert np.allclose(canvas.segment_points(ab)[1][0], new_b, atol=1e-9)
+        assert np.allclose(canvas.segment_points(bc)[0][0], new_b, atol=1e-9)
+        assert np.allclose(canvas.segment_points(ab)[0][0], [0.2, 0.8, 1.0])  # A stays
+
+
+def test_escape_puts_the_ends_back_and_leaves_the_dialog_open():
+    _app()
+    with _no_vtk():
+        dialog = QDialog()
+        QVBoxLayout(dialog)
+        canvas = _plan_canvas(_handle_data(), dialog)
+        dialog.layout().addWidget(canvas)
+        dialog.resize(600, 400)
+        dialog.show()
+        canvas.show_view("plan")
+        got = _record_handles(canvas)
+        head = _pixel(canvas, [1.5, 0.2, 0.5])
+        mouse(canvas, "press", head)
+        mouse(canvas, "move", (head[0] + 30.0, head[1]))
+        assert key(canvas, Qt.Key_Escape)
+        assert np.allclose(canvas.segment_points(canvas.data().segments[0])[0][0], [1.5, 0.2, 0.5])
+        assert got[-1] == ("cancelled", "head") and dialog.isVisible()
+        mouse(canvas, "release", (head[0] + 30.0, head[1]))
+        assert got[-1] == ("cancelled", "head")  # nothing after the release
+        dialog.close()
+
+
+def test_new_data_a_new_layout_or_a_maximized_panel_let_a_handle_go():
+    from dataclasses import replace
+
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    with _no_vtk():
+        for how in ("data", "layout", "maximize"):
+            canvas = _plan_canvas(_handle_data())
+            if how == "maximize":
+                canvas.set_options(View3DOptions(layout="quad"))
+                rect = [r for k, _v, r in canvas.panels() if k == "plan"][0]
+                head = _pixel(canvas, [1.5, 0.2, 0.5], "plan")
+            else:
+                head = _pixel(canvas, [1.5, 0.2, 0.5])
+            got = _record_handles(canvas)
+            mouse(canvas, "press", head)
+            mouse(canvas, "move", (head[0] + 15.0, head[1]))
+            if how == "data":
+                canvas.set_data(_handle_data())
+            elif how == "layout":
+                canvas.set_options(replace(canvas.options(), layout="quad"))
+            else:
+                canvas.maximize("plan")
+            assert got[-1] == ("cancelled", "head"), how
+            assert np.allclose(canvas.segment_points(canvas.data().segments[0])[0][0], [1.5, 0.2, 0.5])
+            mouse(canvas, "release", (head[0] + 15.0, head[1]))
+            assert rect is not None if how == "maximize" else True
+
+
+def test_a_handle_of_a_bolt_tied_to_a_block_out_of_place_is_not_taken_and_says_why():
+    from dataclasses import replace
+
+    with _no_vtk():
+        canvas = _plan_canvas(_handle_data(tied="b1"))
+        head = _pixel(canvas, [1.5, 0.2, 0.5])
+        assert canvas.handle_at(QPointF(*head)) == "head"
+        # out of place a little, so that the handle stays in the panel
+        for separate in (lambda c: c.set_options(replace(c.options(), separation=0.05)),
+                         lambda c: c.set_options(replace(c.options(), separation=-0.05)),
+                         lambda c: c._drags.__setitem__(0, 0.2)):
+            separate(canvas)
+            point = _pixel(canvas, canvas.handle_point(canvas.data().handles[0]))
+            assert canvas.handle_at(QPointF(*point)) is None and canvas.handle_at(QPointF(*point), blocked=True) == "head"
+            assert not canvas.handle_shown(canvas.data().handles[0])
+            mouse(canvas, "move", point, Qt.NoButton)
+            assert canvas.hover_text() == "Put the blocks back in place to move the ends"
+            canvas.set_options(replace(canvas.options(), separation=0.0))
+            canvas.reset_drags()
+            assert canvas.handle_at(QPointF(*head)) == "head"
+            mouse(canvas, "move", (5, 5), Qt.NoButton)
+
+
+def _green_pixels(image, x, y, half=9):
+    count = 0
+    for i in range(int(x) - half, int(x) + half + 1):
+        for j in range(int(y) - half, int(y) + half + 1):
+            c = image.pixelColor(i, j)
+            count += c.green() > 200 and c.red() < 60 and c.blue() < 60
+    return count
+
+
+def test_the_handles_are_drawn_where_they_are_larger_and_filled_when_snapped():
+    from dataclasses import replace
+
+    from ogr_coreblock.ui.view3d import Handle3D
+
+    with _no_vtk():
+        data = _handle_data()
+        green = Handle3D("head", data.handles[0].ends, colour="#00ff00")
+        data = replace(data, handles=(green,) + data.handles[1:])
+        canvas = _plan_canvas(data)
+        x, y = _pixel(canvas, [1.5, 0.2, 0.5])
+        plain = _green_pixels(canvas.render_image(600, 400), x, y)
+        assert 30 < plain < 100  # the outline of a square of 9 px, 2 px wide
+        canvas._snapped = "head"
+        snapped = _green_pixels(canvas.render_image(600, 400), x, y)
+        assert snapped > 100 and snapped > plain  # 13 px, filled
+        canvas._snapped = None
+        tied = _handle_data(tied="b1")
+        tied = replace(tied, handles=(Handle3D("head", tied.handles[0].ends, colour="#00ff00"),) + tied.handles[1:])
+        canvas.set_data(tied)
+        canvas.set_options(replace(canvas.options(), separation=0.05))
+        x, y = _pixel(canvas, canvas.handle_point(canvas.data().handles[0]))
+        assert _green_pixels(canvas.render_image(600, 400), x, y) == 0  # out of place: not drawn (RF-31)
+        canvas.set_options(replace(canvas.options(), show_segments=False, separation=0.0))
+        x, y = _pixel(canvas, [1.5, 0.2, 0.5])
+        assert _green_pixels(canvas.render_image(600, 400), x, y) == 0  # its bolt is not drawn
+
+
+def test_the_program_names_the_panels_and_an_empty_name_is_the_view_s_own():
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    with _no_vtk():
+        canvas = _canvas(options=View3DOptions(layout="quad"), size=(800, 600))
+        own = canvas.render_image(800, 600)
+        canvas.set_data(_data(panel_names={"front": "Top", "plan": "", "side": "Side"}))
+        assert [canvas.panel_title(v) for v in ("plan", "perspective", "front", "side")] == \
+            ["Plan", "Perspective", "Top", "Side"]
+        named = canvas.render_image(800, 600)
+        corner = [(x, y) for x in range(300, 400) for y in range(570, 600)]  # the name of the front panel
+        assert any(own.pixelColor(x, y) != named.pixelColor(x, y) for x, y in corner)
+        canvas.set_options(View3DOptions(layout="single", view="front"))
+        assert canvas.panel_title(canvas.camera().view) == "Top"
+
+
+# ------------------------------------------------------------ change of 2026-12-11: rulers (RF-32, RF-33)
+
+
+def _band(image, rect):
+    """The pixels of the bands of the rulers of a panel: its bottom and its left, 22 px."""
+
+    out = []
+    for x in range(int(rect.left()), int(rect.right()), 3):
+        for y in range(int(rect.bottom()) - 21, int(rect.bottom()), 3):
+            out.append(image.pixelColor(x, y).rgb())
+    for y in range(int(rect.top()), int(rect.bottom()), 3):
+        for x in range(int(rect.left()), int(rect.left()) + 21, 3):
+            out.append(image.pixelColor(x, y).rgb())
+    return out
+
+
+def test_the_rulers_are_in_the_orthogonal_panels_and_not_in_the_perspective():
+    from dataclasses import replace
+
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    with _no_vtk():
+        canvas = _canvas(options=View3DOptions(layout="quad"), size=(800, 600))
+        rects = {k: r for k, _v, r in canvas.panels()}
+        off = canvas.render_image(800, 600)
+        canvas.set_options(replace(canvas.options(), show_rulers=True))
+        on = canvas.render_image(800, 600)
+        for key in ("plan", "front", "side"):
+            assert canvas.has_rulers(canvas.camera(key))
+            assert _band(on, rects[key]) != _band(off, rects[key]), key
+        assert not canvas.has_rulers(canvas.camera("perspective"))
+        assert _band(on, rects["perspective"]) == _band(off, rects["perspective"])
+
+
+def test_turning_a_panel_takes_its_rulers_away_and_choosing_its_view_gives_them_back():
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    with _no_vtk():
+        canvas = _canvas(options=View3DOptions(view="plan", show_rulers=True))
+        canvas.show_view("plan")
+        assert canvas.has_rulers(canvas.camera())
+        mouse(canvas, "press", (300, 150), Qt.MiddleButton)  # pan
+        mouse(canvas, "move", (330, 170), Qt.MiddleButton)
+        mouse(canvas, "release", (330, 170), Qt.MiddleButton)
+        QApplication.sendEvent(canvas, QWheelEvent(QPointF(300, 200), QPointF(300, 200), QPoint(0, 0), QPoint(0, 240),
+                                                   Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False))
+        assert canvas.has_rulers(canvas.camera())  # panning and zooming keep them
+        mouse(canvas, "press", (300, 150))  # turn
+        mouse(canvas, "move", (330, 170))
+        mouse(canvas, "release", (330, 170))
+        assert not canvas.has_rulers(canvas.camera())
+        canvas.show_view("plan")
+        assert canvas.has_rulers(canvas.camera())
+
+
+def test_the_marks_of_the_rulers_fall_on_the_coordinate_they_say():
+    from ogr_coreblock.ui.view3d import View3DOptions
+    from ogr_coreblock.ui.view3d.camera import project
+    from ogr_coreblock.ui.view3d.overlay import ruler_ticks
+    from PySide6.QtGui import QImage, QPainter
+
+    with _no_vtk():
+        canvas = _canvas(data=_data(front_trend=30.0, ruler_origin=(1.0, 2.0, 0.0), ruler_unit=(3.28084, "ft")),
+                         options=View3DOptions(view="plan", show_rulers=True))
+        canvas.show_view("plan")
+        rect, camera = canvas.panels()[0][2], canvas.camera()
+        image = QImage(10, 10, QImage.Format_ARGB32)
+        painter = QPainter(image)
+        bottom, left = ruler_ticks(painter, rect, camera, canvas.data().ruler_origin, 3.28084)
+        painter.end()
+        assert len(bottom) >= 2 and len(left) >= 2
+        t = np.radians(30.0)
+        right, ahead = np.array([np.cos(t), -np.sin(t), 0.0]), np.array([np.sin(t), np.cos(t), 0.0])
+        origin = np.array([1.0, 2.0, 0.0])
+        for x, value, _text in bottom[:3]:
+            point = origin + right * value / 3.28084  # the point with that coordinate, on the ruler's line
+            (px, _py), = project(camera, point[None], rect.width(), rect.height())[0]
+            assert abs(px + rect.left() - x) < 1e-6
+        for y, value, _text in left[:3]:
+            point = origin + ahead * value / 3.28084
+            (_px, py), = project(camera, point[None], rect.width(), rect.height())[0]
+            assert abs(py + rect.top() - y) < 1e-6
+        # the axes, the north and the name of the panel are drawn beside the bands, not under them
+        on = canvas.render_image(600, 400)
+        canvas.set_options(View3DOptions(view="plan", show_rulers=False))
+        canvas.show_view("plan")
+        off = canvas.render_image(600, 400)
+        moved = [(x, y) for x in range(22, 120) for y in range(260, 378) if on.pixelColor(x, y) != off.pixelColor(x, y)]
+        assert moved  # the axes moved inside
+
+
+# ------------------------------------------------------------ change of 2026-12-11: the program's camera (RF-35, RF-37)
+
+
+def test_the_program_sets_the_camera_of_a_panel_with_or_without_the_history():
+    from ogr_coreblock.ui.view3d import View3DOptions
+    from ogr_coreblock.ui.view3d.camera import Camera, standard
+
+    with _no_vtk():
+        canvas = _canvas(options=View3DOptions(view="perspective", show_rulers=True))
+        changed = []
+        canvas.view_changed.connect(lambda: changed.append(1))
+        mine = standard("plan", 0.0, CUBE * 3, 600, 400)
+        mine.up = np.array([0.0, 2.0, 0.0])  # north up, not unit: it is put square
+        canvas.set_camera("single", mine)
+        used = canvas.camera()
+        assert used is not mine and np.allclose(used.up, [0, 1, 0]) and used.view == "plan"
+        assert canvas.has_rulers(used) and canvas.panel_title(used.view) == "Plan" and changed == [1]
+        assert len(canvas.history()) == 1
+        mine.focal[0] = 99.0  # the program's object is not the one the view uses
+        assert canvas.camera().focal[0] != 99.0
+        canvas.set_camera("single", standard("front", 0.0, CUBE, 600, 400), remember=False)
+        assert len(canvas.history()) == 1 and canvas.camera().view == "front"
+        assert canvas.previous_view() and canvas.camera().view == "perspective"
+        # one that says it is the plan and does not look like it counts as turned: no rulers, no name
+        liar = standard("front", 0.0, CUBE, 600, 400)
+        liar.view = "plan"
+        canvas.set_camera("single", liar)
+        assert canvas.camera().view == "free" and not canvas.has_rulers(canvas.camera())
+        assert canvas.panel_title(canvas.camera().view) == ""
+        # a perspective of the program, north up, is a perspective
+        north = Camera(np.zeros(3), np.array([0.0, np.cos(0.5), -np.sin(0.5)]), np.array([0.0, np.sin(0.5), np.cos(0.5)]),
+                       distance=12.0, view="perspective")
+        canvas.set_camera("plan", north)
+        assert canvas.camera("plan").view == "perspective"
+        for bad, word in (("corner", "panel"), ("single", "direction")):
+            try:
+                canvas.set_camera(bad, Camera(np.zeros(3), np.zeros(3) if word == "direction" else
+                                              np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])))
+            except ValueError as exc:
+                assert word in str(exc)
+            else:
+                raise AssertionError(word)
+
+
+def test_new_data_keeping_the_cameras_does_not_frame_again():
+    with _no_vtk():
+        canvas = _canvas()
+        mouse(canvas, "press", (300, 200), Qt.MiddleButton)
+        mouse(canvas, "move", (340, 220), Qt.MiddleButton)
+        mouse(canvas, "release", (340, 220), Qt.MiddleButton)
+        panned = canvas.camera().copy()
+        canvas.set_data(_segment_data(), keep_cameras=True)
+        assert canvas.camera().same(panned)
+        canvas.set_data(_segment_data())  # without it, framed again as always (RF-6)
+        assert not canvas.camera().same(panned)

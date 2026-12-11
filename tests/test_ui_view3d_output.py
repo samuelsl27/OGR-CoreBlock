@@ -18,7 +18,10 @@ from PySide6.QtWidgets import QApplication
 TIMED = ("test_the_first_picture_in_less_than_a_second",
          "test_turning_two_hundred_blocks_runs_at_thirty_images_a_second_or_more",
          "test_turning_two_thousand_blocks_runs_at_fifteen_images_a_second_or_more",
-         "test_separating_two_hundred_blocks_takes_less_than_a_tenth_of_a_second")
+         "test_separating_two_hundred_blocks_takes_less_than_a_tenth_of_a_second",
+         # change of 2026-12-11
+         "test_dragging_a_handle_with_snapping_runs_at_thirty_images_a_second_or_more",
+         "test_the_segment_under_the_cursor_among_two_thousand_in_less_than_five_milliseconds")
 
 CUBE = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
 CUBE_FACES = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -200,3 +203,82 @@ def test_separating_two_hundred_blocks_takes_less_than_a_tenth_of_a_second():
         assert widget.canvas.paints == paints + 1
 
     assert _best(step) < 0.1
+
+
+# ------------------------------------------------------------ change of 2026-12-11: «Rendimiento»
+
+
+def _many_with_bolts(n_blocks=200, n_bolts=2000):
+    """``_many`` with 2000 bolts that can be chosen, a data tip each, and a handle at the head of the first
+    that slides on the rock and snaps to the three classes of vertices."""
+
+    from dataclasses import replace
+
+    from ogr_coreblock.ui.view3d import Handle3D, Segments3D
+
+    data = _many(n_blocks)
+    rng = np.random.default_rng(7)
+    starts = rng.uniform(0.0, 15.0, (n_bolts, 3))
+    starts[0] = (7.5, 7.5, 7.5)
+    bolts = Segments3D("bolts", "Bolts", starts, starts + [0.0, 0.0, 1.5], "#008800", pickable=True,
+                       tips=tuple(f"Bolt {k + 1}" for k in range(n_bolts)))
+    handle = Handle3D("head", [("bolts", 0, "start"), ("bolts", 0, "end")], constraint="surface", surface="rock",
+                      snap=("blocks", "surfaces", "segments"))
+    return replace(data, segments=(bolts,), handles=(handle,))
+
+
+def test_dragging_a_handle_with_snapping_runs_at_thirty_images_a_second_or_more():
+    require_graphics_card()
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+
+    from ogr_coreblock.ui.view3d.camera import project
+
+    widget = _widget(_many_with_bolts(), SIZE)
+    widget.show()
+    QApplication.processEvents()
+    canvas = widget.canvas
+    rect = canvas.panels()[0][2]
+    (x, y), = project(canvas.camera(), canvas.handle_point(canvas.data().handles[0])[None], rect.width(),
+                      rect.height())[0]
+
+    def send(kind, px, py):
+        pos = QPointF(px, py)
+        QApplication.sendEvent(canvas, QMouseEvent(kind, pos, QPointF(canvas.mapToGlobal(pos.toPoint())),
+                                                   Qt.LeftButton if kind != QEvent.MouseMove else Qt.NoButton,
+                                                   Qt.LeftButton, Qt.NoModifier))
+
+    def drag() -> float:
+        send(QEvent.MouseButtonPress, x, y)
+        steps = []
+        for k in range(1, 31):
+            start = time.perf_counter()
+            send(QEvent.MouseMove, x + 3.0 * k, y + 1.0 * k)
+            canvas.repaint()
+            steps.append(time.perf_counter() - start)
+        send(QEvent.MouseButtonRelease, x + 90.0, y + 30.0)
+        return float(np.median(steps))
+
+    moved = []
+    canvas.handle_moved.connect(lambda key, point: moved.append(key))
+    assert min(drag() for _ in range(3)) < 1.0 / 30.0
+    assert moved  # the handle did move
+
+
+def test_the_segment_under_the_cursor_among_two_thousand_in_less_than_five_milliseconds():
+    from PySide6.QtCore import QPointF
+
+    from ogr_coreblock.ui.view3d import set_rendering_allowed
+    from ogr_coreblock.ui.view3d.camera import project
+
+    allowed = set_rendering_allowed(False)
+    try:
+        widget = _widget(_many_with_bolts(), SIZE)
+        canvas = widget.canvas
+        rect = canvas.panels()[0][2]
+        bolts = canvas.data().segments[0]
+        (x, y), = project(canvas.camera(), ((bolts.starts[0] + bolts.ends[0]) / 2.0)[None], rect.width(),
+                          rect.height())[0]
+        assert _best(lambda: canvas.segment_at(QPointF(x, y)), runs=5) < 0.005
+    finally:
+        set_rendering_allowed(allowed)

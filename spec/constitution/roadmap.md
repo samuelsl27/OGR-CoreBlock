@@ -197,3 +197,9 @@ cuanto existe la versión que marca la última columna.
   pinta la imagen y lo de encima; proyección igual a la de VTK a 0,5 px; 200 bloques a ~11 ms por imagen y
   2000 a ~30 ms. `ui/colours.py` suma el color de selección y la paleta de Okabe e Ito (2008). Desbloquea,
   con C-014, S-010 e I-011; los programas la reciben con la `v0.2.0`.
+  Cambio del 2026-12-11 **aprobado** (RF-23 a RF-37 nuevos, petición de OGR InfraBlock; reevaluado el mismo día):
+  segmentos que se eligen, asas que mueven extremos de segmentos (sobre una superficie, un plano o libres,
+  con enganche), dato rápido de un segmento, reglas en los paneles ortogonales, nombres de panel del
+  programa, cámara fijada por el programa y datos nuevos sin encuadrar; compatible. **Implementado**
+  (T14–T33, 2026-12-11); pendientes la serie de tiempos con la máquina libre y la demostración manual. Irá en
+  la `v0.1.3`.

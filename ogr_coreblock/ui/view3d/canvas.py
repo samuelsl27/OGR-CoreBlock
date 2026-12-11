@@ -25,7 +25,8 @@ from PySide6.QtWidgets import QToolTip, QWidget
 
 from ..colours import state_colour
 from . import overlay
-from .camera import History, fit, on_cube, orbit, pan, ray, standard, zoom
+from .camera import History, checked_camera, fit, matches_view, on_cube, orbit, pan, project, ray, standard, zoom
+from .handles import handle_target, segment_under, snap_candidates
 from .mesh import BlockMesh, drag_amount, hit
 from .model import View3DData, View3DOptions
 from .scene import Look, Scene, Viewport, rendering_available
@@ -35,6 +36,8 @@ CLICK_SLOP = 3.0
 #: the panels of the four views and where they go (RF-5): third-angle projection
 QUAD = ("plan", "perspective", "front", "side")
 WHEEL_STEP = 1.1
+#: spec 015, change of 2026-12-11 [SIN FUENTE]: how near a handle the cursor takes it (RF-26)
+HANDLE_GRIP = 6.0
 
 _LIVE: "weakref.WeakSet" = weakref.WeakSet()
 
@@ -45,13 +48,23 @@ class View3DCanvas(QWidget):
     Signals: ``selection_changed(key)`` on a click, empty in the void (RF-10); ``status_text(text)``,
     the data tip of the block under the cursor, empty off it (RF-11); ``options_changed(options)``
     when the canvas changes them itself (a double click that maximizes a panel); ``view_changed()`` when
-    a camera changes."""
+    a camera changes.
+
+    Change of 2026-12-11: ``segment_selection_changed(layer, index)`` on a click on a segment of a layer
+    that can be chosen, ``("", -1)`` when it is let go (RF-23) — the block and the segment are one
+    selection: choosing one lets the other go, and the empty selection of the one let go is emitted
+    first; ``handle_moved(key, point)`` while a handle is dragged, ``handle_released(key, point)`` when it
+    is let go and ``handle_cancelled(key)`` when the drag is undone (RF-29, RF-30)."""
 
     selection_changed = Signal(str)
     status_text = Signal(str)
     options_changed = Signal(object)
     #: a camera changed (a gesture ended, a view, a fit, back): the commands that depend on it update
     view_changed = Signal()
+    segment_selection_changed = Signal(str, int)
+    handle_moved = Signal(str, object)
+    handle_released = Signal(str, object)
+    handle_cancelled = Signal(str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -61,11 +74,15 @@ class View3DCanvas(QWidget):
         self._names: tuple = ()
         self._drags = np.zeros(0)
         self._selection: Optional[str] = None
+        self._segment: Optional[tuple] = None  # (layer, index) chosen (RF-23)
+        self._shifts: dict = {}  # (layer, index, end) -> how far a handle moved it (RF-29)
+        self._snapped: Optional[str] = None  # the handle snapped to a vertex now (RF-28)
         self._cameras: dict = {}
         self._histories: dict = {}
         self._active = "single"
         self._scene = Scene()
         self._scene_stale = True
+        self._segments_stale = False
         self._scene_look = None
         self._gesture: Optional[dict] = None
         self._tip = ""
@@ -88,19 +105,26 @@ class View3DCanvas(QWidget):
     def data(self) -> View3DData:
         return self._data
 
-    def set_data(self, data: View3DData) -> None:
-        """Draw ``data``; the panels are framed again, each looking where it looked (RF-6)."""
+    def set_data(self, data: View3DData, keep_cameras: bool = False) -> None:
+        """Draw ``data``; the panels are framed again, each looking where it looked (RF-6), unless
+        ``keep_cameras``: then no camera changes (RF-37, for what is edited in the view, as a bolt moved
+        by its handles). A handle being dragged is let go as with Escape (RF-30)."""
 
+        self._cancel_handle()
         old = dict(zip(self.mesh.keys, self._drags))
         self._data = data
         self.mesh = BlockMesh.build(data.blocks)
         self._names = tuple(data.block(key).name for key in self.mesh.keys)
         self._drags = np.array([old.get(key, 0.0) for key in self.mesh.keys], dtype=float)
+        self._shifts = {}
+        self._snapped = None
         if self._selection is not None and self._selection not in self.mesh.keys:
             self._selection = None
+        if self._segment is not None and not self._can_choose(*self._segment):
+            self._segment = None  # as a block that is gone: let go without a word (RF-23)
         if not self._cameras:
             self._reset_cameras()
-        else:
+        elif not keep_cameras:
             for key, camera in self._cameras.items():
                 w, h = self._panel_size(key)
                 self._cameras[key] = fit(camera, self.frame_points(), w, h)
@@ -113,6 +137,8 @@ class View3DCanvas(QWidget):
         """Draw with ``options`` (the widget emits); a new view of the single layout sets its camera."""
 
         previous = self._options
+        if options.layout != previous.layout:
+            self._cancel_handle()
         self._options = options
         if options.view != previous.view and options.layout == "single" and self._cameras:
             self._set_view_camera("single", options.view)
@@ -127,10 +153,168 @@ class View3DCanvas(QWidget):
         return self._selection
 
     def set_selection(self, key: Optional[str]) -> None:
-        """Highlight ``key`` (or nothing) without emitting (RF-10: the program chooses it too)."""
+        """Highlight ``key`` (or nothing) without emitting (RF-10: the program chooses it too); a block
+        chosen lets the chosen segment go (RF-23)."""
 
         self._selection = key if key in self.mesh.keys else None
+        if self._selection is not None:
+            self._segment = None
         self._stale()
+
+    def segment_selection(self) -> Optional[tuple]:
+        """The segment chosen, (layer, index), or None (RF-23)."""
+
+        return self._segment
+
+    def set_segment_selection(self, layer: Optional[str], index: int = -1) -> None:
+        """Highlight a segment of a layer that can be chosen (or nothing) without emitting; it lets the
+        chosen block go (RF-23)."""
+
+        self._segment = (layer, int(index)) if layer and self._can_choose(layer, int(index)) else None
+        if self._segment is not None:
+            self._selection = None
+        self._stale()
+
+    def _can_choose(self, layer: str, index: int) -> bool:
+        found = self._layer(layer)
+        return found is not None and found.pickable and 0 <= index < len(found.starts)
+
+    def _layer(self, key: str):
+        return next((s for s in self._data.segments if s.key == key), None)
+
+    def _choose_block(self, key: str) -> None:
+        """A click on a block or in the void (RF-10), letting the chosen segment go first (RF-23)."""
+
+        if self._segment is not None:
+            self._segment = None
+            self.segment_selection_changed.emit("", -1)
+            if not key:
+                self._stale()
+                return  # in the void, only the empty selection of what was chosen
+        self._selection = key or None
+        self._stale()
+        self.selection_changed.emit(key)
+
+    def _choose_segment(self, layer: str, index: int) -> None:
+        if self._selection is not None:
+            self._selection = None
+            self.selection_changed.emit("")
+        self._segment = (layer, index)
+        self._stale()
+        self.segment_selection_changed.emit(layer, index)
+
+    # ------------------------------------------------------------ segments and handles (change of 2026-12-11)
+
+    def segment_points(self, layer) -> tuple:
+        """(starts, ends) of a layer of segments where they are drawn: moved by the handles dragged
+        since the last data (RF-29) and with the block they are tied to (RF-3)."""
+
+        starts, ends = np.array(layer.starts, dtype=float), np.array(layer.ends, dtype=float)
+        for (key, index, which), shift in self._shifts.items():
+            if key == layer.key:
+                (starts if which == "start" else ends)[index] += shift
+        shift = self._offset_of(layer.block)
+        return starts + shift, ends + shift
+
+    def _offset_of(self, block: Optional[str]) -> np.ndarray:
+        if block is None or block not in self.mesh.keys:
+            return np.zeros(3)
+        return self.offsets()[self.mesh.index(block)]
+
+    def _layer_drawn(self, layer) -> bool:
+        if not self._options.show_segments:
+            return False
+        if layer.block is None:
+            return True
+        return layer.block in self.mesh.keys and bool(self.visible()[self.mesh.index(layer.block)])
+
+    def handle_point(self, handle) -> np.ndarray:
+        """Where ``handle`` is: at the first of its ends, as drawn (RF-26)."""
+
+        layer, index, which = handle.ends[0]
+        starts, ends = self.segment_points(self._layer(layer))
+        return (starts if which == "start" else ends)[index]
+
+    def handle_blocked(self, handle) -> bool:
+        """Whether a segment ``handle`` moves is tied to a block out of its place (RF-31)."""
+
+        for layer, _index, _which in handle.ends:
+            block = self._layer(layer).block
+            if block is not None and float(np.linalg.norm(self._offset_of(block))) > 0.0:
+                return True
+        return False
+
+    def handle_shown(self, handle) -> bool:
+        """Whether ``handle`` is drawn: the segments it moves are drawn and none is out of place."""
+
+        return all(self._layer_drawn(self._layer(layer)) for layer, _i, _w in handle.ends) \
+            and not self.handle_blocked(handle)
+
+    def handle_snapped(self) -> Optional[str]:
+        """The key of the handle snapped to a vertex now, if any (RF-28: drawn larger and filled)."""
+
+        return self._snapped
+
+    def _blocker(self):
+        if self.mesh.count == 0:
+            return None
+        return self.mesh.moved(self.offsets()), self.mesh.triangles, self.mesh.triangle_block, self.visible()
+
+    def segment_at(self, pos: QPointF, purpose: str = "pick") -> Optional[tuple]:
+        """The segment under ``pos``, (layer, index), or None (RF-24): for a click (``"pick"``), of the
+        layers that can be chosen; for the data tip (``"tip"``), of those with texts."""
+
+        found = self._panel_at(pos)
+        if found is None:
+            return None
+        key, _view, rect = found
+        camera, x, y = self._cameras[key], pos.x() - rect.left(), pos.y() - rect.top()
+        blocker, best = self._blocker(), None
+        for layer in self._data.segments:
+            wanted = layer.pickable if purpose == "pick" else layer.tips is not None
+            if not wanted or not self._layer_drawn(layer):
+                continue
+            starts, ends = self.segment_points(layer)
+            near = segment_under(camera, rect.width(), rect.height(), x, y, starts, ends, blocker=blocker)
+            if near is not None and (best is None or near[1] < best[0]):
+                best = (near[1], layer.key, near[0])
+        return None if best is None else (best[1], best[2])
+
+    def handle_at(self, pos: QPointF, blocked: bool = False):
+        """The key of the handle drawn within ``HANDLE_GRIP`` pixels of ``pos`` (the nearest), or None;
+        with ``blocked``, of the handles not drawn because their block is out of place (RF-31)."""
+
+        found = self._panel_at(pos)
+        if found is None or not self._data.handles:
+            return None
+        key, _view, rect = found
+        best = None
+        for handle in self._data.handles:
+            if blocked != self.handle_blocked(handle):
+                continue
+            if not blocked and not self.handle_shown(handle):
+                continue
+            (x, y), = project(self._cameras[key], self.handle_point(handle)[None], rect.width(), rect.height())[0]
+            d = float(np.hypot(x + rect.left() - pos.x(), y + rect.top() - pos.y()))
+            if d < HANDLE_GRIP and (best is None or d < best[0]):
+                best = (d, handle.key)
+        return None if best is None else best[1]
+
+    def _handle(self, key: str):
+        return next(h for h in self._data.handles if h.key == key)
+
+    def _cancel_handle(self) -> None:
+        """Undo the drag of a handle in progress (RF-30): its ends back where they were."""
+
+        g = self._gesture
+        if g is None or g.get("mode") != "handle":
+            return
+        self._gesture = None
+        self._shifts = g["shifts"]
+        self._snapped = None
+        self._segments_changed()
+        self.update()
+        self.handle_cancelled.emit(g["handle"])
 
     def drags(self) -> np.ndarray:
         return self._drags.copy()
@@ -148,6 +332,12 @@ class View3DCanvas(QWidget):
 
     def _stale(self) -> None:
         self._scene_stale = True
+
+    def _segments_changed(self) -> None:
+        self._segments_stale = True
+
+    def _segment_points_map(self) -> dict:
+        return {layer.key: self.segment_points(layer) for layer in self._data.segments}
         self.update()
 
     # ------------------------------------------------------------ panels and cameras
@@ -174,6 +364,25 @@ class View3DCanvas(QWidget):
 
     def camera(self, key: str = "single"):
         return self._cameras.get(key)
+
+    def set_camera(self, key: str, camera, remember: bool = True) -> None:
+        """Make ``camera`` (a copy, checked: RF-36) the camera of the panel ``key`` (``"single"`` or one of
+        the four), keeping the one before for «Previous view» if ``remember`` (RF-35). It counts as the view
+        it says only if it looks like it (an orthogonal view or a face of the cube, RF-33) or, a perspective,
+        if it is one; if not, as turned."""
+
+        if key not in ("single",) + QUAD:
+            raise ValueError(f"there is no panel {key!r}: one of {('single',) + QUAD}")
+        camera = checked_camera(camera)
+        if camera.view == "perspective":
+            camera.view = "free" if camera.parallel else "perspective"
+        elif not matches_view(camera, self._data.front_trend):
+            camera.view = "free"
+        if remember and key in self._cameras:
+            self.history(key).push(self._cameras[key])
+        self._cameras[key] = camera
+        self.update()
+        self.view_changed.emit()
 
     def history(self, key: str = "single") -> History:
         return self._histories.setdefault(key, History())
@@ -225,6 +434,7 @@ class View3DCanvas(QWidget):
 
         if self._options.layout != "quad" or key not in QUAD:
             return
+        self._cancel_handle()
         self._cameras["single"] = self._cameras[key].copy()
         self._active = "single"
         self._options = replace(self._options, layout="single", view=key)
@@ -305,9 +515,15 @@ class View3DCanvas(QWidget):
             gesture["mode"] = "pan"
         else:
             gesture["face"] = overlay.cube_face_at(rect, self._cameras[key], pos)
-            picked = None if gesture["face"] else self.block_at(pos)
+            # the order of RF-24: the cube, a handle, a segment that can be chosen, a block, turning
+            handle = None if gesture["face"] else self.handle_at(pos)
+            segment = None if gesture["face"] or handle else self.segment_at(pos)
+            picked = None if gesture["face"] or handle or segment else self.block_at(pos)
             gesture["mode"] = "orbit"
-            if picked is not None:
+            gesture["segment"] = segment
+            if handle is not None:
+                self._start_handle(gesture, self._handle(handle))
+            elif picked is not None:
                 b, point = picked
                 gesture["block"] = b
                 block = self._data.block(self.mesh.keys[b])
@@ -315,6 +531,35 @@ class View3DCanvas(QWidget):
                     gesture.update(mode="drag", anchor=point, drag=float(self._drags[b]))
         self._gesture = gesture
         event.accept()
+
+    def _start_handle(self, gesture: dict, handle) -> None:
+        """The drag of a handle starts (RF-26): where it is, the shifts to undo, its snapping targets."""
+
+        point = self.handle_point(handle).copy()
+        moved = {(layer, index) for layer, index, _w in handle.ends}
+        points_of = {layer.key: self.segment_points(layer) for layer in self._data.segments
+                     if any((layer.key, k) not in moved for k in range(len(layer.starts)))}
+        candidates = snap_candidates(self._data, self.mesh, self._options, self.offsets(), self.visible(), handle,
+                                     points_of) if handle.snap else np.zeros((0, 3))
+        gesture.update(mode="handle", handle=handle.key, origin=point, previous=point, last=point,
+                       shifts=dict(self._shifts), candidates=candidates)
+
+    def _move_handle(self, g: dict, pos: QPointF) -> None:
+        handle, rect = self._handle(g["handle"]), g["rect"]
+        found = handle_target(self._cameras[g["key"]], rect.width(), rect.height(), pos.x() - rect.left(),
+                              pos.y() - rect.top(), handle, self._data, g["candidates"], g["origin"], g["previous"])
+        if found is None:
+            return  # nothing under the cursor to move along: it stays (RF-27)
+        point, snapped = found
+        shift = point - g["origin"]
+        self._shifts = dict(g["shifts"])
+        for end in handle.ends:
+            self._shifts[end] = g["shifts"].get(end, np.zeros(3)) + shift
+        g["previous"] = g["last"] = point
+        self._snapped = handle.key if snapped else None
+        self._segments_changed()
+        self.update()
+        self.handle_moved.emit(handle.key, point.copy())
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802 (Qt API)
         pos = event.position()
@@ -327,10 +572,12 @@ class View3DCanvas(QWidget):
             if np.hypot(dx, dy) <= CLICK_SLOP:
                 return
             g["moved"] = True
-            if g["mode"] != "drag":
+            if g["mode"] not in ("drag", "handle"):
                 self.history(g["key"]).push(g["camera"])
         rect, key = g["rect"], g["key"]
-        if g["mode"] == "orbit":
+        if g["mode"] == "handle":
+            self._move_handle(g, pos)
+        elif g["mode"] == "orbit":
             self._cameras[key] = orbit(g["camera"], dx, dy)
             self.update()
         elif g["mode"] == "pan":
@@ -349,14 +596,19 @@ class View3DCanvas(QWidget):
         if g is None:
             super().mouseReleaseEvent(event)
             return
-        if not g["moved"] and event.button() == Qt.LeftButton:
+        if g["mode"] == "handle":
+            self._snapped = None
+            self._segments_changed()
+            self.update()
+            if g["moved"]:
+                self.handle_released.emit(g["handle"], np.array(g["last"], dtype=float))
+        elif not g["moved"] and event.button() == Qt.LeftButton:
             if g["face"] is not None:
                 self.look_at_cube_face(g["key"], g["face"])
+            elif g.get("segment") is not None:
+                self._choose_segment(*g["segment"])
             else:
-                key = "" if g["block"] is None else self.mesh.keys[g["block"]]
-                self._selection = key or None
-                self._stale()
-                self.selection_changed.emit(key)
+                self._choose_block("" if g["block"] is None else self.mesh.keys[g["block"]])
         elif g["moved"]:
             self.view_changed.emit()
         event.accept()
@@ -384,6 +636,10 @@ class View3DCanvas(QWidget):
 
     def keyPressEvent(self, event) -> None:  # noqa: N802 (Qt API)
         g = self._gesture
+        if event.key() == Qt.Key_Escape and g is not None and g["mode"] == "handle":
+            self._cancel_handle()  # RF-30, as RF-20
+            event.accept()
+            return
         if event.key() == Qt.Key_Escape and g is not None:
             # RF-20: the gesture is undone and the dialog round the view stays open
             self._cameras[g["key"]] = g["camera"]
@@ -405,8 +661,20 @@ class View3DCanvas(QWidget):
         super().leaveEvent(event)
 
     def _hover(self, pos: QPointF, global_pos) -> None:
-        key = self.key_at(pos)
-        tip = self._data.block(key).tip if key is not None else ""
+        if self.handle_at(pos) is not None:
+            self.setCursor(Qt.SizeAllCursor)  # the cursor of moving in four directions (RF-26)
+        else:
+            self.unsetCursor()
+        tip = ""
+        if self.handle_at(pos, blocked=True) is not None:
+            tip = tr("Put the blocks back in place to move the ends")  # RF-31
+        else:
+            segment = self.segment_at(pos, "tip")
+            if segment is not None:
+                tip = self._layer(segment[0]).tips[segment[1]]  # RF-25
+            else:
+                key = self.key_at(pos)
+                tip = self._data.block(key).tip if key is not None else ""
         if tip != self._tip:
             self._tip = tip
             self.status_text.emit(tip)
@@ -449,8 +717,12 @@ class View3DCanvas(QWidget):
                 if self._scene_stale or look != self._scene_look:
                     # the actors are built again only when something but a camera changed
                     self._scene.set_state(self._data, self.mesh, self._options, self.offsets(), self._selection,
-                                          look)
-                    self._scene_stale, self._scene_look = False, look
+                                          look, self._segment_points_map(), self._segment)
+                    self._scene_stale, self._scene_look, self._segments_stale = False, look, False
+                elif self._segments_stale:
+                    # a handle moves: only the segments are built again (RF-29)
+                    self._scene.set_segments(self._segment_points_map(), self._segment)
+                    self._segments_stale = False
                 viewports = [Viewport(cameras[key], (rect.left() * scale, rect.top() * scale, rect.width() * scale,
                                                      rect.height() * scale)) for key, _view, rect in panels]
                 pixels = self._scene.render(round(width * scale), round(height * scale), viewports, transparent)
@@ -468,10 +740,16 @@ class View3DCanvas(QWidget):
             painter.setClipRect(rect)
             if self._options.show_labels and self.mesh.count:
                 self._labels(painter, rect, camera, names, offsets, visible, colours)
-            overlay.draw_axes(painter, rect, camera, colours)
-            overlay.draw_north(painter, rect, camera, colours)
+            inner = rect
+            if self.has_rulers(camera):
+                factor, symbol = self._data.ruler_unit
+                inner = overlay.draw_rulers(painter, rect, camera, self._data.ruler_origin, factor,
+                                            symbol or tr("m"), colours)
+            overlay.draw_axes(painter, inner, camera, colours)
+            overlay.draw_north(painter, inner, camera, colours)
             overlay.draw_cube(painter, rect, camera, colours)
-            overlay.draw_panel_name(painter, rect, overlay.panel_name(view if key != "single" else camera.view),
+            overlay.draw_handles(painter, self._handle_marks(camera, rect), colours)
+            overlay.draw_panel_name(painter, inner, self.panel_title(view if key != "single" else camera.view),
                                     colours)
             if len(panels) > 1:
                 painter.setPen(QColor(colours["muted"]))
@@ -483,6 +761,31 @@ class View3DCanvas(QWidget):
             overlay.draw_message(painter, whole, self.message(), colours)
         if self.footnote():
             overlay.draw_message(painter, whole, self.footnote(), colours, Qt.AlignBottom | Qt.AlignHCenter)
+
+    def has_rulers(self, camera) -> bool:
+        """Whether a panel with ``camera`` has rulers (RF-33): with the option on, in parallel projection
+        looking like its orthogonal view or a face of the view cube."""
+
+        return self._options.show_rulers and matches_view(camera, self._data.front_trend)
+
+    def panel_title(self, view: str) -> str:
+        """The name of a panel: the program's for its view, if it gave one (RF-34), or the view's own."""
+
+        return self._data.panel_names.get(view) or overlay.panel_name(view)
+
+    def _handle_marks(self, camera, rect: QRectF) -> list:
+        """(point in the canvas, colour, snapped) of the handles drawn in a panel (RF-26, RF-28, RF-31)."""
+
+        shown = [h for h in self._data.handles if self.handle_shown(h)]
+        if not shown:
+            return []
+        points = np.array([self.handle_point(h) for h in shown])
+        xy, depth = project(camera, points, rect.width(), rect.height())
+        marks = []
+        for handle, (x, y), z in zip(shown, xy, depth):
+            if camera.parallel or z > 0.0:
+                marks.append((QPointF(x + rect.left(), y + rect.top()), handle.colour, self._snapped == handle.key))
+        return marks
 
     def message(self) -> str:
         """The text in the middle of the view: no 3D here (RF-15), or nothing to show (RF-18)."""

@@ -131,6 +131,106 @@ def test_the_options_go_to_a_dictionary_and_back():
     assert old == View3DOptions(opacity=0.6)
 
 
+# ------------------------------------------------------------ change of 2026-12-11: segments, handles, rulers
+
+
+def _bolts(**kwargs):
+    from ogr_coreblock.ui.view3d import Segments3D
+
+    return Segments3D("bolts", "Bolts", [[0, 0, 0], [1, 0, 0]], [[0, 0, 1], [1, 0, 1]], "red", **kwargs)
+
+
+def test_segments_can_be_chosen_and_carry_a_tip_each_by_default_neither():
+    segments = _bolts()
+    assert segments.pickable is False and segments.tips is None
+    chosen = _bolts(pickable=1, tips=["Bolt 1", "Bolt 2"])
+    assert chosen.pickable is True and chosen.tips == ("Bolt 1", "Bolt 2")
+    _raises(lambda: _bolts(tips=("Bolt 1",)), "tips")  # RF-36: as many texts as segments
+
+
+def test_a_handle_by_default_and_its_constraints():
+    from ogr_coreblock.ui.view3d import Handle3D
+
+    handle = Handle3D("head", [("bolts", 0, "start"), ("bolts", 0, "end")])
+    assert handle.ends == (("bolts", 0, "start"), ("bolts", 0, "end"))
+    assert (handle.constraint, handle.surface, handle.plane_point, handle.plane_normal) == ("free", None, None, None)
+    assert handle.snap == () and handle.colour is None
+    on_plane = Handle3D("tip", [("bolts", 1, "end")], constraint="plane", plane_point=(0, 0, 2),
+                        plane_normal=(0, 0, 3), snap=("segments", "blocks", "segments"), colour="#0000ff")
+    assert np.allclose(on_plane.plane_normal, [0, 0, 1]) and np.allclose(on_plane.plane_point, [0, 0, 2])
+    assert on_plane.snap == ("segments", "blocks")
+    on_surface = Handle3D("head", [("bolts", 0, "start")], constraint="surface", surface="tunnel")
+    assert on_surface.surface == "tunnel"
+
+
+def test_each_bad_value_of_a_handle_is_a_value_error_that_names_it():
+    from ogr_coreblock.ui.view3d import Handle3D
+
+    end = [("bolts", 0, "start")]
+    _raises(lambda: Handle3D("", end), "key")
+    _raises(lambda: Handle3D("h", []), "ends")  # RF-36: a handle that moves no end
+    _raises(lambda: Handle3D("h", [("bolts", 0, "middle")]), "ends")
+    _raises(lambda: Handle3D("h", [("bolts", -1, "start")]), "ends")
+    _raises(lambda: Handle3D("h", [("bolts", 0)]), "ends")
+    _raises(lambda: Handle3D("h", end, constraint="line"), "constraint")
+    _raises(lambda: Handle3D("h", end, constraint="surface"), "surface")
+    _raises(lambda: Handle3D("h", end, constraint="plane", plane_point=(0, 0, 0)), "plane_normal")
+    _raises(lambda: Handle3D("h", end, constraint="plane", plane_point=(0, 0, 0), plane_normal=(0, 0, 0)),
+            "plane_normal")
+    _raises(lambda: Handle3D("h", end, constraint="plane", plane_point=(0, 0, 0), plane_normal=(0, np.nan, 1)),
+            "plane_normal")
+    _raises(lambda: Handle3D("h", end, constraint="plane", plane_point=(0, np.inf, 0), plane_normal=(0, 0, 1)),
+            "plane_point")
+    _raises(lambda: Handle3D("h", end, snap=("vertices",)), "snap")
+    _raises(lambda: Handle3D("h", end, colour=""), "colour")
+
+
+def test_the_data_checks_its_handles_names_and_rulers():
+    from ogr_coreblock.ui.view3d import Handle3D, Surface3D, View3DData
+
+    tunnel = Surface3D("tunnel", "Tunnel", CUBE * 10, CUBE_FACES, "#cccccc")
+    head = Handle3D("head", [("bolts", 0, "start"), ("bolts", 0, "end")], constraint="surface", surface="tunnel")
+    data = View3DData(surfaces=(tunnel,), segments=(_bolts(),), handles=[head],
+                      panel_names={"front": "Plan", "plan": ""}, ruler_origin=(10, 20, 0), ruler_unit=(3.28084, "ft"))
+    assert data.handles == (head,) and data.panel_names == {"front": "Plan", "plan": ""}
+    assert np.allclose(data.ruler_origin, [10, 20, 0]) and data.ruler_unit == (3.28084, "ft")
+    plain = View3DData()
+    assert plain.handles == () and plain.panel_names == {}
+    assert np.allclose(plain.ruler_origin, 0.0) and plain.ruler_unit == (1.0, "")
+    segments = (_bolts(),)
+    _raises(lambda: View3DData(segments=segments, handles=(Handle3D("h", [("rods", 0, "end")]),)), "rods")
+    _raises(lambda: View3DData(segments=segments, handles=(Handle3D("h", [("bolts", 2, "end")]),)), "2")
+    _raises(lambda: View3DData(segments=segments, handles=(Handle3D("h", [("bolts", 0, "end")]),
+                                                           Handle3D("h", [("bolts", 1, "end")]))), "h")
+    _raises(lambda: View3DData(segments=segments, handles=(Handle3D("h", [("bolts", 0, "end")], constraint="surface",
+                                                                    surface="rock"),)), "rock")
+    _raises(lambda: View3DData(panel_names={"top": "Top"}), "panel_names")
+    _raises(lambda: View3DData(ruler_origin=(0, np.nan, 0)), "ruler_origin")
+    _raises(lambda: View3DData(ruler_unit=(0.0, "m")), "ruler_unit")
+    _raises(lambda: View3DData(ruler_unit=(np.inf, "m")), "ruler_unit")
+    _raises(lambda: View3DData(ruler_unit=(-1.0, "m")), "ruler_unit")
+
+
+def test_the_rulers_are_off_by_default_and_an_older_dictionary_keeps_them_off():
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    assert View3DOptions().show_rulers is False
+    options = View3DOptions(show_rulers=1)
+    assert options.show_rulers is True and View3DOptions.from_dict(options.to_dict()) == options
+    older = {k: v for k, v in View3DOptions(opacity=0.4).to_dict().items() if k != "show_rulers"}
+    assert View3DOptions.from_dict(older) == View3DOptions(opacity=0.4)
+
+
+def test_data_of_spec_015_built_as_before_is_the_same():
+    from ogr_coreblock.ui.view3d import Segments3D, View3DData
+
+    # positional, as a program of v0.1.2 builds them: the new fields go last, with their defaults
+    segments = Segments3D("bolts", "Bolts", [[0, 0, 0]], [[0, 0, 1]], "red", 4.0, "b1")
+    assert (segments.width, segments.block, segments.pickable, segments.tips) == (4.0, "b1", False, None)
+    data = View3DData((_cube("b1"),), (), (segments,), (), (), 30.0, "Title")
+    assert (data.front_trend, data.title, data.handles, data.panel_names) == (30.0, "Title", (), {})
+
+
 # ------------------------------------------------------------ RF-21: a block of spec 004
 
 

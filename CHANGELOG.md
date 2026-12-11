@@ -10,6 +10,30 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 015, cambio del 2026-12-11 (petición de OGR InfraBlock, I-011):
+  compatible, solo añade; sin tocar nada, la vista 3D hace lo mismo que antes.
+  - Segmentos que se eligen: `Segments3D(pickable=True)` y un clic emite
+    `segment_selection_changed(capa, índice)`. Bloque y segmento son una sola
+    selección: al pasar de uno a otro se emite **primero** la selección vacía
+    del que se suelta (`selection_changed("")` o
+    `segment_selection_changed("", -1)`). `set_segment_selection`,
+    `segment_selection` y `segment_at`.
+  - Dato rápido de un segmento: `Segments3D(tips=(...))`.
+  - Asas: `Handle3D(key, ends, constraint, surface, plane_point,
+    plane_normal, snap, colour)` en `View3DData.handles`. Un asa mueve
+    extremos de segmentos con su desplazamiento (los dos extremos de un bulón
+    lo trasladan; el final de uno y el principio de otro mueven su vértice
+    común). Va libre, sobre un plano o sobre una superficie de contexto, y se
+    engancha a vértices de bloques, superficies o segmentos. Señales
+    `handle_moved`, `handle_released` y `handle_cancelled`. No se agarra
+    con su bloque fuera de su sitio.
+  - Reglas en los paneles ortogonales: `View3DOptions.show_rulers` (apagadas
+    por defecto) y la orden «Rulers in orthogonal views»; origen y unidad en
+    `View3DData.ruler_origin` y `ruler_unit`.
+  - Nombres de panel del programa: `View3DData.panel_names`.
+  - `set_camera(key, camera, remember=True)` y
+    `set_data(data, keep_cameras=False)`.
+
 ## v0.1.2 — 2026-12-08 — compatible
 
 Compatible: solo añade. Los programas que usan nombres internos de la regla 9

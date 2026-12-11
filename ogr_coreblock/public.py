@@ -590,6 +590,7 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.ui.view3d.View3DData", "type"),
     Entry("ogr_coreblock.ui.view3d.View3DOptions", "type"),
     Entry("ogr_coreblock.ui.view3d.Block3D", "type"),
+    Entry("ogr_coreblock.ui.view3d.Handle3D", "type"),  # change of 2026-12-11 of spec 015
     Entry("ogr_coreblock.ui.view3d.Surface3D", "type"),
     Entry("ogr_coreblock.ui.view3d.Segments3D", "type"),
     Entry("ogr_coreblock.ui.view3d.Arrows3D", "type"),

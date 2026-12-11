@@ -44,12 +44,13 @@ on_language_changed(_retranslate_all)  # one listener for all the widgets alive 
 
 #: (key, option) of the layers that are switched on and off (RF-12)
 _LAYERS = (("show_context", "show_context"), ("show_edges", "show_edges"), ("show_labels", "show_labels"),
-           ("show_segments", "show_segments"), ("show_arrows", "show_arrows"), ("show_fields", "show_fields"))
+           ("show_segments", "show_segments"), ("show_arrows", "show_arrows"), ("show_fields", "show_fields"),
+           ("show_rulers", "show_rulers"))
 #: the groups of the menu, separated by a line
 MENU_GROUPS = (
     ("view_perspective", "view_plan", "view_front", "view_side", "four_views"),
     ("zoom_fit", "previous_view"),
-    ("show_context", "show_edges", "show_labels", "show_segments", "show_arrows", "show_fields"),
+    ("show_context", "show_edges", "show_labels", "show_segments", "show_arrows", "show_fields", "show_rulers"),
     ("hide_block", "show_all_blocks", "reset_separation"),
     ("copy",),
 )
@@ -72,12 +73,20 @@ def command_text(key: str) -> str:
         "show_segments": tr("Show bolts"),
         "show_arrows": tr("Show arrows"),
         "show_fields": tr("Show contours"),
+        "show_rulers": tr("Rulers in orthogonal views"),
         "hide_block": tr("Hide block"),
         "show_all_blocks": tr("Show all blocks"),
         "reset_separation": tr("Reset block translation"),
         "copy": tr("Copy to clipboard"),
     }
     return texts[key]
+
+
+def rulers_tip() -> str:
+    """Where the rulers are drawn (RF-33): the command is never grey, its name and this tip say where."""
+
+    return tr("Shown in the plan, front and side views and on the faces of the view cube, while they are not "
+              "turned")
 
 
 class PercentBox(NumberBox):
@@ -151,11 +160,18 @@ class View3DWidget(QWidget):
 
     Signals: ``selection_changed(key)`` on a click, empty in the void (RF-10); ``options_changed(
     View3DOptions)`` (RF-22); ``status_text(text)``, the data tip of the block under the cursor for the
-    program's status bar (RF-11)."""
+    program's status bar (RF-11). Change of 2026-12-11: ``segment_selection_changed(layer, index)``
+    (RF-23: the empty selection of the block or of the segment let go comes first),
+    ``handle_moved(key, point)``, ``handle_released(key, point)`` and ``handle_cancelled(key)`` (RF-29,
+    RF-30), as the canvas's."""
 
     selection_changed = Signal(str)
     options_changed = Signal(object)
     status_text = Signal(str)
+    segment_selection_changed = Signal(str, int)
+    handle_moved = Signal(str, object)
+    handle_released = Signal(str, object)
+    handle_cancelled = Signal(str)
 
     def __init__(self, parent=None, data: Optional[View3DData] = None,
                  options: Optional[View3DOptions] = None) -> None:
@@ -182,6 +198,10 @@ class View3DWidget(QWidget):
         self.canvas.status_text.connect(self.status_text)
         self.canvas.options_changed.connect(self._canvas_options)
         self.canvas.view_changed.connect(self._sync_actions)
+        self.canvas.segment_selection_changed.connect(self._segment_selected)
+        self.canvas.handle_moved.connect(self.handle_moved)
+        self.canvas.handle_released.connect(self.handle_released)
+        self.canvas.handle_cancelled.connect(self.handle_cancelled)
         if options is not None:
             self.canvas.set_options(options)
         self.set_data(data if data is not None else View3DData())
@@ -192,11 +212,16 @@ class View3DWidget(QWidget):
     def data(self) -> View3DData:
         return self.canvas.data()
 
-    def set_data(self, data: View3DData) -> None:
-        """Draw ``data`` and frame it (RF-6)."""
+    def set_data(self, data: View3DData, keep_cameras: bool = False) -> None:
+        """Draw ``data`` and frame it (RF-6); with ``keep_cameras``, without moving any camera (RF-37)."""
 
-        self.canvas.set_data(data)
+        self.canvas.set_data(data, keep_cameras)
         self._sync()
+
+    def set_camera(self, key: str, camera, remember: bool = True) -> None:
+        """The camera of a panel, as the program wants it (RF-35); see :meth:`View3DCanvas.set_camera`."""
+
+        self.canvas.set_camera(key, camera, remember)
 
     def options(self) -> View3DOptions:
         return self.canvas.options()
@@ -230,6 +255,26 @@ class View3DWidget(QWidget):
         self._sync_actions()
         self.selection_changed.emit(key)
 
+    def segment_selection(self):
+        """The segment chosen, (layer, index), or None (RF-23)."""
+
+        return self.canvas.segment_selection()
+
+    def set_segment_selection(self, layer, index: int = -1) -> None:
+        """Highlight a segment without emitting (RF-23); it lets the chosen block go."""
+
+        self.canvas.set_segment_selection(layer, index)
+        self._sync_actions()
+
+    def segment_at(self, pos, purpose: str = "pick"):
+        """The segment under a point of the canvas, (layer, index), or None (RF-24)."""
+
+        return self.canvas.segment_at(pos, purpose)
+
+    def _segment_selected(self, layer: str, index: int) -> None:
+        self._sync_actions()
+        self.segment_selection_changed.emit(layer, index)
+
     def set_block_visible(self, key: str, visible: bool) -> None:
         """Show or hide one block (RF-12)."""
 
@@ -259,6 +304,8 @@ class View3DWidget(QWidget):
             action.setCheckable(True)
             action.triggered.connect(lambda checked, o=option: self._set_option(**{o: checked}))
             actions[key] = action
+        actions["show_rulers"].setToolTip(rulers_tip())
+        actions["show_rulers"].setStatusTip(rulers_tip())
         simple = {"zoom_fit": self.zoom_fit, "previous_view": self.previous_view, "hide_block": self.hide_selected,
                   "show_all_blocks": self.show_all_blocks, "reset_separation": self.reset_separation,
                   "copy": self.copy_to_clipboard}
@@ -379,6 +426,8 @@ class View3DWidget(QWidget):
 
         for key, action in self._actions.items():
             action.setText(command_text(key))
+        self._actions["show_rulers"].setToolTip(rulers_tip())
+        self._actions["show_rulers"].setStatusTip(rulers_tip())
         self.controls.retranslate()
         self._sync_actions()
         self.canvas.update()
