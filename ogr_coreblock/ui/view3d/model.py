@@ -346,7 +346,10 @@ class View3DData:
     Change of 2026-12-11: ``handles`` the user drags (RF-26); ``panel_names``, the program's name of a
     view (``"plan"``, ``"front"``, ``"side"``, ``"perspective"``), already translated, instead of the
     view's own (RF-34; empty, the view's own); the rulers measure from ``ruler_origin`` in the unit
-    ``ruler_unit`` = (metres to the unit, symbol; an empty symbol is metres) (RF-32)."""
+    ``ruler_unit`` = (metres to the unit, symbol; an empty symbol is metres) (RF-32). Change of 2026-12-11
+    (2): ``ruler_axes``, the program's axes as three (name, unit vector in the global axes), square to one
+    another, or None; each ruler then takes the sign and the name of the one most aligned with its edge
+    (RF-38)."""
 
     blocks: tuple = ()
     surfaces: tuple = ()
@@ -359,6 +362,7 @@ class View3DData:
     panel_names: dict = field(default_factory=dict)
     ruler_origin: np.ndarray = (0.0, 0.0, 0.0)
     ruler_unit: tuple = (1.0, "")
+    ruler_axes: Optional[tuple] = None
 
     def __post_init__(self):
         for name in ("blocks", "surfaces", "segments", "arrows", "fields", "handles"):
@@ -400,6 +404,32 @@ class View3DData:
         if not (math.isfinite(factor) and factor > 0.0):
             raise ValueError(f"ruler_unit must have a finite, positive factor, not {factor!r}")
         object.__setattr__(self, "ruler_unit", (factor, str(symbol)))
+        if self.ruler_axes is not None:
+            object.__setattr__(self, "ruler_axes", self._checked_axes(self.ruler_axes))
+
+    @staticmethod
+    def _checked_axes(value) -> tuple:
+        """RF-38, RF-36: three (name, unit vector), square to one another, at 1e-9."""
+
+        try:
+            items = [(name, np.array(vector, dtype=float).reshape(-1)) for name, vector in value]
+        except (TypeError, ValueError):
+            raise ValueError(f"ruler_axes must be three (name, vector), not {value!r}") from None
+        if len(items) != 3:
+            raise ValueError(f"ruler_axes must be three (name, vector), not {len(items)}")
+        out = []
+        for name, vector in items:
+            if not isinstance(name, str) or not name:
+                raise ValueError(f"ruler_axes must name each axis, not {name!r}")
+            if vector.shape != (3,) or not np.isfinite(vector).all() or abs(np.linalg.norm(vector) - 1.0) > 1e-9:
+                raise ValueError(f"ruler_axes must give unit vectors of three finite numbers, not {vector!r}")
+            vector.setflags(write=False)
+            out.append((name, vector))
+        for i in range(3):
+            for j in range(i + 1, 3):
+                if abs(float(out[i][1] @ out[j][1])) > 1e-9:
+                    raise ValueError("ruler_axes must be square to one another")
+        return tuple(out)
 
     def _check_handles(self, surfaces: dict) -> None:
         """RF-36: each handle moves ends that exist and slides on a surface that exists."""

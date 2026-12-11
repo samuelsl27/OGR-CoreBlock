@@ -303,3 +303,25 @@ def test_an_unbounded_block_of_spec_004_has_no_geometry():
     assert not result.valid[0]
     view = Block3D.from_result(result, 0, key="u", name="U")
     assert not view.drawable
+
+
+# ------------------------------------------------------------ change of 2026-12-11 (2): the program's axes (RF-38)
+
+
+def test_the_axes_of_the_rulers_are_none_by_default_and_checked():
+    from ogr_coreblock.ui.view3d import View3DData
+
+    assert View3DData().ruler_axes is None
+    axes = (("X", (1, 0, 0)), ("Y", (0, 0, 1)), ("Z", (0, -1, 0)))
+    data = View3DData(ruler_axes=axes)
+    assert [name for name, _v in data.ruler_axes] == ["X", "Y", "Z"]
+    assert np.allclose(data.ruler_axes[2][1], [0, -1, 0])
+    s = np.sqrt(0.5)
+    for bad in ((("X", (1, 0, 0)), ("Y", (0, 0, 1))),                              # not three
+                (("X", (1, 0, 0)), ("", (0, 0, 1)), ("Z", (0, -1, 0))),              # a name empty
+                (("X", (1, 0, 0)), ("Y", (0, np.nan, 1)), ("Z", (0, -1, 0))),        # not finite
+                (("X", (2, 0, 0)), ("Y", (0, 0, 1)), ("Z", (0, -1, 0))),             # not unit
+                (("X", (s, s, 0)), ("Y", (0, 0, 1)), ("Z", (0, -1, 0))),             # not square
+                (("X", (1, 0, 0)), ("Y", (0, 0, 1)), ("Z", (0, -1))),                # not a vector of three
+                (("X", (1, 0, 0)), ("Y", (0, 0, 1)))[:1] * 3):                       # the same three times
+        _raises(lambda: View3DData(ruler_axes=bad), "ruler_axes")

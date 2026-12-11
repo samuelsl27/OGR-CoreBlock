@@ -394,3 +394,40 @@ quedar junto a su nombre. Si molesta, es una mejora aparte.
 Queda, fuera de estas tareas: la demostración manual con pantalla de la propietaria (criterio de
 finalización del cambio), la serie de tiempos con la máquina libre, la `v0.1.3` con las suites de los dos
 programas contra ella y la respuesta a OGR InfraBlock en su prompt.
+
+## Cambio del 2026-12-11 (2): las reglas en los ejes del programa (RF-38)
+
+> Estado: **aprobadas** (2026-12-11) por la propietaria, que pidió hacerlas todas.
+
+- [x] **T34** Datos: `View3DData.ruler_axes` con su validación. — RF-38, RF-36
+  - Hecho cuando: en `tests/test_ui_view3d_model.py`, cada `ValueError` (no tres, nombre vacío, no finito,
+    no unitario, no ortogonal) y `None` por defecto; los datos de antes, iguales.
+- [x] **T35** El cálculo: `rulers.edge_axis` y el signo en `edge_coordinates`. — RF-38
+  - Hecho cuando: en `tests/test_ui_view3d_rulers.py`, el caso cerrado de InfraBlock (planta: −1 y Z exacta
+    a 1e-9, crece hacia abajo; perfil: Z crece hacia la izquierda), trend 30 y plunge 10 con sus signos, el
+    empate al primero y, sin ejes, lo de antes.
+- [x] **T36** El dibujo: el nombre con la unidad en el extremo de cada regla, sin marcas debajo, y la
+  esquina sin símbolo cuando hay ejes; el texto en `es.py`. — RF-38, RF-16
+  - Hecho cuando: en `tests/test_ui_view3d_canvas.py`, con ejes la imagen cambia en los extremos de las
+    bandas y no hay número bajo el nombre; `tests/test_ui_texts.py` en verde con el texto nuevo en los dos
+    idiomas.
+- [x] **T37** Validación del cambio (2): RF-38 con sus tests, captura del túnel de InfraBlock con X, Y, Z en
+  los dos idiomas, suite entera, `CHANGELOG.md` y estados de la spec y del roadmap. — RF-38
+  - Hecho cuando: el informe escrito con la salida de la suite.
+
+Después, cuando la propietaria lo pida: la `v0.1.4` y la respuesta a OGR InfraBlock en su aviso.
+
+### Validación del cambio del 2026-12-11 (2)
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-38 | R `test_each_ruler_takes_the_axis_most_aligned_with_its_edge_and_its_sign` (trend 0 y plunge 0, trend 30 y plunge 10, empate al primero), `test_with_the_tunnel_axes_the_plan_and_the_side_number_z_exactly` (Z exacta a 1e-9 en la planta, hacia abajo, y en el perfil, hacia la izquierda; sin ejes, lo de RF-32; con plunge, la distancia a lo largo del borde con el signo de Z); C `test_with_the_program_s_axes_each_ruler_has_the_name_of_its_axis_at_the_end_its_numbers_grow_to` | verde |
+| RF-36 (ampliado) | M `test_the_axes_of_the_rulers_are_none_by_default_and_checked` | verde |
+| Textos | T `test_every_key_has_its_spanish_and_none_is_left_in_english` («%s (%s)», igual en los dos idiomas) | verde |
+
+Suite (2026-12-11): sin los tests de tiempos, `Passed: 1047  Failed: 0  Skipped: 32`. Entera, en paralelo:
+`Passed: 1064  Failed: 15`, todos tests de tiempos de otras specs (el runner midió el procesador al 47 %
+ocupado por procesos ajenos a la sesión); los seis de la vista 3D en verde. Captura del túnel de InfraBlock
+(trend 0) en cuatro vistas con los ejes X, Y, Z, en los dos idiomas y temas: la planta numera X (crece a la
+derecha) y Z (crece hacia abajo), el alzado X e Y y el perfil Z (crece hacia la izquierda) e Y, cada
+nombre con «(m)» en el extremo de su regla.

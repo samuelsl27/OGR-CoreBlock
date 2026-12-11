@@ -744,7 +744,7 @@ class View3DCanvas(QWidget):
             if self.has_rulers(camera):
                 factor, symbol = self._data.ruler_unit
                 inner = overlay.draw_rulers(painter, rect, camera, self._data.ruler_origin, factor,
-                                            symbol or tr("m"), colours)
+                                            symbol or tr("m"), colours, self._data.ruler_axes)
             overlay.draw_axes(painter, inner, camera, colours)
             overlay.draw_north(painter, inner, camera, colours)
             overlay.draw_cube(painter, rect, camera, colours)

@@ -106,6 +106,8 @@ ES: dict[str, str] = {
     # change of 2026-12-11: handles (RF-31) and rulers (RF-32, RF-33)
     "Put the blocks back in place to move the ends": "Devuelve los bloques a su sitio para mover los extremos",
     "m": "m",
+    # change of 2026-12-11 (2): the name of an axis of the program with the unit, on its ruler (RF-38)
+    "%s (%s)": "%s (%s)",
     "Rulers in orthogonal views": "Reglas en las vistas ortogonales",
     "Shown in the plan, front and side views and on the faces of the view cube, while they are not turned":
         "Salen en la planta, el alzado y el perfil y en las caras del cubo, mientras no se giran",

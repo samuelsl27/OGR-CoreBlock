@@ -26,16 +26,39 @@ PAD = 8.0
 MANTISSAS = (1.0, 2.0, 5.0)
 
 
-def edge_coordinates(camera: Camera, width: float, height: float, origin, factor: float) -> tuple:
+def edge_axis(direction, axes) -> tuple:
+    """(name, sign) of the program's axis most aligned with ``direction`` (change of 2026-12-11 (2),
+    RF-38): the one of largest |cosine|, the first of the three in a tie at 1e-9, and the sign of its
+    cosine."""
+
+    best, found = -1.0, None
+    for name, vector in axes:
+        cosine = float(np.dot(direction, vector))
+        if abs(cosine) > best + 1e-9:
+            best, found = abs(cosine), (name, 1 if cosine >= 0.0 else -1)
+    return found
+
+
+def edge_axes(camera: Camera, axes) -> tuple:
+    """((name, sign) of the bottom ruler, (name, sign) of the left one) for the program's ``axes``: the
+    bottom runs to the right of the screen and the left one upwards (RF-38)."""
+
+    return edge_axis(camera.right, axes), edge_axis(camera.up, axes)
+
+
+def edge_coordinates(camera: Camera, width: float, height: float, origin, factor: float, axes=None) -> tuple:
     """((c0, dc) along the bottom edge, (c0, dc) down the left edge): the coordinate at pixel 0 and
-    what it changes a pixel, x to the right and y down, of a camera in parallel projection."""
+    what it changes a pixel, x to the right and y down, of a camera in parallel projection. With the
+    program's ``axes`` (RF-38) each takes the sign of the axis most aligned with its edge: with that axis
+    parallel to the edge, the number is its coordinate, f · (P − origin) · axis."""
 
     s = camera.scale / (height / 2.0)
     rel = np.asarray(camera.focal, dtype=float) - np.asarray(origin, dtype=float)
     across = float(np.dot(rel, camera.right))
     along = float(np.dot(rel, camera.up))
-    horizontal = (factor * (across - (width / 2.0) * s), factor * s)
-    vertical = (factor * (along + (height / 2.0) * s), -factor * s)
+    sx, sy = (1, 1) if axes is None else (edge_axes(camera, axes)[0][1], edge_axes(camera, axes)[1][1])
+    horizontal = (sx * factor * (across - (width / 2.0) * s), sx * factor * s)
+    vertical = (sy * factor * (along + (height / 2.0) * s), -sy * factor * s)
     return horizontal, vertical
 
 

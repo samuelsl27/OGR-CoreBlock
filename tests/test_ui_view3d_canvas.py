@@ -785,3 +785,37 @@ def test_new_data_keeping_the_cameras_does_not_frame_again():
         assert canvas.camera().same(panned)
         canvas.set_data(_segment_data())  # without it, framed again as always (RF-6)
         assert not canvas.camera().same(panned)
+
+
+# ------------------------------------------------------------ change of 2026-12-11 (2): the program's axes (RF-38)
+
+
+def test_with_the_program_s_axes_each_ruler_has_the_name_of_its_axis_at_the_end_its_numbers_grow_to():
+    from ogr_coreblock.ui.view3d import View3DOptions
+    from ogr_coreblock.ui.view3d.overlay import RULER_BAND, ruler_marks
+    from PySide6.QtGui import QImage, QPainter
+
+    axes = (("X", (1, 0, 0)), ("Y", (0, 0, 1)), ("Z", (0, -1, 0)))  # a tunnel of trend 0
+    with _no_vtk():
+        canvas = _canvas(data=_data(ruler_axes=axes), options=View3DOptions(view="plan", show_rulers=True))
+        canvas.show_view("plan")
+        rect, camera = canvas.panels()[0][2], canvas.camera()
+        image = QImage(10, 10, QImage.Format_ARGB32)
+        painter = QPainter(image)
+        bottom, left, names = ruler_marks(painter, rect, camera, canvas.data().ruler_origin, 1.0, "m", axes)
+        plain = ruler_marks(painter, rect, camera, canvas.data().ruler_origin, 1.0, "m")
+        painter.end()
+        assert [t for t, _b, _v in names] == ["X (m)", "Z (m)"] and plain[2] == []
+        (x_text, x_box, _), (z_text, z_box, vertical) = names
+        assert x_box.right() > rect.center().x()  # X grows to the right: its name at the right end
+        assert vertical and z_box.top() > rect.center().y()  # Z grows down the plan: its name at the bottom
+        assert z_box.bottom() <= rect.bottom() - RULER_BAND + 1e-9
+        assert not [m for m in bottom if x_box.left() <= m[0] <= x_box.right()]  # no number under the names
+        assert not [m for m in left if z_box.top() <= m[0] <= z_box.bottom()]
+        assert left[1][1] > left[0][1]  # down the ruler, Z grows
+        with_axes = canvas.render_image(600, 400)
+        canvas.set_data(_data())
+        without = canvas.render_image(600, 400)
+        assert any(with_axes.pixelColor(x, y) != without.pixelColor(x, y)
+                   for x in range(int(x_box.left()), int(x_box.right())) for y in range(int(x_box.top()),
+                                                                                         int(x_box.bottom())))
