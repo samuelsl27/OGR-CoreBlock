@@ -18,7 +18,7 @@ UI = Path(__file__).resolve().parent.parent / "ogr_coreblock" / "ui"
 #: types, failure mode and efficiency methods spec 008 fixes the same in both
 SAME_IN_SPANISH = ("N", "E", "S", "Normal", "Triangular", "Beta", "Lognormal", "Gamma", "Fisher", "3σ",
                    "Mohr-Coulomb", "Barton-Bandis", "Split set", "Swellex", "Stripping", "Cosine Tension/Shear",
-                   "Linear Tension/Shear", "General")
+                   "Linear Tension/Shear", "General", "m")  # and the metre of the rulers (spec 015, RF-32)
 
 
 def test_importing_the_interface_registers_its_spanish_without_changing_ogr_gui():
@@ -149,12 +149,56 @@ def test_the_3d_view_changes_language_in_its_commands_controls_and_panels():
         assert widget.canvas.message() == "La vista 3D no puede arrancar: este equipo no da gráficos OpenGL 3.2 " \
             "para dibujarla. Actualiza el controlador gráfico o usa un equipo con gráficos 3D; todo lo demás " \
             "sigue funcionando."
+        # change of 2026-12-11: the command of the rulers and its tip (RF-33)
+        assert widget.actions()["show_rulers"].text() == "Reglas en las vistas ortogonales"
+        assert widget.actions()["show_rulers"].toolTip() == \
+            "Salen en la planta, el alzado y el perfil y en las caras del cubo, mientras no se giran"
         i18n.set_language("en")
         assert widget.actions()["four_views"].text() == "Four views"
         assert widget.controls.opacity_label.text() == "Surroundings opacity"
+        assert widget.actions()["show_rulers"].text() == "Rulers in orthogonal views"
+        assert widget.actions()["show_rulers"].toolTip().startswith("Shown in the plan")
     finally:
         i18n.set_language(previous)
         set_rendering_allowed(allowed)
+
+
+def test_the_3d_view_says_why_a_handle_cannot_be_taken_in_the_language_chosen():
+    from dataclasses import replace
+
+    import numpy as np
+    from PySide6.QtCore import QPointF
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_coreblock.ui.view3d import (Block3D, Handle3D, Segments3D, View3DCanvas, View3DData, View3DOptions,
+                                         set_rendering_allowed)
+    from ogr_coreblock.ui.view3d.camera import project
+
+    QApplication.instance() or QApplication([])
+    allowed = set_rendering_allowed(False)
+    cube = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
+    faces = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
+    bolt = Segments3D("bolt", "Bolt", [[0.5, -0.3, 0.2]], [[0.5, -0.3, 0.9]], "red", block="b")  # in the panel
+    data = View3DData(blocks=(Block3D("b", "B", cube, faces, direction=(1, 0, 0)),), segments=(bolt,),
+                      handles=(Handle3D("h", [("bolt", 0, "end")]),))
+    canvas = View3DCanvas()
+    canvas.resize(600, 400)
+    canvas.set_options(View3DOptions(view="front", separation=0.05))
+    canvas.set_data(data)
+    previous = i18n.current_language()
+    try:
+        rect = canvas.panels()[0][2]
+        (x, y), = project(canvas.camera(), canvas.handle_point(data.handles[0])[None], rect.width(), rect.height())[0]
+        for language, text in (("es", "Devuelve los bloques a su sitio para mover los extremos"),
+                               ("en", "Put the blocks back in place to move the ends")):
+            i18n.set_language(language)
+            canvas._tip = ""
+            canvas._hover(QPointF(x, y), canvas.mapToGlobal(QPointF(x, y).toPoint()))
+            assert canvas.hover_text() == text
+    finally:
+        i18n.set_language(previous)
+        set_rendering_allowed(allowed)
+        canvas.set_options(replace(canvas.options(), separation=0.0))
 
 
 def test_the_3d_view_repaints_with_the_background_of_the_new_theme():

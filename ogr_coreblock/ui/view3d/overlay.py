@@ -14,6 +14,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QPainter, QPen, 
 
 from .camera import Camera, cube_polygons, north_on_screen, screen_axes
 from .mesh import BlockMesh, label_anchors, label_box, place_labels
+from .rulers import axis_ticks, edge_coordinates
 
 #: the half side of the view cube on the screen and its centre from the top right corner, in px
 CUBE_SIZE = 22.0
@@ -174,6 +175,92 @@ def draw_labels(painter: QPainter, rect: QRectF, camera: Camera, mesh: BlockMesh
         painter.drawText(box, Qt.AlignCenter, text)
     painter.restore()
     return placed
+
+
+#: spec 015, change of 2026-12-11 [SIN FUENTE]: the side of a handle, and of one snapped to a vertex (RF-26, RF-28)
+HANDLE_SIDE = 9.0
+SNAPPED_SIDE = 13.0
+
+
+def draw_handles(painter: QPainter, handles, colours: dict) -> None:
+    """The handles (RF-26): squares at their points, in their colour; a handle snapped to a vertex
+    larger and filled (RF-28: form as well as colour, B4). ``handles``: (QPointF, colour or None,
+    snapped)."""
+
+    painter.save()
+    for point, colour, snapped in handles:
+        colour = QColor(colour or colours["selection"])
+        side = SNAPPED_SIDE if snapped else HANDLE_SIDE
+        box = QRectF(point.x() - side / 2.0, point.y() - side / 2.0, side, side)
+        if snapped:
+            painter.setPen(QPen(QColor(colours["ink"]), 1.0))
+            painter.setBrush(colour)
+        else:
+            painter.setPen(QPen(colour, 2.0))
+            painter.setBrush(QColor(colours["background"]))
+        painter.drawRect(box)
+    painter.restore()
+
+
+#: spec 015, change of 2026-12-11 [SIN FUENTE]: the width of the band of a ruler and of its marks (RF-32)
+RULER_BAND = 22.0
+RULER_TICK = 5.0
+
+
+def ruler_ticks(painter: QPainter, rect: QRectF, camera: Camera, origin, factor: float) -> tuple:
+    """The numbered marks of the two rulers of a panel (RF-32): (along the bottom, x in the canvas;
+    down the left, y in the canvas), each (pixel, value, text), only those beside the picture."""
+
+    metrics = QFontMetricsF(_small(painter))
+    (h0, dh), (v0, dv) = edge_coordinates(camera, rect.width(), rect.height(), origin, factor)
+    width = metrics.horizontalAdvance
+    bottom = [(rect.left() + p, v, t) for p, v, t in axis_ticks(h0, dh, rect.width(), width)
+              if RULER_BAND <= p <= rect.width()]
+    left = [(rect.top() + p, v, t) for p, v, t in axis_ticks(v0, dv, rect.height(), width)
+            if 0.0 <= p <= rect.height() - RULER_BAND]
+    return bottom, left
+
+
+def draw_rulers(painter: QPainter, rect: QRectF, camera: Camera, origin, factor: float, symbol: str,
+                colours: dict) -> QRectF:
+    """The rulers of a panel (RF-32): a band along its bottom and another along its left, with the
+    background of the theme, marks, numbers (those of the left ruler turned) and the unit in the corner.
+    Returns the rectangle left for what is drawn over the picture (axes, north, name)."""
+
+    painter.save()
+    font = _small(painter)
+    painter.setFont(font)
+    bottom, left = ruler_ticks(painter, rect, camera, origin, factor)
+    band = RULER_BAND
+    background, ink, muted = QColor(colours["background"]), QColor(colours["ink"]), QColor(colours["muted"])
+    across = QRectF(rect.left(), rect.bottom() - band, rect.width(), band)
+    down = QRectF(rect.left(), rect.top(), band, rect.height())
+    painter.fillRect(across, background)
+    painter.fillRect(down, background)
+    painter.setPen(QPen(muted, 1.0))
+    painter.drawLine(QPointF(rect.left() + band, rect.bottom() - band), QPointF(rect.right(), rect.bottom() - band))
+    painter.drawLine(QPointF(rect.left() + band, rect.top()), QPointF(rect.left() + band, rect.bottom() - band))
+    metrics = QFontMetricsF(font)
+    for x, _value, text in bottom:
+        painter.setPen(QPen(ink, 1.0))
+        painter.drawLine(QPointF(x, rect.bottom() - band), QPointF(x, rect.bottom() - band + RULER_TICK))
+        w = metrics.horizontalAdvance(text)
+        painter.drawText(QRectF(x - w / 2.0 - 1.0, rect.bottom() - band + RULER_TICK, w + 2.0, band - RULER_TICK),
+                         Qt.AlignHCenter | Qt.AlignVCenter, text)
+    for y, _value, text in left:
+        painter.setPen(QPen(ink, 1.0))
+        painter.drawLine(QPointF(rect.left() + band - RULER_TICK, y), QPointF(rect.left() + band, y))
+        w = metrics.horizontalAdvance(text)
+        painter.save()
+        painter.translate(rect.left() + (band - RULER_TICK) / 2.0, y)
+        painter.rotate(-90.0)
+        painter.drawText(QRectF(-w / 2.0 - 1.0, -(band - RULER_TICK) / 2.0, w + 2.0, band - RULER_TICK),
+                         Qt.AlignHCenter | Qt.AlignVCenter, text)
+        painter.restore()
+    painter.setPen(QPen(muted, 1.0))
+    painter.drawText(QRectF(rect.left(), rect.bottom() - band, band, band), Qt.AlignCenter, symbol)
+    painter.restore()
+    return rect.adjusted(band, 0.0, 0.0, -band)
 
 
 def draw_panel_name(painter: QPainter, rect: QRectF, name: str, colours: dict) -> None:

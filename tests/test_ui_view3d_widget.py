@@ -210,3 +210,55 @@ def test_the_options_go_round_as_a_dictionary():
         other = _widget()
         other.set_options(View3DOptions.from_dict(saved))
         assert other.options() == widget.options()
+
+
+# ------------------------------------------------------------ change of 2026-12-11 (RF-19, RF-23, RF-29, RF-30, RF-33, RF-35)
+
+
+def test_the_command_of_the_rulers_is_in_the_menus_never_grey_and_says_where_they_are():
+    with _no_vtk():
+        for data in (_data(), _data(layers=False)):
+            widget = _widget(data)
+            window = QMainWindow()
+            window.setCentralWidget(widget)
+            widget.fill_menu(window.menuBar().addMenu("3D"))
+            action = widget.actions()["show_rulers"]
+            assert action in window.menuBar().actions()[0].menu().actions()
+            assert action in widget.context_menu().actions()
+            assert not menus.unreachable(window, widget.actions())
+            assert action.isEnabled() and action.isCheckable() and not action.isChecked()
+            assert "plan" in action.toolTip() and action.statusTip() == action.toolTip()
+            got = _record(widget)
+            action.trigger()
+            assert widget.options().show_rulers and got["options"][-1].show_rulers and action.isChecked()
+
+
+def test_the_new_signals_and_commands_reach_the_program():
+    from ogr_coreblock.ui.view3d import Handle3D, Segments3D, View3DData
+    from ogr_coreblock.ui.view3d.camera import standard
+
+    with _no_vtk():
+        bolts = Segments3D("bolts", "Bolts", [[1.5, 0.2, 0.5]], [[2.5, 0.2, 0.5]], "red", pickable=True)
+        data = View3DData(blocks=_data().blocks, segments=(bolts,), handles=(Handle3D("h", [("bolts", 0, "end")]),))
+        widget = _widget(data)
+        got = []
+        widget.segment_selection_changed.connect(lambda layer, index: got.append(("segment", layer, index)))
+        for name in ("handle_moved", "handle_released"):
+            getattr(widget, name).connect(lambda key, point, name=name: got.append((name, key)))
+        widget.handle_cancelled.connect(lambda key: got.append(("handle_cancelled", key)))
+        canvas = widget.canvas
+        canvas.segment_selection_changed.emit("bolts", 0)
+        canvas.handle_moved.emit("h", np.zeros(3))
+        canvas.handle_released.emit("h", np.zeros(3))
+        canvas.handle_cancelled.emit("h")
+        assert got == [("segment", "bolts", 0), ("handle_moved", "h"), ("handle_released", "h"),
+                       ("handle_cancelled", "h")]
+        widget.set_segment_selection("bolts", 0)
+        assert widget.segment_selection() == ("bolts", 0) and len(got) == 4
+        camera = standard("plan", 0.0, CUBE, 700, 500)
+        widget.set_camera("single", camera, remember=False)
+        assert widget.canvas.camera().view == "plan"
+        before = widget.canvas.camera().copy()
+        widget.set_data(data, keep_cameras=True)
+        assert widget.canvas.camera().same(before)
+        assert widget.segment_at(QPointF(-50, -50)) is None

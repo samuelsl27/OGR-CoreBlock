@@ -22,6 +22,11 @@ from ogr_ui.contours import ContourSettings
 LAYOUTS = ("single", "quad")
 VIEWS = ("perspective", "plan", "front", "side")
 FIELD_AT = ("face", "vertex")
+#: the ends of a segment a handle moves, and what a handle moves along (change of 2026-12-11, RF-26, RF-27)
+SEGMENT_ENDS = ("start", "end")
+CONSTRAINTS = ("free", "plane", "surface")
+#: the classes of vertices a handle snaps to (RF-28)
+SNAP_CLASSES = ("blocks", "surfaces", "segments")
 
 
 def _text(name: str, value) -> None:
@@ -183,7 +188,9 @@ class Surface3D:
 @dataclass(frozen=True, eq=False)
 class Segments3D:
     """Straight segments with a colour each, as bolts coloured by their mode of failure (RF-3), drawn
-    ``width`` pixels wide. ``block``: the key of the block they move with when it is separated."""
+    ``width`` pixels wide. ``block``: the key of the block they move with when it is separated.
+    ``pickable``: a click chooses one of them (change of 2026-12-11, RF-23); ``tips``: a data tip for
+    each, already translated and with its units (RF-25), or None."""
 
     key: str
     name: str
@@ -192,6 +199,8 @@ class Segments3D:
     colours: tuple
     width: float = 3.0
     block: Optional[str] = None
+    pickable: bool = False
+    tips: Optional[tuple] = None
 
     def __post_init__(self):
         _text("key", self.key)
@@ -205,6 +214,72 @@ class Segments3D:
         object.__setattr__(self, "width", _finite("width", self.width, 0.0))
         if self.width <= 0.0:
             raise ValueError("width must be positive")
+        object.__setattr__(self, "pickable", bool(self.pickable))
+        if self.tips is not None:
+            tips = tuple(str(t) for t in self.tips)
+            if len(tips) != len(starts):
+                raise ValueError(f"tips must be one text for each of the {len(starts)} segments, not {len(tips)}")
+            object.__setattr__(self, "tips", tips)
+
+
+@dataclass(frozen=True, eq=False)
+class Handle3D:
+    """A handle the user drags (change of 2026-12-11, RF-26 to RF-29): it is at the first of its
+    ``ends`` and moves all of them by its own displacement. ``ends`` are (key of a layer of segments,
+    index of the segment, ``"start"`` or ``"end"``): both ends of a bolt translate it, one end turns
+    and stretches it, the end of one segment and the start of the next move their shared vertex.
+
+    ``constraint`` is where it moves (RF-27): ``"free"``, in the plane of the screen through where the
+    drag starts; ``"plane"``, on the plane through ``plane_point`` with normal ``plane_normal``;
+    ``"surface"``, on the context surface whose key is ``surface``. ``snap``: the classes of vertices
+    it goes to, of ``SNAP_CLASSES`` (RF-28). ``colour`` None takes the selection colour of the theme."""
+
+    key: str
+    ends: tuple
+    constraint: str = "free"
+    surface: Optional[str] = None
+    plane_point: Optional[np.ndarray] = None
+    plane_normal: Optional[np.ndarray] = None
+    snap: tuple = ()
+    colour: Optional[str] = None
+
+    def __post_init__(self):
+        _text("key", self.key)
+        ends = []
+        for end in self.ends:
+            try:
+                layer, index, which = end
+            except (TypeError, ValueError):
+                raise ValueError(f"ends must be (layer, index, 'start' or 'end'), not {end!r}") from None
+            whole = isinstance(index, (int, np.integer)) and not isinstance(index, bool)
+            if not isinstance(layer, str) or not layer or not whole or index < 0 or which not in SEGMENT_ENDS:
+                raise ValueError(f"ends must be (layer, index, 'start' or 'end'), not {end!r}")
+            ends.append((layer, int(index), which))
+        if not ends:
+            raise ValueError("ends must name at least one end of a segment")
+        object.__setattr__(self, "ends", tuple(ends))
+        if self.constraint not in CONSTRAINTS:
+            raise ValueError(f"constraint must be one of {CONSTRAINTS}, not {self.constraint!r}")
+        if self.constraint == "surface":
+            _text("surface", self.surface)
+        if self.constraint == "plane":
+            normal = _direction("plane_normal", self.plane_normal)  # finite and not null, made unit
+            if normal is None:
+                raise ValueError("plane_normal must be given for a handle on a plane")
+            object.__setattr__(self, "plane_normal", normal)
+            origin = _points("plane_point", [self.plane_point] if self.plane_point is not None else [])
+            if len(origin) != 1:
+                raise ValueError("plane_point must be given for a handle on a plane")
+            object.__setattr__(self, "plane_point", origin[0])
+        snap = []
+        for name in self.snap:
+            if name not in SNAP_CLASSES:
+                raise ValueError(f"snap must name classes of {SNAP_CLASSES}, not {name!r}")
+            if name not in snap:
+                snap.append(name)
+        object.__setattr__(self, "snap", tuple(snap))
+        if self.colour is not None:
+            _text("colour", self.colour)
 
 
 @dataclass(frozen=True, eq=False)
@@ -266,7 +341,12 @@ class ScalarField3D:
 class View3DData:
     """Everything the view draws (RF-1 to RF-3, RF-5): blocks, context surfaces, segments, arrows and
     scalar fields; ``front_trend``, the azimuth the front elevation looks towards (RF-5); ``title``,
-    the program's text at the top of the view (B5: the critical block and its factor of safety)."""
+    the program's text at the top of the view (B5: the critical block and its factor of safety).
+
+    Change of 2026-12-11: ``handles`` the user drags (RF-26); ``panel_names``, the program's name of a
+    view (``"plan"``, ``"front"``, ``"side"``, ``"perspective"``), already translated, instead of the
+    view's own (RF-34; empty, the view's own); the rulers measure from ``ruler_origin`` in the unit
+    ``ruler_unit`` = (metres to the unit, symbol; an empty symbol is metres) (RF-32)."""
 
     blocks: tuple = ()
     surfaces: tuple = ()
@@ -275,9 +355,13 @@ class View3DData:
     fields: tuple = ()
     front_trend: float = 0.0
     title: str = ""
+    handles: tuple = ()
+    panel_names: dict = field(default_factory=dict)
+    ruler_origin: np.ndarray = (0.0, 0.0, 0.0)
+    ruler_unit: tuple = (1.0, "")
 
     def __post_init__(self):
-        for name in ("blocks", "surfaces", "segments", "arrows", "fields"):
+        for name in ("blocks", "surfaces", "segments", "arrows", "fields", "handles"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
         object.__setattr__(self, "front_trend", _finite("front_trend", self.front_trend))
         object.__setattr__(self, "title", str(self.title))
@@ -299,6 +383,41 @@ class View3DData:
             if len(item.values) != count:
                 raise ValueError(f"the field {item.key!r} has {len(item.values)} values for the {count} "
                                  f"{item.at}s of {item.target!r}")
+        self._check_handles(surfaces)
+        names = dict(self.panel_names)
+        for view, text in names.items():
+            if view not in VIEWS:
+                raise ValueError(f"panel_names must name views of {VIEWS}, not {view!r}")
+            names[view] = str(text)
+        object.__setattr__(self, "panel_names", names)
+        origin = _points("ruler_origin", [self.ruler_origin])
+        object.__setattr__(self, "ruler_origin", origin[0])
+        try:
+            factor, symbol = self.ruler_unit
+            factor = float(factor)
+        except (TypeError, ValueError):
+            raise ValueError(f"ruler_unit must be (factor, symbol), not {self.ruler_unit!r}") from None
+        if not (math.isfinite(factor) and factor > 0.0):
+            raise ValueError(f"ruler_unit must have a finite, positive factor, not {factor!r}")
+        object.__setattr__(self, "ruler_unit", (factor, str(symbol)))
+
+    def _check_handles(self, surfaces: dict) -> None:
+        """RF-36: each handle moves ends that exist and slides on a surface that exists."""
+
+        layers = {s.key: s for s in self.segments}
+        seen = set()
+        for handle in self.handles:
+            if handle.key in seen:
+                raise ValueError(f"the handle key {handle.key!r} is used twice")
+            seen.add(handle.key)
+            for layer, index, which in handle.ends:
+                if layer not in layers:
+                    raise ValueError(f"the handle {handle.key!r} moves the layer {layer!r}, which is not in the view")
+                if index >= len(layers[layer].starts):
+                    raise ValueError(f"the handle {handle.key!r} moves the segment {index} of {layer!r}, which has "
+                                     f"{len(layers[layer].starts)}")
+            if handle.constraint == "surface" and handle.surface not in surfaces:
+                raise ValueError(f"the handle {handle.key!r} slides on {handle.surface!r}, which is not in the view")
 
     def block(self, key: str) -> Block3D:
         if "_by_key" not in self.__dict__:
@@ -331,6 +450,7 @@ class View3DOptions:
     show_arrows: bool = True
     show_fields: bool = True
     hidden: tuple = field(default=())
+    show_rulers: bool = False  # change of 2026-12-11 (RF-33): off, the view is as before
 
     def __post_init__(self):
         if self.layout not in LAYOUTS:

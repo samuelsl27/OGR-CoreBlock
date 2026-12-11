@@ -13,6 +13,7 @@ from .canvas import View3DCanvas
 from .model import (
     Arrows3D,
     Block3D,
+    Handle3D,
     ScalarField3D,
     Segments3D,
     Surface3D,
@@ -25,6 +26,7 @@ from .widget import View3DWidget
 __all__ = [
     "Arrows3D",
     "Block3D",
+    "Handle3D",
     "ScalarField3D",
     "Segments3D",
     "Surface3D",

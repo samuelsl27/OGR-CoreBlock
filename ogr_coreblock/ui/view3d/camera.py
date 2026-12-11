@@ -103,6 +103,61 @@ def cube_direction(face: str) -> tuple[np.ndarray, np.ndarray]:
     return -normal, up
 
 
+#: the views whose panels have rulers when they look like them (change of 2026-12-11, RF-33)
+ORTHOGONAL_VIEWS = ("plan", "front", "side")
+#: how far a unit direction may be from that of its view and still be it (RF-35)
+VIEW_TOLERANCE = 1e-6
+
+
+def matches_view(camera: Camera, front_trend: float) -> bool:
+    """Whether ``camera`` is in parallel projection looking like the view it says it is, an orthogonal
+    view (plan, front, side) or a face of the view cube, within ``VIEW_TOLERANCE`` in its unit direction
+    (change of 2026-12-11, RF-33, RF-35). Turning sets the view to free; panning and zooming keep it."""
+
+    if not camera.parallel:
+        return False
+    if camera.view in ORTHOGONAL_VIEWS:
+        direction = view_direction(camera.view, front_trend)[0]
+    elif camera.view in CUBE_FACES:
+        direction = cube_direction(camera.view)[0]
+    else:
+        return False
+    return float(np.linalg.norm(np.asarray(camera.direction, dtype=float) - direction)) <= VIEW_TOLERANCE
+
+
+def checked_camera(camera: Camera) -> Camera:
+    """A copy of a camera the program gives (RF-35), its direction made unit and its up square to it
+    and unit; ``ValueError`` naming the field if it is not finite, if its direction is null or parallel
+    to up, or if its distance, scale or angle cannot be drawn (RF-36)."""
+
+    def vector(name, value):
+        v = np.array(value, dtype=float).reshape(-1)
+        if v.shape != (3,) or not np.isfinite(v).all():
+            raise ValueError(f"{name} must be three finite numbers, not {value!r}")
+        return v
+
+    focal = vector("focal", camera.focal)
+    direction = vector("direction", camera.direction)
+    if not np.linalg.norm(direction) > 0.0:
+        raise ValueError("direction must not be null")
+    direction = direction / np.linalg.norm(direction)
+    up = vector("up", camera.up)
+    size = float(np.linalg.norm(up))
+    square = up - np.dot(up, direction) * direction
+    if not size > 0.0 or np.linalg.norm(square) <= 1e-9 * size:
+        raise ValueError("up must not be null nor parallel to the direction")
+    out = camera.copy()
+    out.focal, out.direction, out.up = focal, direction, square / np.linalg.norm(square)
+    for name, low, high in (("distance", 0.0, math.inf), ("scale", 0.0, math.inf), ("angle", 0.0, 180.0)):
+        value = float(getattr(camera, name))
+        if not (math.isfinite(value) and low < value < high):
+            raise ValueError(f"{name} must be a finite number in ({low:g}, {high:g}), not {value!r}")
+        setattr(out, name, value)
+    out.parallel = bool(camera.parallel)
+    out.view = str(camera.view)
+    return out
+
+
 def _bounds(points) -> tuple[np.ndarray, float]:
     points = np.asarray(points, dtype=float).reshape(-1, 3)
     if len(points) == 0:

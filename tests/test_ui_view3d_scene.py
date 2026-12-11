@@ -175,3 +175,75 @@ def test_a_transparent_picture_has_no_background():
     image = _paint(options=View3DOptions(show_context=False), transparent=True)
     assert image[1, 1, 3] == 0 and _centre(image).tolist() and image[H // 2, W // 2, 3] == 255
     assert _paint(options=View3DOptions(show_context=False))[1, 1, 3] == 255
+
+
+# ------------------------------------------------------------ change of 2026-12-11: RF-23, RF-29
+
+
+def _segments_scene(y):
+    """The red block and a black horizontal segment at ``y``: in front of the block (south, nearer the
+    camera of the front view) or behind it."""
+
+    from ogr_coreblock.ui.view3d import Segments3D, View3DOptions
+
+    segment = Segments3D("bolts", "Bolts", [[-0.5, y, 0.5]], [[1.5, y, 0.5]], "#000000", width=3.0, pickable=True)
+    return _data(segments=(segment,)), View3DOptions(show_context=False)
+
+
+def _paint_scene(scene, data, options, look, segment_points=None, segment_selection=None, update_only=False):
+    from ogr_coreblock.ui.view3d.camera import standard
+    from ogr_coreblock.ui.view3d.mesh import BlockMesh
+    from ogr_coreblock.ui.view3d.scene import Viewport
+
+    mesh = BlockMesh.build(data.blocks)
+    if update_only:
+        scene.set_segments(segment_points, segment_selection)
+    else:
+        scene.set_state(data, mesh, options, mesh.offsets(0.0), None, look, segment_points, segment_selection)
+    camera = standard("front", 0.0, CUBE, W, H)
+    return scene.render(W, H, [Viewport(camera, (0, 0, W, H))])
+
+
+def _green(image):
+    return (image[:, :, 1] > 200) & (image[:, :, 0] < 60) & (image[:, :, 2] < 60)
+
+
+def test_the_chosen_segment_is_drawn_in_the_colour_of_the_selection_and_a_block_in_front_hides_it():
+    require_opengl()
+    from ogr_coreblock.ui.view3d.scene import Look, Scene
+
+    look = Look(selection="#00ff00")
+    scene = Scene()
+    try:
+        data, options = _segments_scene(-1.0)
+        plain = _paint_scene(scene, data, options, look)
+        chosen = _paint_scene(scene, data, options, look, segment_selection=("bolts", 0))
+        assert not _green(plain).any() and _green(chosen).sum() > 30
+        # over the block, the chosen segment in front is green
+        assert _green(chosen)[H // 2 - 3:H // 2 + 4, W // 2].any()
+        data, options = _segments_scene(2.0)  # behind the block
+        hidden = _paint_scene(scene, data, options, look, segment_selection=("bolts", 0))
+        assert not _green(hidden)[H // 2 - 3:H // 2 + 4, W // 2].any()  # the block hides it
+        assert _green(hidden).sum() > 0  # where it sticks out of the block, it is seen
+    finally:
+        scene.close()
+
+
+def test_moving_a_handle_builds_only_the_segments_again():
+    require_opengl()
+    from ogr_coreblock.ui.view3d.scene import Look, Scene
+
+    scene = Scene()
+    try:
+        data, options = _segments_scene(-1.0)
+        before = _paint_scene(scene, data, options, Look())
+        builds = scene.builds
+        moved = {"bolts": (np.array([[-0.5, -1.0, 0.9]]), np.array([[1.5, -1.0, 0.9]]))}
+        after = _paint_scene(scene, data, options, Look(), segment_points=moved, update_only=True)
+        assert scene.builds == builds  # the blocks, the context, the fields: not built again
+        assert (before != after).any()
+        middle = slice(H // 2 - 2, H // 2 + 3)
+        assert (before[middle, W // 2, :3] < 40).all(axis=1).any()  # the segment across the middle
+        assert not (after[middle, W // 2, :3] < 40).all(axis=1).any()  # moved up: the red block there
+    finally:
+        scene.close()

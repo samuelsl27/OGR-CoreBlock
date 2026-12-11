@@ -274,17 +274,38 @@ class Scene:
         self._actors: list = []  # (actor, translucent)
         self._blocks_mesh: Optional[pv.PolyData] = None
         self._dirty = True
+        # change of 2026-12-11: the segments are actors of their own, built again alone while a handle
+        # moves (RF-29), and the chosen one is drawn thicker in the colour of the selection (RF-23)
+        self._segment_points: Optional[dict] = None
+        self._segment_selection: Optional[tuple] = None
+        self._segment_actors: list = []
+        self._segments_dirty = True
+        self._segment_actors_in: list = []  # the segment actors the renderers hold
+        self.builds = 0  # how many times every actor was built (the tests see a handle does not)
 
     # ------------------------------------------------------------ state
 
     def set_state(self, data: View3DData, mesh: BlockMesh, options: View3DOptions, offsets,
-                  selection: Optional[str], look: Look) -> None:
-        """What to paint: the actors are built again when anything but the cameras changes."""
+                  selection: Optional[str], look: Look, segment_points: Optional[dict] = None,
+                  segment_selection: Optional[tuple] = None) -> None:
+        """What to paint: the actors are built again when anything but the cameras changes.
+        ``segment_points``: (starts, ends) of each layer of segments by its key where they are drawn (moved
+        by handles and with their block); by default, the data's moved with their block.
+        ``segment_selection``: the chosen segment, (layer, index)."""
 
         self.data, self.mesh, self.options = data, mesh, options
         self._offsets = np.asarray(offsets, dtype=float).reshape(-1, 3)
         self._selection, self._look = selection, look
+        self._segment_points, self._segment_selection = segment_points, segment_selection
         self._dirty = True
+        self._segments_dirty = True
+
+    def set_segments(self, segment_points: Optional[dict], segment_selection: Optional[tuple]) -> None:
+        """Only the segments changed (a handle moves, a segment is chosen): only their actors are built
+        again (RF-29)."""
+
+        self._segment_points, self._segment_selection = segment_points, segment_selection
+        self._segments_dirty = True
 
     def _visible(self) -> np.ndarray:
         hidden = set(self.options.hidden)
@@ -373,22 +394,7 @@ class Scene:
                 if opacity > 0.0:
                     self._actors.append((actor, opacity < 1.0))
 
-        # segments and arrows (RF-3), with their block when they are tied to one
-        if options.show_segments:
-            for layer in data.segments:
-                if layer.block is not None and not self._shown(layer.block, visible):
-                    continue
-                shift = self._offset_of(layer.block)
-                n = len(layer.starts)
-                ends = np.empty((2 * n, 3))
-                ends[0::2], ends[1::2] = layer.starts + shift, layer.ends + shift
-                lines = pv.PolyData(ends, lines=_flat_cells([(2 * k, 2 * k + 1) for k in range(n)]))
-                lines.cell_data["rgb"] = np.array([rgb(c) for c in layer.colours], dtype=np.uint8)
-                actor, mapper = _actor(lines)
-                _cell_colours(mapper, actor)
-                actor.GetProperty().SetLineWidth(layer.width)
-                actor.GetProperty().LightingOff()
-                self._actors.append((actor, False))
+        # arrows (RF-3), with their block when they are tied to one; the segments are apart
         if options.show_arrows:
             for layer in data.arrows:
                 if layer.block is not None and not self._shown(layer.block, visible):
@@ -405,6 +411,46 @@ class Scene:
                     actor.GetProperty().SetColor(*_unit_rgb(layer.colour))
                     self._actors.append((actor, False))
         self._dirty = False
+        self.builds += 1
+
+    def _build_segments(self) -> None:
+        """The segments (RF-3) where they are drawn, with their block when they are tied to one, and the
+        chosen one thicker in the colour of the selection (RF-23)."""
+
+        self._segment_actors = []
+        if self.options.show_segments:
+            visible = self._visible()
+            points_of = self._segment_points or {}
+            for layer in self.data.segments:
+                if layer.block is not None and not self._shown(layer.block, visible):
+                    continue
+                if layer.key in points_of:
+                    starts, ends = (np.asarray(a, dtype=float) for a in points_of[layer.key])
+                else:
+                    shift = self._offset_of(layer.block)
+                    starts, ends = layer.starts + shift, layer.ends + shift
+                n = len(starts)
+                if n == 0:
+                    continue
+                both = np.empty((2 * n, 3))
+                both[0::2], both[1::2] = starts, ends
+                lines = pv.PolyData(both, lines=_flat_cells([(2 * k, 2 * k + 1) for k in range(n)]))
+                lines.cell_data["rgb"] = np.array([rgb(c) for c in layer.colours], dtype=np.uint8)
+                actor, mapper = _actor(lines)
+                _cell_colours(mapper, actor)
+                actor.GetProperty().SetLineWidth(layer.width)
+                actor.GetProperty().LightingOff()
+                self._segment_actors.append(actor)
+                chosen = self._segment_selection
+                if chosen is not None and chosen[0] == layer.key and 0 <= chosen[1] < n:
+                    k = chosen[1]
+                    line = pv.PolyData(np.array([starts[k], ends[k]]), lines=_flat_cells([(0, 1)]))
+                    actor, _ = _actor(line)
+                    actor.GetProperty().SetColor(*_unit_rgb(self._look.selection))
+                    actor.GetProperty().SetLineWidth(layer.width + 3.0)
+                    actor.GetProperty().LightingOff()
+                    self._segment_actors.append(actor)
+        self._segments_dirty = False
 
     def _shown(self, key: str, visible) -> bool:
         return key in self.mesh.keys and bool(visible[self.mesh.index(key)])
@@ -451,12 +497,24 @@ class Scene:
                 renderer.RemoveAllViewProps()
                 for actor, _ in self._actors:
                     renderer.AddActor(actor)
+            self._segment_actors_in = []  # gone with the rest: built again below
+            self._segments_dirty = True
+        if self._segments_dirty:
+            self._build_segments()
+            for renderer in self._renderers:
+                for actor in self._segment_actors_in:
+                    renderer.RemoveActor(actor)
+                for actor in self._segment_actors:
+                    renderer.AddActor(actor)
+            self._segment_actors_in = list(self._segment_actors)
         while len(self._renderers) < len(viewports):
             renderer = vtkRenderer()
             renderer.SetUseFXAA(True)
             # VTK's order-independent translucency where it blends here; plain blending where not
             renderer.SetUseOIT(_OIT)
             for actor, _ in self._actors:
+                renderer.AddActor(actor)
+            for actor in self._segment_actors_in:
                 renderer.AddActor(actor)
             window.AddRenderer(renderer)
             self._renderers.append(renderer)

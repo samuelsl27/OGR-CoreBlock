@@ -103,6 +103,12 @@ ES: dict[str, str] = {
     "No block is hidden": "No hay ningún bloque oculto",
     "The blocks are in their places": "Los bloques están en su sitio",
     "No block has a direction to move in": "Ningún bloque tiene una dirección en la que moverse",
+    # change of 2026-12-11: handles (RF-31) and rulers (RF-32, RF-33)
+    "Put the blocks back in place to move the ends": "Devuelve los bloques a su sitio para mover los extremos",
+    "m": "m",
+    "Rulers in orthogonal views": "Reglas en las vistas ortogonales",
+    "Shown in the plan, front and side views and on the faces of the view cube, while they are not turned":
+        "Salen en la planta, el alzado y el perfil y en las caras del cubo, mientras no se giran",
 }
 
 # spec 016: the common editors, in their own table
