@@ -10,6 +10,14 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 015, cambio del 2026-12-11 (2) (aviso de OGR InfraBlock al adoptar la
+  `v0.1.3`): compatible, solo añade. `View3DData.ruler_axes`: los ejes del
+  programa, tres `(nombre, vector unitario)` ortogonales. Cada regla toma el
+  signo del eje más alineado con su borde, sus cifras crecen hacia donde
+  apunta (también hacia la izquierda o hacia abajo) y lleva su nombre con la
+  unidad, «Z (m)», en el extremo hacia el que crecen. Con el eje paralelo al
+  borde, la cifra es su coordenada exacta. Sin ejes, nada cambia.
+
 ## v0.1.3 — 2026-12-11 — compatible
 
 Compatible: solo añade; un programa que no pide nada nuevo ve la misma vista

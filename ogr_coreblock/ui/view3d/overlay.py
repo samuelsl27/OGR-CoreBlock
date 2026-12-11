@@ -14,7 +14,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QPainter, QPen, 
 
 from .camera import Camera, cube_polygons, north_on_screen, screen_axes
 from .mesh import BlockMesh, label_anchors, label_box, place_labels
-from .rulers import axis_ticks, edge_coordinates
+from .rulers import axis_ticks, edge_axes, edge_coordinates
 
 #: the half side of the view cube on the screen and its centre from the top right corner, in px
 CUBE_SIZE = 22.0
@@ -207,12 +207,13 @@ RULER_BAND = 22.0
 RULER_TICK = 5.0
 
 
-def ruler_ticks(painter: QPainter, rect: QRectF, camera: Camera, origin, factor: float) -> tuple:
+def ruler_ticks(painter: QPainter, rect: QRectF, camera: Camera, origin, factor: float, axes=None) -> tuple:
     """The numbered marks of the two rulers of a panel (RF-32): (along the bottom, x in the canvas;
-    down the left, y in the canvas), each (pixel, value, text), only those beside the picture."""
+    down the left, y in the canvas), each (pixel, value, text), only those beside the picture; with the
+    program's ``axes``, with their signs (RF-38)."""
 
     metrics = QFontMetricsF(_small(painter))
-    (h0, dh), (v0, dv) = edge_coordinates(camera, rect.width(), rect.height(), origin, factor)
+    (h0, dh), (v0, dv) = edge_coordinates(camera, rect.width(), rect.height(), origin, factor, axes)
     width = metrics.horizontalAdvance
     bottom = [(rect.left() + p, v, t) for p, v, t in axis_ticks(h0, dh, rect.width(), width)
               if RULER_BAND <= p <= rect.width()]
@@ -221,16 +222,51 @@ def ruler_ticks(painter: QPainter, rect: QRectF, camera: Camera, origin, factor:
     return bottom, left
 
 
+def ruler_marks(painter: QPainter, rect: QRectF, camera: Camera, origin, factor: float, symbol: str,
+                axes=None) -> tuple:
+    """(bottom marks, left marks, names) of the rulers of a panel. With the program's ``axes`` (RF-38)
+    each ruler has its name with the unit, «Z (m)», at the end its numbers grow towards; the marks that
+    the name would cover are not numbered. Names: (text, box in the canvas, vertical)."""
+
+    font = _small(painter)
+    metrics = QFontMetricsF(font)
+    painter.save()
+    painter.setFont(font)
+    bottom, left = ruler_ticks(painter, rect, camera, origin, factor, axes)
+    painter.restore()
+    if axes is None:
+        return bottom, left, []
+    (bx, by) = edge_axes(camera, axes)
+    (_h0, dh), (_v0, dv) = edge_coordinates(camera, rect.width(), rect.height(), origin, factor, axes)
+    names, band, pad = [], RULER_BAND, 6.0
+    text = tr("%s (%s)") % (bx[0], symbol)
+    w = metrics.horizontalAdvance(text) + 4.0
+    x = rect.right() - w - 2.0 if dh > 0.0 else rect.left() + band + 2.0
+    box = QRectF(x, rect.bottom() - band + RULER_TICK, w, band - RULER_TICK)
+    names.append((text, box, False))
+    bottom = [m for m in bottom if not (box.left() - pad - metrics.horizontalAdvance(m[2]) / 2.0 <= m[0]
+                                        <= box.right() + pad + metrics.horizontalAdvance(m[2]) / 2.0)]
+    text = tr("%s (%s)") % (by[0], symbol)
+    w = metrics.horizontalAdvance(text) + 4.0
+    y = rect.top() + 2.0 if dv < 0.0 else rect.bottom() - band - w - 2.0
+    box = QRectF(rect.left(), y, band - RULER_TICK, w)
+    names.append((text, box, True))
+    left = [m for m in left if not (box.top() - pad - metrics.horizontalAdvance(m[2]) / 2.0 <= m[0]
+                                    <= box.bottom() + pad + metrics.horizontalAdvance(m[2]) / 2.0)]
+    return bottom, left, names
+
+
 def draw_rulers(painter: QPainter, rect: QRectF, camera: Camera, origin, factor: float, symbol: str,
-                colours: dict) -> QRectF:
+                colours: dict, axes=None) -> QRectF:
     """The rulers of a panel (RF-32): a band along its bottom and another along its left, with the
-    background of the theme, marks, numbers (those of the left ruler turned) and the unit in the corner.
-    Returns the rectangle left for what is drawn over the picture (axes, north, name)."""
+    background of the theme, marks, numbers (those of the left ruler turned) and the unit in the corner;
+    with the program's ``axes`` (RF-38), their signs and, at the end of each, the name of its axis with
+    the unit instead. Returns the rectangle left for what is drawn over the picture (axes, north, name)."""
 
     painter.save()
     font = _small(painter)
     painter.setFont(font)
-    bottom, left = ruler_ticks(painter, rect, camera, origin, factor)
+    bottom, left, names = ruler_marks(painter, rect, camera, origin, factor, symbol, axes)
     band = RULER_BAND
     background, ink, muted = QColor(colours["background"]), QColor(colours["ink"]), QColor(colours["muted"])
     across = QRectF(rect.left(), rect.bottom() - band, rect.width(), band)
@@ -258,7 +294,18 @@ def draw_rulers(painter: QPainter, rect: QRectF, camera: Camera, origin, factor:
                          Qt.AlignHCenter | Qt.AlignVCenter, text)
         painter.restore()
     painter.setPen(QPen(muted, 1.0))
-    painter.drawText(QRectF(rect.left(), rect.bottom() - band, band, band), Qt.AlignCenter, symbol)
+    for text, box, vertical in names:
+        if vertical:
+            painter.save()
+            painter.translate(box.center())
+            painter.rotate(-90.0)
+            painter.drawText(QRectF(-box.height() / 2.0, -box.width() / 2.0, box.height(), box.width()),
+                             Qt.AlignCenter, text)
+            painter.restore()
+        else:
+            painter.drawText(box, Qt.AlignCenter, text)
+    if not names:
+        painter.drawText(QRectF(rect.left(), rect.bottom() - band, band, band), Qt.AlignCenter, symbol)
     painter.restore()
     return rect.adjusted(band, 0.0, 0.0, -band)
 

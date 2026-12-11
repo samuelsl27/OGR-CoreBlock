@@ -93,3 +93,64 @@ def test_the_numbers_have_the_decimals_of_the_step_and_go_down_the_vertical_rule
     assert all(0.0 <= p <= 480.0 for p, _v, _t in down)
     # no "-0"
     assert "-0" not in [t for _p, _v, t in axis_ticks(-0.04, 0.1, 400.0, _width)]
+
+
+# ------------------------------------------------------------ change of 2026-12-11 (2): the program's axes (RF-38)
+
+#: the local axes of a tunnel of trend 0 and plunge 0 as OGR InfraBlock gives them: X to the right looking
+#: along the axis, Y up, Z along the axis towards whoever looks at the section (south)
+TUNNEL = (("X", np.array([1.0, 0.0, 0.0])), ("Y", np.array([0.0, 0.0, 1.0])), ("Z", np.array([0.0, -1.0, 0.0])))
+
+
+def _tunnel_axes(trend, plunge):
+    t, p = math.radians(trend), math.radians(plunge)
+    axis = np.array([math.sin(t) * math.cos(p), math.cos(t) * math.cos(p), -math.sin(p)])
+    z = -axis
+    x = np.cross(axis, [0.0, 0.0, 1.0])
+    x /= np.linalg.norm(x)
+    return (("X", x), ("Y", np.cross(z, x)), ("Z", z))
+
+
+def test_each_ruler_takes_the_axis_most_aligned_with_its_edge_and_its_sign():
+    from ogr_coreblock.ui.view3d.camera import standard
+    from ogr_coreblock.ui.view3d.rulers import edge_axes
+
+    expected = {"plan": (("X", 1), ("Z", -1)), "front": (("X", 1), ("Y", 1)), "side": (("Z", -1), ("Y", 1))}
+    for trend, plunge, axes in ((0.0, 0.0, TUNNEL), (30.0, 10.0, _tunnel_axes(30.0, 10.0))):
+        for view, (bottom, left) in expected.items():
+            assert edge_axes(standard(view, trend, BOX, W, H), axes) == (bottom, left), (trend, plunge, view)
+    # a tie (the edge at 45° of two axes) goes to the first of the three
+    from ogr_coreblock.ui.view3d.rulers import edge_axis
+
+    s = math.sqrt(0.5)
+    plain = (("E", np.array([1.0, 0, 0])), ("N", np.array([0, 1.0, 0])), ("U", np.array([0, 0, 1.0])))
+    assert edge_axis(np.array([s, s, 0.0]), plain) == ("E", 1)
+    assert edge_axis(np.array([-s, s, 0.0]), plain) == ("E", -1)
+
+
+def test_with_the_tunnel_axes_the_plan_and_the_side_number_z_exactly():
+    from ogr_coreblock.ui.view3d.camera import project, standard
+    from ogr_coreblock.ui.view3d.rulers import axis_ticks, edge_coordinates
+
+    origin = np.array([2.0, 30.0, 1.0])
+    point = np.array([3.0, 25.0, 1.0])
+    z = float((point - origin) @ TUNNEL[2][1])  # its coordinate Z: 5 m south of the origin
+    plan = standard("plan", 0.0, BOX, W, H)
+    _, (v0, dv) = edge_coordinates(plan, W, H, origin, 1.0, TUNNEL)
+    (x, y), = project(plan, [point], W, H)[0]
+    assert math.isclose(v0 + dv * y, z, abs_tol=1e-9) and dv > 0.0  # Z down the plan
+    down = axis_ticks(v0, dv, H, _width)
+    assert down[1][1] > down[0][1]  # down the ruler the numbers grow
+    side = standard("side", 0.0, BOX, W, H)
+    (h0, dh), _ = edge_coordinates(side, W, H, origin, 1.0, TUNNEL)
+    (x, y), = project(side, [point], W, H)[0]
+    assert math.isclose(h0 + dh * x, z, abs_tol=1e-9) and dh < 0.0  # Z to the left in the side view
+    # without axes, as RF-32: the distance along the screen
+    (h1, dh1), _ = edge_coordinates(side, W, H, origin, 1.0)
+    assert math.isclose(h1 + dh1 * x, -z, abs_tol=1e-9)
+    # with the tunnel plunging 10°, the distance along the edge with the sign of Z
+    axes = _tunnel_axes(0.0, 10.0)
+    _, (v0, dv) = edge_coordinates(plan, W, H, origin, 1.0, axes)
+    (x, y), = project(plan, [point], W, H)[0]
+    up = plan.up
+    assert math.isclose(v0 + dv * y, -float((point - origin) @ up), abs_tol=1e-9)

@@ -18,7 +18,8 @@ UI = Path(__file__).resolve().parent.parent / "ogr_coreblock" / "ui"
 #: types, failure mode and efficiency methods spec 008 fixes the same in both
 SAME_IN_SPANISH = ("N", "E", "S", "Normal", "Triangular", "Beta", "Lognormal", "Gamma", "Fisher", "3σ",
                    "Mohr-Coulomb", "Barton-Bandis", "Split set", "Swellex", "Stripping", "Cosine Tension/Shear",
-                   "Linear Tension/Shear", "General", "m")  # and the metre of the rulers (spec 015, RF-32)
+                   "Linear Tension/Shear", "General", "m",  # and the metre of the rulers (spec 015, RF-32)
+                   "%s (%s)")  # and an axis with its unit on a ruler (spec 015, RF-38)
 
 
 def test_importing_the_interface_registers_its_spanish_without_changing_ogr_gui():
