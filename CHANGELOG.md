@@ -10,6 +10,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.6 — 2026-12-13 — compatible
+
+Compatible: solo añade un código; donde antes había resultado, el resultado
+es el mismo. Probada contra el commit del PR #40 (`c7a40be`), con copias
+limpias del último commit de cada programa, sus `Referencias` al lado y el
+núcleo en ese árbol (`--dev-core`, sin tocar sus `.venv`). OGR SupraBlock en
+`e182805`: 925 pasados y 1 fallo de interfaz que depende del tiempo (la
+selección al entrar en la caja de intervalos del diálogo de sensibilidad),
+que falla igual con la `v0.1.5` instalada (6 de 6 veces suelto, con el PC
+cargado). OGR InfraBlock en `3f8c1c7`: 1060 pasados y 1 fallo de tiempos (el
+tutorial escalado por una traza), el mismo que con la `v0.1.4` y la `v0.1.5`.
+
 - Spec 010, cambio del 2026-12-13 (aviso de OGR InfraBlock al adoptar la
   `v0.1.5`): compatible, solo añade un código. `best_fit` ya no lanza la
   excepción de NumPy (`All-NaN slice encountered`) cuando ninguna candidata se

@@ -13,7 +13,8 @@
 >
 > Cambio del 2026-12-13 (el mejor ajuste, RF-19, por el aviso de OGR InfraBlock al adoptar la
 > `v0.1.5`: con un rango que desborda, `best_fit` lanzaba una excepción de NumPy): **aprobado**
-> (2026-12-13). Si ninguna candidata se puede definir, el ajuste es `FIT_UNDEFINED`.
+> (2026-12-13). Si ninguna candidata se puede definir, el ajuste es `FIT_UNDEFINED`; **implementado** el
+> mismo día (PR #40) y publicado en la `v0.1.6`.
 
 ## Dependencias
 

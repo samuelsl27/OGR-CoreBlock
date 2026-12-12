@@ -141,6 +141,9 @@ cuanto existe la versión que marca la última columna.
   puede partir (valores iguales salvo en la última cifra) abre media unidad por cada lado, o da
   `HISTOGRAM_RANGE_INVALID`, en vez de lanzar una excepción; compatible, **implementado** (PR #37) y
   publicado en la `v0.1.5`.
+  Cambio del 2026-12-13 **aprobado** (aviso de OGR InfraBlock al adoptar la `v0.1.5`): un ajuste en que
+  ninguna candidata se puede definir (un rango que desborda) es `FIT_UNDEFINED` en vez de lanzar una
+  excepción; compatible, **implementado** (PR #40) y publicado en la `v0.1.6`.
 - **011** Importación de juntas — 2026-12-07
   (`spec/completed/011-importacion-de-juntas/`): `ogr_coreblock.io` (`JointImport.from_file` lee el
   formato de proyecto de la versión 8 del programa de redes estereográficas —el ZIP con los textos de
