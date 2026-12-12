@@ -10,6 +10,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.5 — 2026-12-12 — compatible
+
+Compatible: solo arregla; donde antes había resultado, el resultado es el
+mismo. Probada contra el commit del PR #37 (`64fd0db`), con copias limpias del
+último commit de cada programa, sus `Referencias` al lado y el núcleo en ese
+árbol (`--dev-core`, sin tocar sus `.venv`). OGR SupraBlock en `db4e657`:
+873 pasados, 0 fallos, 0 omitidos. OGR InfraBlock en `4972a6f`: 1013
+pasados y 1 fallo de tiempos (el tutorial escalado por una traza, 654–964 ms
+con 600 de límite), que falla igual con la `v0.1.4` instalada (649–733 ms) y
+pasó en una primera corrida sin sus referencias. El PC de desarrollo estaba
+cargado por otros procesos.
+
 - Spec 010, cambio del 2026-12-12 (aviso de OGR SupraBlock): compatible,
   solo arregla. `histogram` ya no lanza la excepción de NumPy cuando no puede
   partir el rango en los intervalos pedidos: valores iguales salvo en la

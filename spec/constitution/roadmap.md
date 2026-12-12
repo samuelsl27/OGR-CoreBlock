@@ -137,6 +137,10 @@ cuanto existe la versión que marca la última columna.
   (1979), Iman y Conover (1982), Massey (1951) y el índice lognormal del tutorial probabilístico del
   programa de taludes. El contraste con el tutorial probabilístico de túneles pasó a I-012. Desbloquea,
   con C-009, C-016c; y C-011, S-012, S-014 e I-012; los programas la reciben con la `v0.3.0`.
+  Cambio del 2026-12-12 **aprobado** (aviso de OGR SupraBlock): un histograma cuyo rango NumPy no
+  puede partir (valores iguales salvo en la última cifra) abre media unidad por cada lado, o da
+  `HISTOGRAM_RANGE_INVALID`, en vez de lanzar una excepción; compatible, **implementado** (PR #37) y
+  publicado en la `v0.1.5`.
 - **011** Importación de juntas — 2026-12-07
   (`spec/completed/011-importacion-de-juntas/`): `ogr_coreblock.io` (`JointImport.from_file` lee el
   formato de proyecto de la versión 8 del programa de redes estereográficas —el ZIP con los textos de

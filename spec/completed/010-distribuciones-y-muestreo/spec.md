@@ -7,8 +7,9 @@
 >
 > Cambio del 2026-12-12 (casos límite del histograma, RF-18, por el aviso de OGR SupraBlock: dos cuñas
 > que empatan a 1e-15 hacían fallar el histograma con una excepción de NumPy): **aprobado**
-> (2026-12-12; la propietaria pidió evaluar las dos opciones y hacer la mejor). El criterio elegido,
-> con la alternativa descartada, está en «Decisiones de la reevaluación», al final.
+> (2026-12-12; la propietaria pidió evaluar las dos opciones y hacer la mejor); **implementado** el
+> mismo día (PR #37) y publicado en la `v0.1.5`. El criterio elegido, con la alternativa descartada,
+> está en «Decisiones de la reevaluación», al final.
 
 ## Dependencias
 
