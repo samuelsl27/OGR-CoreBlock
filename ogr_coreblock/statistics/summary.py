@@ -234,7 +234,9 @@ def best_fit(values, valid=None) -> BestFitResult:
     1991, the test of the helps of the reference programs) is that of :func:`ks_statistic`. A candidate
     those values do not define (RF-6), or one that is only positive when there is a negative value, has
     no statistic (NaN). The best is the smallest D (the first in that order if they tie). Values all
-    equal are «Ninguna» with their value; no valid finite value is ``NOT_ENOUGH_VALUES``.
+    equal are «Ninguna» with their value; no valid finite value is ``NOT_ENOUGH_VALUES``; values for
+    which no candidate can be defined (a range that overflows, so an infinite deviation) are
+    ``FIT_UNDEFINED``, with NaN.
 
     Units: the parameters in the internal unit of the values (a factor of safety without unit, a weight in kN,
     a pressure in kPa); the statistic without unit."""
@@ -247,17 +249,27 @@ def best_fit(values, valid=None) -> BestFitResult:
     kind = np.zeros(m, dtype=np.int64)
     params = np.full((m, 4), np.nan)
     statistic = np.full((m, len(_CANDIDATES)), np.nan)
-    _, _, _, _, _, mean, std, minimum, maximum = _statistics(values, valid)
-    for i in np.flatnonzero(codes.valid):
-        if not maximum[i] > minimum[i]:
-            kind[i] = Distribution.NONE
-            params[i] = [mean[i], 0.0, 0.0, 0.0]
-            continue
-        params[i] = [mean[i], std[i], mean[i] - minimum[i], maximum[i] - mean[i]]
-        cases = _Cases(_CANDIDATES, np.broadcast_to(params[i], (len(_CANDIDATES), 4)))
-        ordered = np.broadcast_to(np.sort(values[i][finite[i]]), (len(_CANDIDATES), count[i]))
-        d = _ks(cases, ordered, np.full(len(_CANDIDATES), count[i]))
-        usable = cases.codes.valid & ~(_POSITIVE_CANDIDATES & (minimum[i] < 0.0))
-        statistic[i] = np.where(usable, d, np.nan)
-        kind[i] = _CANDIDATES[int(np.nanargmin(statistic[i]))]
+    undefined = np.zeros(m, dtype=bool)
+    # spec 010, change of 2026-12-13: values whose range overflows give an infinite deviation and no
+    # candidate can be defined; that is a code, not NumPy's warnings and its exception of an all-NaN argmin
+    with np.errstate(over="ignore", invalid="ignore"):
+        _, _, _, _, _, mean, std, minimum, maximum = _statistics(values, valid)
+        for i in np.flatnonzero(codes.valid):
+            if not maximum[i] > minimum[i]:
+                kind[i] = Distribution.NONE
+                params[i] = [mean[i], 0.0, 0.0, 0.0]
+                continue
+            params[i] = [mean[i], std[i], mean[i] - minimum[i], maximum[i] - mean[i]]
+            cases = _Cases(_CANDIDATES, np.broadcast_to(params[i], (len(_CANDIDATES), 4)))
+            ordered = np.broadcast_to(np.sort(values[i][finite[i]]), (len(_CANDIDATES), count[i]))
+            d = _ks(cases, ordered, np.full(len(_CANDIDATES), count[i]))
+            usable = cases.codes.valid & ~(_POSITIVE_CANDIDATES & (minimum[i] < 0.0))
+            statistic[i] = np.where(usable, d, np.nan)
+            if np.isnan(statistic[i]).all():
+                undefined[i] = True
+                continue
+            kind[i] = _CANDIDATES[int(np.nanargmin(statistic[i]))]
+    codes.flag(undefined, Code.FIT_UNDEFINED)
+    params[~codes.valid] = np.nan
+    statistic[~codes.valid] = np.nan
     return BestFitResult(kind, params, statistic, codes.valid, codes.code)

@@ -314,3 +314,23 @@ def test_equal_values_are_a_fixed_value_and_no_values_are_not_enough():
     assert np.isnan(result.statistic[0]).all() and result.valid[0]
     assert result.code[1] == Code.NOT_ENOUGH_VALUES and np.isnan(result.params[1]).all()
     assert result.kind[2] == NONE and result.params[2, 0] == 3.0
+
+
+def test_a_fit_with_no_candidate_defined_is_a_code_never_an_exception():
+    """Spec 010, change of 2026-12-13 (the warning of OGR InfraBlock): values whose range overflows have an
+    infinite deviation, so no candidate can be defined: ``FIT_UNDEFINED`` with NaN, without a warning, and the set
+    beside it keeps its fit. [0, 1e308] does not overflow and still has its fit."""
+
+    import warnings
+
+    from ogr_coreblock.statistics import best_fit
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = best_fit([[-1.5e308, 1.5e308, 0.0], [1e308, -1e308, NAN], [1.0, 2.0, 3.0]])
+        wide = best_fit([0.0, 1e308])
+    assert list(result.code[:2]) == [Code.FIT_UNDEFINED] * 2 and result.code[2] == Code.OK
+    assert not result.valid[:2].any() and (result.kind[:2] == 0).all()
+    assert np.isnan(result.params[:2]).all() and np.isnan(result.statistic[:2]).all()
+    assert result.kind[2] != NONE and np.isfinite(result.statistic[2]).any()
+    assert wide.valid[0] and np.isfinite(wide.statistic[0]).any()

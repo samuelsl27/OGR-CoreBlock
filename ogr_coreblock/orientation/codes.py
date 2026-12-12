@@ -244,3 +244,7 @@ class Code(IntEnum):
     SCALE_FACTOR_INVALID = 106
     #: a limit of scaling that is not a positive finite number (RF-8)
     SCALE_LIMIT_INVALID = 107
+
+    # spec 010, change of 2026-12-13: the best fit
+    #: values for which no candidate of the best fit can be defined: a range that overflows (RF-19)
+    FIT_UNDEFINED = 108
