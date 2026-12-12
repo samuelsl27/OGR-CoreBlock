@@ -202,6 +202,53 @@ def test_equal_values_a_bad_range_bad_intervals_and_no_values():
             raise AssertionError(f"accepted {bins} intervals")
 
 
+#: two wedges that tie to 1e-15 (the warning of OGR SupraBlock, 2026-12-12): NumPy cannot cut their
+#: range into 30 finite intervals
+NEARLY_EQUAL = [0.7002075382097, 0.7002075382097 + 2e-16, 0.7002075382097]
+
+
+def test_values_equal_but_in_the_last_digit_open_half_a_unit_on_each_side():
+    """Spec 010, change of 2026-12-12: a range of the values that cannot be cut into the intervals asked
+    for opens half a unit on each side, as values all equal do; the three values in the middle interval.
+    Closed solution, no exception and no warning; the set beside it keeps its own histogram."""
+
+    import warnings
+
+    from ogr_coreblock.statistics import histogram
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = histogram([NEARLY_EQUAL, [1.0, 2.0, 3.0]], bins=30)
+    low, high = min(NEARLY_EQUAL), max(NEARLY_EQUAL)
+    assert list(result.code) == [Code.OK, Code.OK]
+    assert result.edges[0, 0] == low - 0.5 and result.edges[0, -1] == high + 0.5
+    assert result.counts[0].sum() == 3 and np.count_nonzero(result.counts[0] == 3) == 1
+    assert result.cumulative[0, -1] == 1.0
+    assert result.edges[1, 0] == 1.0 and result.edges[1, -1] == 3.0
+    # rule 7: with one interval NumPy can cut it, and the histogram keeps the range of the values
+    one = histogram(NEARLY_EQUAL, bins=1)
+    assert one.edges[0, 0] == low and one.edges[0, -1] == high and one.counts[0, 0] == 3
+
+
+def test_a_range_that_cannot_be_cut_is_a_bad_range_never_an_exception():
+    """A range given (one limit or both) too narrow for the intervals, and a range of the values that
+    overflows or that half a unit does not open: ``HISTOGRAM_RANGE_INVALID``, without a warning."""
+
+    import warnings
+
+    from ogr_coreblock.statistics import histogram
+
+    low, high = min(NEARLY_EQUAL), max(NEARLY_EQUAL)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        given = histogram([NEARLY_EQUAL] * 3, bins=30, lower=[low, low, NAN], upper=[high, NAN, high])
+        huge = histogram([[-1.7e308, 1.7e308], [1e17, 1e17 + 16.0]], bins=30)
+    assert list(given.code) == [Code.HISTOGRAM_RANGE_INVALID] * 3
+    assert list(huge.code) == [Code.HISTOGRAM_RANGE_INVALID] * 2
+    for result in (given, huge):
+        assert np.isnan(result.edges).all() and not result.counts.any() and np.isnan(result.relative).all()
+
+
 def test_percentiles_by_linear_interpolation():
     """Hyndman and Fan (1996), definition 7 (NumPy's): of 1, 2, 2, 3, 4 the 0, 25, 50, 90 and 100
     percentiles are 1, 2, 2, 3.6 and 4; of 1, 2, 3, 4 the median is 2.5."""

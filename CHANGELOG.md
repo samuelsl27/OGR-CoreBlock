@@ -10,6 +10,14 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 010, cambio del 2026-12-12 (aviso de OGR SupraBlock): compatible,
+  solo arregla. `histogram` ya no lanza la excepción de NumPy cuando no puede
+  partir el rango en los intervalos pedidos: valores iguales salvo en la
+  última cifra (dos cuñas que empatan a 1e-15) abren media unidad por cada
+  lado, como los valores iguales. Un rango con algún límite dado que no se
+  puede partir, o uno de los valores que desborda, es
+  `HISTOGRAM_RANGE_INVALID`. Mismo tiempo que antes.
+
 ## v0.1.4 — 2026-12-11 — compatible
 
 Compatible: solo añade; sin `ruler_axes`, las reglas son las de la `v0.1.3`.

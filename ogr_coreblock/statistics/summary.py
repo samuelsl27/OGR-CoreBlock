@@ -137,12 +137,14 @@ def histogram(values, valid=None, bins: int = DEFAULT_BINS, lower=np.nan, upper=
 
     ``bins`` intervals (30 by default) between ``lower`` and ``upper`` (per set or one for all; NaN,
     the default, takes the minimum or the maximum of the valid finite values), the last one closed, as
-    ``numpy.histogram`` (values all equal: one unit about them). ``counts``, the absolute frequency;
-    ``relative``, over the number of valid finite values (those outside a range given are not counted
-    but still divide); ``cumulative``, the relative frequency up to the upper edge of each interval.
-    A limit given that is infinite, or limits that do not grow, is ``HISTOGRAM_RANGE_INVALID``; no
-    valid finite value and no range is ``NOT_ENOUGH_VALUES``. ``bins`` that is not a positive integer
-    raises ``ValueError``.
+    ``numpy.histogram``. A range of the values that NumPy cannot cut into ``bins`` finite intervals
+    (values all equal, or equal but in the last digits) opens half a unit on each side. ``counts``, the
+    absolute frequency; ``relative``, over the number of valid finite values (those outside a range given
+    are not counted but still divide); ``cumulative``, the relative frequency up to the upper edge of each
+    interval. A limit given that is infinite, limits that do not grow, a range with a limit given that
+    cannot be cut, or a range of the values that cannot be cut even opened (one that overflows) is
+    ``HISTOGRAM_RANGE_INVALID``; no valid finite value and no range is ``NOT_ENOUGH_VALUES``. ``bins``
+    that is not a positive integer raises ``ValueError``.
 
     Units: ``lower``, ``upper`` and ``edges`` in the internal unit of the values (a factor of safety without
     unit, a weight in kN, a pressure in kPa); counts and frequencies without unit."""
@@ -165,8 +167,26 @@ def histogram(values, valid=None, bins: int = DEFAULT_BINS, lower=np.nan, upper=
     codes.flag(~(given_low | given_high) & (k == 0), Code.NOT_ENOUGH_VALUES)
     edges = np.full((m, bins + 1), np.nan)
     counts = np.zeros((m, bins), dtype=np.int64)
-    for i in np.flatnonzero(codes.valid):
-        counts[i], edges[i] = np.histogram(values[i][finite[i]], bins=bins, range=(start[i], end[i]))
+    uncut = np.zeros(m, dtype=bool)
+    # spec 010, change of 2026-12-12: NumPy decides whether it can cut the range (its own test, with no
+    # tolerance of ours); a range of the values it cannot cut opens half a unit on each side, as NumPy
+    # does with values all equal. The ranges are finite and growing here, so its only ValueError is that
+    # one. Its overflow warnings are silenced: a range that overflows is a code, not a warning.
+    with np.errstate(over="ignore", invalid="ignore"):
+        for i in np.flatnonzero(codes.valid):
+            data = values[i][finite[i]]
+            ranges = [(start[i], end[i])]
+            if not (given_low[i] or given_high[i]):
+                ranges.append((start[i] - 0.5, end[i] + 0.5))
+            for limits in ranges:
+                try:
+                    counts[i], edges[i] = np.histogram(data, bins=bins, range=limits)
+                    break
+                except ValueError:
+                    continue
+            else:
+                uncut[i] = True
+    codes.flag(uncut, Code.HISTOGRAM_RANGE_INVALID)
     with np.errstate(all="ignore"):
         total = np.where(k > 0, k, np.nan)[:, np.newaxis]
         relative = counts / total
