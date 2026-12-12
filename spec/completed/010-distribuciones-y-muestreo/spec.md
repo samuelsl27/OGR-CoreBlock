@@ -10,6 +10,10 @@
 > (2026-12-12; la propietaria pidió evaluar las dos opciones y hacer la mejor); **implementado** el
 > mismo día (PR #37) y publicado en la `v0.1.5`. El criterio elegido, con la alternativa descartada,
 > está en «Decisiones de la reevaluación», al final.
+>
+> Cambio del 2026-12-13 (el mejor ajuste, RF-19, por el aviso de OGR InfraBlock al adoptar la
+> `v0.1.5`: con un rango que desborda, `best_fit` lanzaba una excepción de NumPy): **aprobado**
+> (2026-12-13). Si ninguna candidata se puede definir, el ajuste es `FIT_UNDEFINED`.
 
 ## Dependencias
 
@@ -269,6 +273,9 @@ de fiabilidad», «Best fit» / «Mejor ajuste», «Infinitely stable» / «Infi
   valores iguales salvo en la última cifra, o tan grandes que su rango desborda. Si el rango sale de
   los valores, se abre media unidad por cada lado, como con valores iguales; si aun así no se puede
   partir, o si algún límite es dado, es `HISTOGRAM_RANGE_INVALID`. Nunca una excepción.
+- Un ajuste (RF-19) en que ninguna candidata se puede definir (cambio del 2026-12-13): valores
+  cuyo rango desborda, de modo que la desviación es infinita. Es `FIT_UNDEFINED`, con los estadísticos
+  de cada candidata en NaN. Nunca una excepción.
 
 ## Fuera de alcance
 

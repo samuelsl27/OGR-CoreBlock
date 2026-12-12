@@ -10,6 +10,12 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 010, cambio del 2026-12-13 (aviso de OGR InfraBlock al adoptar la
+  `v0.1.5`): compatible, solo añade un código. `best_fit` ya no lanza la
+  excepción de NumPy (`All-NaN slice encountered`) cuando ninguna candidata se
+  puede definir: valores cuyo rango desborda, con la desviación infinita. Es
+  `FIT_UNDEFINED` (108), con NaN, y el resto del lote no cambia.
+
 ## v0.1.5 — 2026-12-12 — compatible
 
 Compatible: solo arregla; donde antes había resultado, el resultado es el
