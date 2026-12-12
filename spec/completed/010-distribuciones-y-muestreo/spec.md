@@ -4,6 +4,11 @@
 > mismo día a petición de la propietaria (adaptarla al estado del código, de la bibliografía y de la
 > documentación, planificarla y hacer todas sus tareas). Las decisiones de la reevaluación están al
 > final, con su evidencia, para su revisión; las que no tienen fuente están marcadas **[SIN FUENTE]**.
+>
+> Cambio del 2026-12-12 (casos límite del histograma, RF-18, por el aviso de OGR SupraBlock: dos cuñas
+> que empatan a 1e-15 hacían fallar el histograma con una excepción de NumPy): **aprobado**
+> (2026-12-12; la propietaria pidió evaluar las dos opciones y hacer la mejor). El criterio elegido,
+> con la alternativa descartada, está en «Decisiones de la reevaluación», al final.
 
 ## Dependencias
 
@@ -259,6 +264,10 @@ de fiabilidad», «Best fit» / «Mejor ajuste», «Infinitely stable» / «Infi
 - Correlación con menos de tres muestras o con una variable fija: no cambia nada.
 - Un histograma de valores todos iguales; un rango dado que deja fuera valores (no se cuentan, la
   frecuencia relativa sigue sobre todos los finitos).
+- Un histograma cuyo rango no se puede partir en los intervalos pedidos (cambio del 2026-12-12):
+  valores iguales salvo en la última cifra, o tan grandes que su rango desborda. Si el rango sale de
+  los valores, se abre media unidad por cada lado, como con valores iguales; si aun así no se puede
+  partir, o si algún límite es dado, es `HISTOGRAM_RANGE_INVALID`. Nunca una excepción.
 
 ## Fuera de alcance
 
@@ -353,6 +362,18 @@ seguir. Para su revisión.]
 - **Interfaz de muestreo**: el muestreo no es una función por casos (sus N muestras son la salida):
   es un tipo, `Sampling`, con su método de muestreo, como `StandardsFile` en la 009 (la tabla pública
   de la 001 admite cálculos por lotes, tipos y constantes).
+- **Rango que no se puede partir (cambio del 2026-12-12)**: el criterio es el de NumPy, que es quien
+  parte el rango: si no puede dar los intervalos pedidos con bordes que crecen, no se puede partir.
+  La alternativa descartada era una tolerancia relativa (rango ≤ 10⁻¹² · max(|mín|, |máx|, 1), la
+  salvaguarda local de OGR SupraBlock). Las dos cuestan lo mismo: medido el 2026-12-12 en el PC de
+  desarrollo, lo que añaden queda dentro del ruido de la medida (10⁵ valores, 1000 conjuntos de 100 y
+  10⁴ de 10). Pero la tolerancia no evita la excepción: con muchos intervalos (rango 2·10⁻¹² en
+  torno a 1 y 50 000 intervalos), con un rango dado o con un rango que desborda, NumPy sigue sin
+  poder partirlo. Además, mete una constante sin fuente que depende de la unidad, por el 1 del
+  máximo. Con el criterio de NumPy, un mismo conjunto casi igual puede dar un intervalo estrecho
+  con pocos intervalos y media unidad por lado con muchos: es lo que sus datos permiten. El ajuste
+  (RF-19) no cambia: valores casi iguales no dan excepción, y tratarlos como «Ninguna» pediría
+  justamente esa tolerancia.
 
 ## Dudas abiertas
 

@@ -209,7 +209,7 @@ class Code(IntEnum):
     FISHER_DISPERSION_INVALID = 91
     #: a percentile that is NaN or outside [0, 100] (RF-18)
     PERCENTILE_INVALID = 92
-    #: limits of a histogram that are infinite or not increasing (RF-18)
+    #: limits of a histogram that are infinite, not increasing or too close to cut into its intervals (RF-18)
     HISTOGRAM_RANGE_INVALID = 93
     #: no valid finite value to compute with (RF-19, RF-21)
     NOT_ENOUGH_VALUES = 94
