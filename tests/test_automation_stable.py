@@ -129,8 +129,8 @@ def test_the_changelog_lists_every_stable_name():
     from pathlib import Path
 
     text = (Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
-    unreleased = text.split("## Sin publicar", 1)[1].split("\n## v", 1)[0]
+    section = text.split("### Spec 017: la automatización común", 1)[1].split("\n## ", 1)[0]
     for table in (STABLE, STABLE_MCP, STABLE_GUI):
         for module_name, names in table.items():
             for name in names:
-                assert f"`{name}`" in unreleased, f"{module_name}.{name} is not in «Sin publicar»"
+                assert f"`{name}`" in section, f"{module_name}.{name} is not in the section of spec 017"

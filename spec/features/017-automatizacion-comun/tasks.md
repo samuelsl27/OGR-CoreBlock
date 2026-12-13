@@ -387,3 +387,7 @@ Dependencias duras: C-001 hecha; OGR-GUI `v0.2.1` (la de `[gui]`) trae lo que se
 3. La demostración manual del diálogo, que espera a la primera adopción (R14) y no bloquea el cierre.
 
 Hechos 1 y 2, la carpeta pasa a `spec/completed/` y el roadmap la marca «Hecho».
+
+Actualización del 2026-12-14: **1 hecho**. Están en `main` el PR #43 (la spec) y el PR de la publicación, y la
+etiqueta `v0.1.7` está puesta. Las suites de los dos programas contra el núcleo están en el `CHANGELOG.md`,
+sección `v0.1.7`. Falta el 2.

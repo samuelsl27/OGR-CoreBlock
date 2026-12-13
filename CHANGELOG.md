@@ -10,8 +10,37 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.7 — 2026-12-14 — compatible
+
 Compatible: solo añade. Nada de lo publicado cambia, y ningún programa usa lo
 nuevo hasta que lo adopte (spec 017, E4).
+
+Probada contra `main` tras el PR #43 (`bd926bd`), en copias limpias del
+último commit de cada programa, con sus `Referencias` al lado y el núcleo en
+ese árbol (`--dev-core`, sin tocar sus `.venv`). El PC de desarrollo estaba
+cargado al 57–80 % por otras sesiones.
+
+- **OGR SupraBlock** en `e96fc6b`: 1039 pasados y 8 fallos. Ninguno viene
+  del núcleo:
+  - 6 son de tiempos: el diseño de bermas, el histograma, la flexión, el
+    arranque del servidor MCP, el de la ventana y el vuelco.
+  - `test_report_api.py` espera «OGR-CoreBlock 0.1.5» en el informe, la
+    versión que fija.
+  - `test_slope_dialogs.py::test_the_window_and_the_api_make_the_same_slope`
+    falla una vez de cada dos suelto, también con su `v0.1.5` instalada.
+- **OGR InfraBlock** en `3583e74`: 1059 pasados y 2 fallos:
+  - El de tiempos de siempre, el tutorial escalado por una traza.
+  - `test_mcp_server.py`: se quedó colgado y lo paré. Usa la copia del
+    canal de InfraBlock, no la del núcleo. Repetido varias veces en un
+    mismo proceso, `test_rf9_rf12_with_a_window…` falla o se cuelga igual
+    con su `v0.1.6` instalada. InfraBlock ya contó en el aviso de la
+    `v0.1.6` que este archivo se le colgó 9 horas. Encaja con el fallo que
+    esta versión arregla en el canal del núcleo: los canales seguidos de
+    un mismo proceso compartían dirección.
+- **Este repositorio:** la suite sin tiempos pasa, con `[gui,mcp]` y sin
+  extras, y la integración continua del PR #43 está en verde. Con la
+  máquina cargada fallan 8 o 9 tests de tiempos de otras specs. Queda
+  repetirlos con la máquina libre.
 
 ### Spec 017: la automatización común
 
