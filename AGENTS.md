@@ -31,6 +31,8 @@ AGPL-3.0-or-later.
   de muestras): el probabilístico se vectoriza.
 - **Interfaz (extra `[gui]`)**: PySide6 (Qt 6) sobre `ogr-gui` (`ogr_ui`), 3D con
   VTK por pyvista/pyvistaqt.
+- **Automatización (extra `[mcp]`)**: el SDK de MCP 2.x para el servidor MCP
+  de los programas (spec 017).
 - **Tests**: runner propio `tests/_runner.py` (spec 001), sin pytest.
 
 ## Comandos
@@ -39,7 +41,7 @@ Todo con el intérprete del `.venv` del repositorio (`.venv\Scripts\python`,
 Python 3.12 en el PC de desarrollo; la CI prueba 3.11–3.13).
 
 ```bash
-python -m pip install -e ".[gui]"        # instalar en editable, una vez (y tras tocar pyproject.toml)
+python -m pip install -e ".[gui,mcp]"    # instalar en editable, una vez (y tras tocar pyproject.toml)
 python tests/_runner.py                  # toda la suite: la puerta de cada tarea
 python tests/_runner.py --serial         # en serie, en un solo proceso
 python tests/_runner.py --parallel       # en paralelo aunque toque la serie
@@ -88,7 +90,8 @@ Ganará cuando las specs de cálculo añadan archivos.
 | `ogr_coreblock/io/` | Importación de juntas (spec 011) |
 | `ogr_coreblock/units/` | Unidades de usuario: magnitudes, sistemas, conversión y escritura (spec 012) |
 | `ogr_coreblock/testing/` | Lo que comparten las suites de los tres repositorios: el runner, la regla 9 y la cabecera de licencia (spec 001, RF-32 a RF-45); sin Qt |
-| `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica (`ui/stereonet/`, spec 014), vista 3D (`ui/view3d/`, spec 015), colores de estado y de bloque (`ui/colours.py`), traducciones (`ui/i18n/`); editores comunes (`ui/editors/`, spec 016: orientaciones, propiedades de junta, bulones, gunita, distribución y norma) |
+| `ogr_coreblock/automation/` | La automatización común de los programas (spec 017): mensajes (`messages`), lo que da cada programa (`program`), la llamada por nombre (`calls`), los trabajos (`jobs`) y el canal con la ventana (`bridge`), sin Qt; el servidor MCP (`automation/mcp/`: `server`, `contract`, `cli`), con el extra `[mcp]` |
+| `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica (`ui/stereonet/`, spec 014), vista 3D (`ui/view3d/`, spec 015), colores de estado y de bloque (`ui/colours.py`), traducciones (`ui/i18n/`); editores comunes (`ui/editors/`, spec 016: orientaciones, propiedades de junta, bulones, gunita, distribución y norma); el lado de la ventana del canal con el servidor MCP (`ui/agent_bridge.py`, spec 017) |
 | `tests/` | `test_<área>.py`, funciones `test_*` sin argumentos |
 | `docs/decisiones/` | ADR |
 | `docs/consumidores.md` | Qué etiqueta fija cada programa |
@@ -102,7 +105,11 @@ VTK**, ni sabe de idiomas o unidades de usuario; `ui` importa el núcleo y
 `ogr_ui`; el núcleo nunca importa `ui`. Los programas importan los dos. Las
 unidades de usuario viven solo en `units` (spec 012), sin Qt, para que los
 programas conviertan en su frontera (interfaz, API, MCP): ningún otro módulo
-del núcleo lo importa, porque ningún cálculo convierte (`tests/test_layers.py`).
+del núcleo lo importa, porque ningún cálculo convierte (`tests/test_layers.py`). La
+automatización (spec 017, RF-2) tiene tres partes: `automation` sin extras no
+importa Qt, VTK, `ogr_ui`, el SDK de MCP ni pydantic; `automation.mcp` importa
+el SDK y no Qt, VTK ni `ogr_ui`; la tercera es `ui/agent_bridge.py`. Ningún
+módulo de cálculo importa ninguna de las tres (`tests/test_layers.py`).
 
 Fuera del repositorio, en la carpeta del contenedor: `../Referencias/`
 (material de terceros y la lista privada de la regla 9, spec 001, RF-51: nunca
@@ -180,7 +187,9 @@ Toda función pública acepta y devuelve arrays (un bloque o N muestras con la
 misma llamada), con unidades internas (kN, kPa, m, grados) documentadas. La
 excepción es `ogr_coreblock.testing`: herramientas de prueba para los
 repositorios de Block, estables pero no de cálculo ni por lotes (spec 001,
-RF-45). Un
+RF-45); y la automatización común de los programas (mensajes, llamadas,
+trabajos, canal con la ventana y servidor MCP), estable pero tampoco de
+cálculo (spec 017, RF-3). Un
 cambio incompatible sigue la regla 5 de «Un núcleo y dos programas».
 
 ### 4. Cabecera de licencia

@@ -113,6 +113,9 @@ ES: dict[str, str] = {
         "Salen en la planta, el alzado y el perfil y en las caras del cubo, mientras no se giran",
 }
 
+# spec 017: the window's side of the automation (RF-53), the title of the dialog of progress
+ES["Computing"] = "Calculando"
+
 # spec 016: the common editors, in their own table
 from .es_editors import ES_EDITORS  # noqa: E402
 

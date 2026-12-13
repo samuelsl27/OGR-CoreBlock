@@ -34,6 +34,7 @@ cuanto existe la versión que marca la última columna.
 | 009 | Normas de diseño y coeficientes parciales | 006 | **Hecho** (2026-12-07) | 0.3.0 |
 | 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | 0.3.0 |
 | 011 | Importación de juntas | 002, 010 | **Hecho** (2026-12-07) | 0.3.0 |
+| 017 | Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP (petición de OGR SupraBlock) | 001 | Implementada y validada (2026-12-13); falta publicar la `v0.1.7` y pasar la serie de tiempos con la máquina libre; demostración manual del diálogo pendiente hasta la primera adopción (R14) | — |
 
 ## Hitos
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Spec 001: the continuous integration (RF-18, RF-19, RF-24).
+"""Spec 001: the continuous integration (RF-18, RF-19, RF-24); spec 017: the [mcp] extra (R18).
 
 The workflow is read as text (PyYAML is not a dependency): what it must say
 is checked line by line, so a matrix cut to save minutes, a lost trigger or
@@ -42,7 +42,8 @@ def test_the_suite_job_covers_linux_and_windows_with_three_pythons_and_macos_wit
     assert '        python: ["3.11", "3.12", "3.13"]\n' in suite, suite
     assert '          - os: macos-15\n            python: "3.12"\n' in suite, suite
     assert "fail-fast: false" in suite, suite
-    assert 'python -m pip install -e ".[gui]"' in suite, suite
+    # spec 017 (R18): the suite tests the three parts of the automation, so it installs [mcp] too
+    assert 'python -m pip install -e ".[gui,mcp]"' in suite, suite
     assert "QT_QPA_PLATFORM: offscreen" in suite, suite
     assert "python tests/_runner.py --parallel --skip-timed" in suite, suite
 
@@ -51,7 +52,7 @@ def test_the_core_job_installs_without_the_extra_and_runs_the_suite():
     core = _jobs(WORKFLOW.read_text(encoding="utf-8"))["core"]
     assert 'python-version: "3.11"' in core, core
     assert "python -m pip install .\n" in core, core  # not editable, no extra
-    assert "[gui]" not in core, core
+    assert "[gui" not in core and "mcp]" not in core, core
     assert "python tests/_runner.py --parallel --skip-timed" in core, core
 
 
@@ -59,3 +60,11 @@ def test_a_version_tag_must_match_the_version_of_the_package():
     core = _jobs(WORKFLOW.read_text(encoding="utf-8"))["core"]
     assert "if: startsWith(github.ref, 'refs/tags/v')" in core, core
     assert "GITHUB_REF_NAME" in core and "ogr_coreblock.__version__" in core, core
+
+
+def test_the_mcp_extra_is_the_range_of_the_two_programs():
+    # spec 017, plan: the SDK of MCP only in its extra, with the range OGR SupraBlock and OGR InfraBlock pin
+    text = (WORKFLOW.parent.parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'mcp = ["mcp>=2.1,<3"]' in text, text
+    dependencies = text.split("dependencies = [", 1)[1].split("]", 1)[0]
+    assert "mcp" not in dependencies, dependencies

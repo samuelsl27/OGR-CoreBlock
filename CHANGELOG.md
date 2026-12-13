@@ -10,6 +10,116 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: solo añade. Nada de lo publicado cambia, y ningún programa usa lo
+nuevo hasta que lo adopte (spec 017, E4).
+
+### Spec 017: la automatización común
+
+El canal con la ventana, los trabajos largos, la llamada por nombre, los
+mensajes y el servidor MCP que OGR InfraBlock (I-015) y OGR SupraBlock (S-017)
+tenían copiados pasan al núcleo. Son tres partes:
+
+- `ogr_coreblock.automation`, sin extras;
+- `ogr_coreblock.automation.mcp`, con el extra nuevo `[mcp]`
+  (`mcp>=2.1,<3`, MIT, que trae pydantic);
+- `ogr_coreblock.ui.agent_bridge`, con `[gui]`.
+
+Es interfaz estable, pero no de cálculo: queda fuera de la regla 3, como
+`ogr_coreblock.testing`.
+
+**Lo estable** (nombres y parámetros; lo comprueba
+`tests/test_automation_stable.py`):
+
+- `automation.messages`: `Term`, `Messages`, `Said`, `said_of`,
+  `ProjectError`, `FieldError`, `CODES`, `check_messages`.
+- `automation.program`: `Program`, `Catalog`, `KINDS`, `program_problems`,
+  `check_program`.
+- `automation.calls`: `call`, `error_info`, `translate`, `is_message`, `same`.
+- `automation.jobs`: `Jobs` (con `WAIT_SECONDS` 2 s y `KEEP_FINISHED` 50).
+- `automation.bridge`: `settings_folder`, `discovery_path`, `read_discovery`,
+  `find_window`, `BridgeServer`, `BridgeClient`, `Router`, `encode`, `decode`,
+  `error_to_wire`, `error_from_wire` (con `PROTOCOL` 1, `FAMILIES` y
+  `MAX_BYTES` 256 MiB).
+- `automation.mcp.description`: `ServerDescription`.
+- `automation.mcp.server`: `build_server`, `tool_parameters`,
+  `tool_description`, `json_safe`.
+- `automation.mcp.contract`: `contract`.
+- `automation.mcp.cli`: `main`, `default_build`.
+- `ui.agent_bridge`: `AgentBridge`.
+
+**Los ocho códigos que dice el núcleo** (RF-10). El programa los tiene en su
+catálogo con estos campos, y `check_messages` lo comprueba en su suite:
+
+| Código | Campos | Plantilla recomendada (R7) |
+|---|---|---|
+| `api.internal` | operation, kind, detail | `{operation} failed unexpectedly ({kind}): {detail}` |
+| `api.unknown_operation` | name | `There is no operation «{name}»` |
+| `api.argument_unknown` | operation, argument, arguments | `{operation} has no argument «{argument}»: it takes {arguments}` |
+| `api.argument_missing` | operation, argument | `{operation} needs the argument «{argument}»` |
+| `api.project_needed` | count | `Give the project (project_id): {count} projects are open` |
+| `job.unknown` | job_id | `There is no job «{job_id}»` |
+| `mcp.outside_workdir` | path, workdir | `{path} is outside the working folder {workdir}: files are written only inside it` |
+| `compute.cancelled` | — | `The calculation was cancelled: the results shown are out of date` |
+
+**Guía de adopción** (cada programa, cuando quiera y en un commit suyo):
+
+- **Qué sustituye cada parte:**
+  - `core/messages.py`: la maquinaria pasa a `automation.messages`. El
+    catálogo se queda en el programa, como `Messages(MESSAGES)`. `say` y
+    `FieldError(code, path, **fields)` siguen siendo del programa, como
+    envoltorios finos.
+  - `api/ops/__init__.py` (`call`): pasa a `automation.calls.call`.
+  - `api/language.py` o `api/errors.py`: pasan a `automation.calls`.
+  - `api/jobs.py`: pasa a `automation.jobs`.
+  - `api/bridge.py`: pasa a `automation.bridge`.
+  - `mcp_server/server.py` y `mcp_server/cli.py`: pasan a
+    `automation.mcp.server` y `automation.mcp.cli`. Las herramientas propias
+    se registran con `server.state.own`.
+  - `gui/agent_bridge.py`: pasa a `ui.agent_bridge.AgentBridge`, con un
+    adaptador de la aplicación.
+- **El catálogo declara, además de lo de hoy:**
+  - las rutas que lee y las que escribe cada operación;
+  - qué operaciones escriben en el fichero de origen;
+  - el parámetro de los campos abiertos;
+  - qué operaciones abren o cierran un proyecto.
+
+  `program_problems` dice lo que falta.
+- **Lo que cambia para los agentes:**
+  - Las dos: se pueden leer rutas en cualquier carpeta, pero solo se
+    escribe dentro de la carpeta de trabajo (E5). Para OGR SupraBlock,
+    leer fuera es nuevo; para OGR InfraBlock, el rechazo de escrituras
+    fuera es un cambio que anunciará su `CHANGELOG.md`.
+  - OGR InfraBlock: todas sus herramientas pasan a declarar
+    `openWorldHint` falso (R3). `server_info` da la carpeta de trabajo
+    resuelta (R13).
+  - Las dos: el texto de `server_info`, `job_get`, `job_cancel` y
+    `job_list` pierde la cita de la spec del programa («RF-10:»). El de
+    `server_info` dice que solo se escriben ficheros dentro de la carpeta.
+  - Las dos: un «cancelar» del agente ya no para un cálculo que lanzó el
+    usuario (R4).
+  - Las dos: una petición del agente espera a que acabe el cálculo del
+    usuario, en vez de ejecutarse dentro de él (anomalía A1).
+  - Las dos: un error que llega por el canal con un código desconocido es
+    `api.internal` (R1).
+  - OGR InfraBlock: su traductor ya no viaja por el canal (anomalía A2).
+- **Comprobación en seco, sin tocar los programas.** Las herramientas de
+  cada programa, construidas con el núcleo, se compararon con las de su
+  servidor de hoy, con `contract`:
+  - **OGR SupraBlock** (`e96fc6b`): de 85 herramientas, las 81 de
+    operaciones tienen el mismo nombre, esquema, descripción y anotaciones.
+    Solo cambia el texto de las cuatro del servidor.
+  - **OGR InfraBlock** (`3583e74`): de 106 herramientas, todos los esquemas
+    son iguales. Las anotaciones solo añaden `openWorldHint` falso, y solo
+    cambia el texto de las cuatro del servidor. `language_set` y
+    `view_image` las registra el programa con `state.own`.
+  - La guía (`<programa>://guide`) es igual en las dos.
+- **Un error reconstruido.** El `FieldError` que llega por el canal es el
+  del núcleo, no la subclase del programa: quien capture la subclase en ese
+  camino no lo verá.
+- **Cancelar un trabajo sin proyecto** (`batch_run`) quita de la cola todas
+  las peticiones del agente que esperan: el protocolo 1 no distingue
+  peticiones.
+
 ## v0.1.6 — 2026-12-13 — compatible
 
 Compatible: solo añade un código; donde antes había resultado, el resultado
