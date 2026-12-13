@@ -38,13 +38,20 @@ este repositorio.
 8. **Importación de juntas** (spec 011) y **unidades** (spec 012).
 9. **Piezas de interfaz comunes**: estereográfica, vista 3D de bloques y
    editores (specs 014–016), sobre la apariencia de OGR-GUI.
+10. **Automatización común** de los programas (spec 017; decisión de la
+    propietaria del 2026-12-13): mensajes con código, llamadas a operaciones
+    por nombre, trabajos largos, el canal local entre la ventana y el servidor
+    MCP, el generador de herramientas MCP (extra `[mcp]`) y el lado de la
+    ventana (extra `[gui]`). Las operaciones, su catálogo y sus mensajes son de
+    cada programa.
 
 ## No objetivos
 
 - Lo propio de cada programa: la geometría del talud y sus roturas plana y por
   vuelco (OGR SupraBlock); la sección de la excavación, las cuñas de frente y
   las tensiones de la sección (OGR InfraBlock); sus ventanas, proyectos y
-  resultados.
+  resultados, y las operaciones de su API (el objetivo 10 da solo la
+  infraestructura que las expone).
 - Nada de `ogr-core` (independiente, `tech-stack.md`).
 - Bloques no convexos, sistemas de bloques acoplados (DDA, elementos
   discretos): fuera de la serie 0.x.

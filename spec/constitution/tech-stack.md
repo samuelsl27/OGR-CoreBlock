@@ -10,6 +10,7 @@ propuestas pendientes de su OK (marcadas «propuesta»).
 | **Apariencia común de OGR-GUI** (`ogr-gui`, `ogr_ui`) | decidido | Una sola apariencia en la suite: temas, `tr()`, diálogos, barra de estado, tareas con progreso | Un `OGR-BlockGUI` aparte: un repositorio más que fijar |
 | **Piezas de interfaz de Block en `ogr_coreblock.ui`**, extra `[gui]` | decidido | La estereográfica, la vista 3D y los editores de juntas y bulones son iguales en los dos programas; el núcleo sigue sin Qt | Cada programa los suyos: duplicados |
 | **3D con VTK por pyvista y pyvistaqt** | decidido | Estándar del 3D científico, licencias BSD/MIT compatibles con AGPL, transparencias, selección, cortes, exportación; se integra en PySide6 | Qt 3D / Qt Quick 3D: menos apto para datos científicos y con menos soporte en Python |
+| **Automatización común en el núcleo** (spec 017): mensajes, llamadas, trabajos y canal sin Qt; generador MCP con el extra `[mcp]`; lado de la ventana con `[gui]` | decidido (2026-12-13) | OGR InfraBlock y OGR SupraBlock la habían escrito dos veces y las copias ya se separaban (principio 4) | Cada programa su copia: dos copias que divergen; en OGR-GUI: no admite `mcp` y OGR Slip2D usa otro canal (TCP local) |
 | **NumPy y SciPy** | decidido | Álgebra, muestreo, ajustes de distribución, Kolmogorov-Smirnov | — |
 | **Gráficas 2D con matplotlib** embebido | decidido (2026-12-06) | Como OGR Data (decisión de la propietaria del 2026-11-22) | pyqtgraph |
 | **Tests con runner propio** `tests/_runner.py`, sin pytest | decidido | Regla de la suite | pytest |
@@ -27,6 +28,7 @@ propuestas pendientes de su OK (marcadas «propuesta»).
 | ogr-gui | Apariencia común | AGPL-3 | extra `[gui]`, por etiqueta |
 | pyvista, pyvistaqt (VTK) | 3D | MIT / BSD-3 | extra `[gui]` |
 | matplotlib | Gráficas de los editores | PSF/BSD | extra `[gui]` |
+| mcp (2.x, trae pydantic) | Servidor MCP de los programas (spec 017) | MIT (y sus dependencias MIT, BSD, Apache-2.0 o PSF) | extra `[mcp]`, `mcp>=2.1,<3`; instalado en el `.venv` y en la integración continua (2026-12-13) |
 
 ## Unidades y ejes
 
@@ -41,3 +43,5 @@ propuestas pendientes de su OK (marcadas «propuesta»).
 
 - **Núcleo ↔ interfaz**: solo `ogr_coreblock.ui` importa Qt o VTK.
 - **Núcleo ↔ programas**: lo propio de un talud o de un túnel no entra aquí.
+- **Automatización** (spec 017): su parte sin extras no importa Qt, VTK, `ogr_ui` ni `mcp`;
+  `mcp` solo en su parte del extra `[mcp]`; ningún cálculo del núcleo la importa.
