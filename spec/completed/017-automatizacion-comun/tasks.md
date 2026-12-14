@@ -345,9 +345,13 @@ Dependencias duras: C-001 hecha; OGR-GUI `v0.2.1` (la de `[gui]`) trae lo que se
   cambia se enseña en su ventana (RF-51).
 - [x] Escape cierra solo el editor activo; todo se deshace. La pieza no abre editores; cada cambio del
   agente es un paso de la historia que se deshace (RF-48).
-- [ ] Se lee entero en español e inglés a 1366×768, en tema claro y oscuro. El título sale en los dos
-  idiomas (test) y el diálogo es el de OGR-GUI. La demostración manual queda para la primera adopción
-  (R14).
+- [x] Se lee entero en español e inglés a 1366×768, en tema claro y oscuro. El título sale en los dos
+  idiomas (test) y el diálogo es el de OGR-GUI. La demostración manual (R14) la hizo la propietaria el
+  2026-12-14 en OGR SupraBlock, con la ventana abierta, al adoptar la `v0.1.7` (su spec 019), y todo
+  salió correcto:
+  - el diálogo de progreso de un cálculo del agente, con su Cancelar;
+  - durante un cálculo de la propietaria, la petición del agente espera;
+  - el `job_cancel` del agente no para ese cálculo.
 - [x] Ningún nombre del programa de referencia (`test_rule9.py`).
 
 **Comprobación en seco de la adopción** (T27; resultado en la guía de adopción del `CHANGELOG.md`):
@@ -399,3 +403,7 @@ Queda solo el 3, que no bloquea el cierre.
 
 **Veredicto final: completa** (2026-12-14). La propietaria la cerró: la carpeta pasa a `spec/completed/`
 y el roadmap la marca «Hecho». La demostración manual del diálogo (R14) queda para la primera adopción.
+
+Actualización del 2026-12-14: **3 hecho**. La propietaria hizo la demostración en OGR SupraBlock al adoptar la
+`v0.1.7` (su spec 019; su respuesta, en `../../Promps/2026_12_14_coreblock_avisa_infrablock_y_suprablock_v0.1.7_automatizacion.md`
+desde la carpeta del repositorio). La lista UX está entera marcada.

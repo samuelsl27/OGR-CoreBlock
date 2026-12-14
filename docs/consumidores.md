@@ -9,7 +9,7 @@ Lo comprueba `tests/test_release.py` (spec 001, RF-25).
 
 | Programa | Repositorio | Fija | Desde | Suite |
 |---|---|---|---|---|
-| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.5` | 2026-12-12, `bc426e4` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: 872 pasados, 0 fallos, 1 omitido, en `bc426e4`) | `python tests/_runner.py` |
+| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.7` | 2026-12-14, `0d64860` (suite contra ella, instalada desde la etiqueta y sin `--dev-core`: 1030 pasados y 1 fallo en `0d64860`, una caída intermitente de `test_charts_window.py` al cerrar ventanas que no viene del núcleo: falla también con la `v0.1.5`). Adoptó la automatización común (spec 017) en `9579085`, su spec 019: 1046 pasados, 0 fallos, 1 omitido | `python tests/_runner.py` |
 | OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.7` | 2026-12-14, `bac9e8c` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: 1062 pasados, 0 fallos, en `bac9e8c`). Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015: 1059 pasados y 4 fallos, todos de tiempos y los mismos que en `bac9e8c`; sin tiempos, 1043 y 0 | `python tests/_runner.py` |
 
 - **La verdad es el `pyproject.toml` de cada programa**
