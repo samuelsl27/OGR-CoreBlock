@@ -11,6 +11,11 @@
 > regla 9 como huellas, sin nombres ni trozos de nombres): **hecho** (2026-12-08), validado con la
 > suite y la integración continua de la PR #25 (`tasks.md`, «Validación del cambio (2026-12-08,
 > T43)»). Publicado en la `v0.1.2` (2026-12-08), con las suites de los dos programas en verde.
+>
+> Cambio del 2026-12-14 (RF-15 cambiado, RF-52 nuevo: la limpieza de ventanas destruye cada ventana
+> con lo suyo, sin borrar antes sus menús): **hecho** (2026-12-14), validado con la suite y la
+> integración continua de la PR #50 (`tasks.md`, «Validación del cambio (2026-12-14, T47)»). Llega
+> con la `v0.1.8`.
 
 ## Dependencias
 
@@ -36,6 +41,9 @@ y de I-001. Las dependencias de esta spec no cambian: ninguna.
 El cambio del 2026-12-08 (RF-47 a RF-51) lo piden S-001 e I-001 para sus tests de la regla 9; no es
 dependencia dura de nada que esté por hacer: los dos programas ya la usan y cambian su test cuando
 llegue la etiqueta.
+El cambio del 2026-12-14 (RF-15, RF-52) es un aviso de OGR SupraBlock; no cambia las dependencias de
+esta spec ni las de quien la necesita. OGR SupraBlock ya lo evita en su propia suite; OGR InfraBlock
+lo recibe al subir la etiqueta.
 
 Última reevaluación: 2026-12-06, con `/sdd-clarify`. Sin dependencias; contrastada con el código
 de hoy (solo `ogr_coreblock/__init__.py` y `pyproject.toml`), con OGR Data (runner de su spec 035)
@@ -50,6 +58,10 @@ Reevaluada otra vez el 2026-12-08, con `/sdd-clarify`, para el cambio de RF-47 a
 con `ogr_coreblock/testing/rule9.py` y `tests/test_rule9.py` de hoy, con los `tests/test_rules.py`
 de OGR SupraBlock y OGR InfraBlock, con las etiquetas (`v0.1.1` la última) y con los archivos de los
 tres repositorios. Lo que salió está en «Decisiones de la reevaluación del 2026-12-08».
+Reevaluada otra vez el 2026-12-14 para el cambio de RF-15 y RF-52: contrastada con
+`cleanup_windows` de `ogr_coreblock/testing/_suite.py`, con su test en `tests/test_runner.py` y con
+`delete_windows` de `tests/_gui.py` de OGR SupraBlock, que ya hace lo que pide el cambio. Sin
+dependencias nuevas.
 
 ## Contexto y objetivo
 
@@ -134,7 +146,12 @@ Runner de tests:
   ENTONCES EL SISTEMA lo dirá como aviso, con el archivo y su salida de error, sin contarlo como fallo (decisión S-7 del
   2026-12-06).
 - **RF-15** (evento): CUANDO termine un test de interfaz, pase o falle, EL SISTEMA cerrará y
-  destruirá las ventanas que haya dejado abiertas antes del siguiente.
+  destruirá las ventanas que haya dejado abiertas antes del siguiente, empezando solo por las que no
+  pertenecen a otra ventana, para que cada una se lleve consigo sus menús y emergentes (cambiado el
+  2026-12-14).
+- **RF-52** (no deseado): SI una ventana que dejó un test tiene menús o emergentes suyos (los de su
+  barra de menús, la lista de un desplegable, el menú de una barra de herramientas que no cabe),
+  ENTONCES EL SISTEMA no los destruirá por su cuenta ni antes que su ventana.
 - **RF-16** (no deseado): SI el extra `[gui]` no está instalado, ENTONCES EL SISTEMA marcará los
   tests de interfaz (los archivos `test_ui_*.py` de la carpeta de tests) como omitidos con ese
   motivo y los módulos que faltan, sin contarlos como pasados.
@@ -342,6 +359,11 @@ dónde y cómo seguir (guía de interfaz, `spec/constitution/guia-de-interfaz.md
   `ogr_coreblock.testing` se importa igual (RF-35).
 - Un test que importa Qt dentro de su propia función y abre un diálogo modal: falla en vez de
   esperar, igual que si lo hubiera importado al cargar el archivo (RF-17, RF-35).
+- Una ventana con una barra de herramientas más ancha que ella, con su menú de lo que no cabe ya
+  creado, junto a otras ventanas y a diálogos que tienen una de ellas como padre: al limpiar no queda
+  ninguna, y los menús y diálogos desaparecen con su ventana (RF-15, RF-52).
+- Una ventana que el test escondió sin cerrarla, o un emergente que el test cerró: se limpian igual,
+  sin error (RF-15).
 - Un `pip install -e .` de otro clon que responde por un paquete propio: la corrida se niega y lo
   dice (RF-37), en vez de medir otro árbol.
 - `--dev-core` antes de la primera etiqueta: el árbol del núcleo dice `0.0.0` y el programa fija la
@@ -543,6 +565,44 @@ en dos mitades en su `tests/test_rules.py`.
   - Que los tests de este repositorio sigan escribiendo nombres troceados: es lo que se quiere quitar.
   - Probar los nombres reales solo con la suma de control: diría que la lista no cambió, no que
     detecte lo que debe.
+
+## Cambio 2026-12-14: cada ventana se destruye con lo suyo (RF-15, RF-52)
+
+[DECIDIDO 2026-12-14, propietaria: RF-15 cambiado y RF-52 aprobados tal como están.] Aviso de OGR SupraBlock del 2026-12-14
+(`../../Promps/2026_12_14_suprablock_avisa_coreblock_cleanup_windows_borra_menus_de_qt.md`).
+
+- **Lo que pasa.** Al terminar un test de interfaz, el runner destruye todo lo que Qt da como ventana
+  de primer nivel. En esa lista están también los menús emergentes que pertenecen a una ventana: los
+  de su barra de menús, la lista de un desplegable y el menú de una barra de herramientas que no
+  cabe. La lista no tiene un orden fijo. Si el menú se destruye antes que su ventana, Qt usa después
+  memoria ya liberada al destruir la ventana, y el proceso entero muere sin traza en Python
+  (`0xC0000005`, PySide6 6.12.1).
+- **Lo que vio OGR SupraBlock.** En su `test_charts_window.py`, con pestañas de gráfica cuya barra de
+  herramientas no cabe, el proceso se caía 1 de cada 4–7 veces, con la `v0.1.5` y con la `v0.1.7`.
+  Con la misma limpieza y orden fijo: las ventanas sin padre primero, 0 caídas de 6; los widgets con
+  padre primero, 3 de 6. Su repetición mínima, solo con Qt, se cae 2 de cada 6. Borrando solo las
+  ventanas sin padre, 20 corridas seguidas sin caídas.
+- **Lo que se comprobó aquí** (2026-12-14). Que `cleanup_windows` borra esos menús es cierto: el menú
+  de desbordamiento de un `QToolBar` aparece en la lista de ventanas de primer nivel con un
+  `QToolButton` como padre. La caída **no se reprodujo** aquí: con PySide6 6.12.1, en el entorno de
+  este repositorio y en el de OGR SupraBlock, ni su caso mínimo, ni 30 ventanas con los menús
+  borrados primero, ni el menú ya abierto una vez se cayeron (0 de unas 200 corridas). Puede que
+  falte algo de sus pestañas de gráfica. Por eso el test de este cambio comprueba qué se destruye y
+  en qué orden (RF-52), no la caída.
+- **Por qué este arreglo.** En Qt, un objeto destruye a sus hijos al destruirse (documentación de
+  `QObject`, «Object Trees & Ownership»), y una ventana sin padre es la raíz de todo lo suyo. Destruir
+  solo las raíces deja que Qt destruya cada menú en el orden que conoce. No deja nada vivo que antes
+  se destruyera: todo widget con padre cuelga de alguna ventana sin padre.
+- **Compatibilidad.** No cambia la interfaz del runner ni lo que ve un test; la versión sube Z
+  (RF-24). Lo que destruía antes se sigue destruyendo, ahora a través de su ventana.
+- **Alternativas descartadas:**
+  - Destruir primero las ventanas sin padre y después las demás: los menús ya estarían destruidos con
+    su ventana y se tocarían objetos que no existen.
+  - Ordenar por profundidad en el árbol de padres: más código para llegar a lo que Qt ya hace solo.
+  - Cerrar las ventanas en vez de destruirlas: una ventana principal puede preguntar por cambios sin
+    guardar (lo que RF-15 evita desde el principio).
+  - Dejar que cada programa lo resuelva en sus `hooks`: es lo que hizo OGR SupraBlock, pero el fallo
+    está en el runner común y OGR InfraBlock, o cualquier test con una barra que no cabe, lo hereda.
 
 ## Dudas abiertas
 

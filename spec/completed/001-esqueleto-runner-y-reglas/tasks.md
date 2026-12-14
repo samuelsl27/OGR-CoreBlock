@@ -543,3 +543,102 @@ Veredicto: **completa** en este repositorio (2026-12-08). Lo que queda es de la 
 Fuera de los RF: el test `test_ui_stereonet_output.py::test_a_drag_with_twenty_planes_runs_at_thirty_images_a_second_or_more`
 falló varias veces el 2026-12-08 (1054 ms frente a 1000) también **sin** este cambio (comprobado con
 `git stash`), mientras otra sesión cargaba el PC; solo pasa. No se ha tocado (regla 6).
+
+---
+
+## Cambio del 2026-12-14: cada ventana se destruye con lo suyo (RF-15, RF-52)
+
+> Estado: **hechas (2026-12-14)**. Spec y plan aprobados el mismo día (plan, sección «Cambio del
+> 2026-12-14»).
+
+Mismas reglas: en orden, cada tarea ≤ 30 min, tests primero, `[x]` con la suite en verde, una cada
+vez. Dependencias: ninguna (comprobado otra vez el 2026-12-14).
+
+- [x] **T44** En `ogr_coreblock/testing/_suite.py`, `_windows_to_delete()`: las ventanas de
+  `QApplication.topLevelWidgets()` sin padre; `cleanup_windows` borra solo esas, y lo demás sigue
+  igual (pyvista, procesar los borrados, no cargar Qt). Primero el test nuevo
+  `tests/test_ui_testing_cleanup.py`: dos ventanas principales, una con una barra de herramientas que
+  no cabe dentro de una página (con su menú de lo que no cabe ya creado), una barra de menús y un
+  desplegable abierto una vez, un diálogo con una de ellas como padre y una ventana sin padre
+  escondida. — RF-15, RF-52
+  - Hecho cuando: el test comprueba que antes de limpiar la lista de Qt tiene menús con padre, que
+    `_windows_to_delete()` da solo las tres ventanas sin padre y ningún menú, y que tras
+    `cleanup_windows()` no queda ninguna ventana y se emitió `destroyed` de cada menú, del diálogo y de
+    cada ventana; falla con la limpieza de antes; y la suite pasa.
+  - Hecho (2026-12-14): tres tests en `tests/test_ui_testing_cleanup.py`. Con la limpieza de antes
+    falla el de lo que se borra (no existe `_windows_to_delete`); los otros dos pasaban ya, porque
+    la caída no se reproduce aquí. Qt da como de primer nivel el menú de la barra que no cabe (con
+    `qt_toolbar_ext_button` como padre), el de la barra de menús y la lista del desplegable; la
+    limpieza nueva borra solo las tres ventanas sin padre y Qt destruye con ellas los menús y el
+    diálogo. Suite entera: `Passed: 1205  Failed: 0  Skipped: 0` (en paralelo; en una primera
+    corrida falló por tiempo el test de la regla 9 sobre el repositorio entero, 3,12 s frente a 3,
+    con el PC cargado, y pasó al repetir).
+- [x] **T45** En `tests/test_runner.py`, el archivo de prueba `test_windows.py` deja además la barra
+  que no cabe, la barra de menús y el diálogo con padre; el test siguiente no encuentra ninguna
+  ventana, en serie y en paralelo. — RF-15
+  - Hecho cuando: `test_windows_left_open_are_destroyed_before_the_next_test` en verde en los dos
+    modos, con el caso nuevo.
+  - Hecho (2026-12-14): el primer test del archivo de prueba deja además una ventana con una barra
+    que no cabe, una barra de menús, un desplegable abierto una vez dentro de la barra y un diálogo
+    con la ventana como padre, y comprueba que Qt da al menos tres ventanas de primer nivel con padre;
+    el segundo no encuentra ninguna, en serie y en paralelo. Suite sin tiempos: `Passed: 1172
+    Failed: 0  Skipped: 33`. Con los tiempos fallaron 7 tests de tiempos de otras specs (geometría,
+    regla 9, resistencia, sostenimiento, editores, estereográfica) con el PC al 88 % por otras
+    sesiones; esta tarea solo cambia un archivo de prueba de `tests/test_runner.py`. Se repiten con
+    la máquina libre en T47.
+- [x] **T46** `CHANGELOG.md` («Sin publicar»: el arreglo, el aviso de SupraBlock y que la caída no se
+  reprodujo aquí); respuesta en el archivo del aviso de SupraBlock (rama lista para `--dev-core` y
+  qué comprueba el test); el cambio en el roadmap («Hecho», 001). — RF-24
+  - Hecho cuando: `test_release.py` en verde; la respuesta dice la rama y que la versión llegará con
+    la `v0.1.8`.
+  - Hecho (2026-12-14): «Sin publicar» con el arreglo, el aviso y que la caída no se reprodujo
+    aquí; respuesta al final del aviso de SupraBlock (rama, PR #50, `v0.1.8`, qué comprueba el test y
+    que quitar su `delete_windows` es cosa suya); en el roadmap, el cambio en la entrada de la 001.
+    `test_release.py` en verde (suite sin tiempos: `Passed: 1172  Failed: 0  Skipped: 33`).
+
+### Cierre
+
+- [x] **T47** Validación final — RF-15 y RF-52.
+  - Hecho cuando: cada RF tiene su test en verde; la suite entera pasa en serie y en paralelo; la
+    integración continua en verde en la PR; el informe de `/sdd-validate` está abajo; y el cambio,
+    marcado hecho en la cabecera de la spec y en el roadmap. Publicar la `v0.1.8`
+    (`docs/publicar.md`, con las suites de los dos programas) va aparte, cuando lo pida la
+    propietaria.
+
+### Cobertura del cambio
+
+| RF | Tareas |
+|---|---|
+| RF-15 (texto nuevo) | T44, T45 |
+| RF-52 | T44 |
+
+Todos los RF del cambio tienen tarea.
+
+### Validación del cambio (2026-12-14, T47)
+
+Dependencias: ninguna. Suite entera en el PC de desarrollo: **en serie** `Passed: 1205  Failed: 0
+Skipped: 0` (2 min 06 s). **En paralelo**, con otras sesiones cargando el PC (CPU al 10–84 % antes
+de empezar), los tests no de tiempos pasan siempre y fallan 7–9 tests de tiempos de otras specs
+(geometría, regla 9, resistencia, sostenimiento, agua, editores, estereográfica). `main` (`529f15d`,
+en un árbol de trabajo aparte), corrido justo antes en las mismas condiciones, falla los mismos 7:
+vienen de la carga, no del cambio, que solo toca la limpieza de ventanas. Sin tiempos:
+`Passed: 1172  Failed: 0  Skipped: 33`.
+
+| RF | Test que lo cubre | Resultado |
+|---|---|---|
+| RF-15 (texto nuevo) | `tests/test_ui_testing_cleanup.py::test_only_the_windows_without_a_parent_are_deleted_by_the_cleanup`, `::test_after_the_cleanup_no_window_is_left_and_each_menu_went_with_its_window`; `tests/test_runner.py::test_windows_left_open_are_destroyed_before_the_next_test` (en serie y en paralelo, con el caso del aviso) | verde |
+| RF-52 | `tests/test_ui_testing_cleanup.py::test_the_case_of_the_notice_exists_qt_lists_menus_owned_by_a_window` (el caso existe), `::test_only_the_windows_without_a_parent_are_deleted_by_the_cleanup` (ningún menú en lo que se borra), `::test_after_the_cleanup_no_window_is_left_and_each_menu_went_with_its_window` (cada menú y el diálogo, destruidos con su ventana) | verde |
+
+Criterios y «Hecho cuando»: T44 a T47 hechos.
+
+- [x] Cada RF con su test en verde; la suite entera en verde en serie, y en paralelo salvo tiempos
+  por la carga (comparado con `main`, arriba).
+- [x] Integración continua de la PR #50 en verde en Linux y Windows (7 trabajos). El de macOS no
+  llegó a correr dos veces: GitHub no le asignó máquina («The job was not acquired by Runner…»,
+  falta de capacidad de macOS arm64), no es un resultado de los tests; relanzado.
+- [x] La caída del aviso no se reprodujo aquí (spec, «Cambio 2026-12-14»): la confirmación de que
+  desaparece la dará la suite de OGR SupraBlock si quita su `delete_windows`, y la de OGR InfraBlock
+  al subir la etiqueta. Es de la publicación, no de la spec.
+
+Veredicto: **completa** (2026-12-14). Queda publicar la `v0.1.8` (`docs/publicar.md`, con las
+suites de los dos programas), cuando lo pida la propietaria.

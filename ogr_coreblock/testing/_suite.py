@@ -101,11 +101,27 @@ def _qt_widgets():
     return sys.modules.get(QT_WIDGETS)
 
 
+def _windows_to_delete() -> list:
+    """The windows the cleanup deletes: the top-level widgets without a parent (RF-15, RF-52).
+
+    Qt also lists as top-level the popups a window owns (the menus of its menu bar, the list of a
+    combo box, the menu of a toolbar that does not fit), in no fixed order. Qt keeps bare pointers
+    to some of them, so deleting one before its window can make Qt touch freed memory when the
+    window goes (notice of OGR SupraBlock, 2026-12-14). Each one goes with its window instead: an
+    object deletes its children (Qt, «Object Trees & Ownership»)."""
+
+    widgets = _qt_widgets()
+    if widgets is None or widgets.QApplication.instance() is None:
+        return []
+    return [w for w in widgets.QApplication.topLevelWidgets() if w.parent() is None]
+
+
 def cleanup_windows() -> None:
     """Destroy the windows a test left open, before the next one (RF-15).
 
     They are hidden and deleted, never closed: closing a main window may ask about unsaved
-    changes. A process that has not loaded Qt or pyvista does not load them here."""
+    changes. Only the windows without a parent are deleted; what they own goes with them (RF-52).
+    A process that has not loaded Qt or pyvista does not load them here."""
 
     pyvista = sys.modules.get("pyvista")
     if pyvista is not None:
@@ -117,7 +133,7 @@ def cleanup_windows() -> None:
     app = widgets.QApplication.instance()
     if app is None:
         return
-    for widget in widgets.QApplication.topLevelWidgets():
+    for widget in _windows_to_delete():
         widget.hide()
         widget.deleteLater()
     core.QCoreApplication.sendPostedEvents(None, core.QEvent.Type.DeferredDelete)

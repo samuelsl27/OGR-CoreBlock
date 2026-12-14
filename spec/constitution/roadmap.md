@@ -76,6 +76,10 @@ Qué fija cada programa está en `docs/consumidores.md`.
   en el código, y `rule9.sample()` para los programas. Publicado en la
   `v0.1.2` (2026-12-08), con las suites de los dos programas en verde contra
   ella.
+  Cambio del 2026-12-14 **aprobado** (RF-15 cambiado y RF-52 nuevo, aviso de
+  OGR SupraBlock): la limpieza entre tests borra solo las ventanas sin padre,
+  y cada una se lleva sus menús; compatible, **hecho** (T44–T47, PR #50,
+  validado el 2026-12-14) y pendiente de publicar en la `v0.1.8`.
 - **002** Orientaciones y planos — 2026-12-06
   (`spec/completed/002-orientaciones-y-planos/`): `ogr_coreblock.orientation`,
   validada contra Wyllie y Mah (2004) y los manuales y tutoriales de los

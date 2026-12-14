@@ -404,3 +404,73 @@ No hay fórmulas. La referencia es la comprobación de hoy, que la propietaria a
 - **Las huellas de nombres cortos se adivinan probando**: fuera de alcance en la spec.
 - **El texto de la muestra escrito en un archivo versionado** se señala: lo dicen el docstring de
   `sample()` y los avisos a los programas.
+
+
+---
+
+## Cambio del 2026-12-14: cada ventana se destruye con lo suyo (RF-15, RF-52)
+
+> Estado: **aprobado (2026-12-14)** por la propietaria. Spec aprobada el mismo día, con su
+> reevaluación.
+
+Sin código. Sustituye, en «Runner de tests» de arriba, «se ocultan y borran las ventanas de primer
+nivel» por «se ocultan y borran las ventanas de primer nivel **sin padre**»; el resto de aquella fila
+(pyvista, procesar los borrados, no cargar Qt) no cambia.
+
+### Dependencias (regla 10)
+
+Ninguna dura ni blanda. Reevaluada el 2026-12-14 («Última reevaluación» de la spec). Ningún programa
+llama a `cleanup_windows`: lo usa el runner entre test y test. OGR SupraBlock tiene su propia limpieza
+igual (`delete_windows`) al cerrar sus programas de prueba; no choca con esta, porque después ya no
+queda nada que limpiar.
+
+### Decisiones
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Qué se borra**: de `QApplication.topLevelWidgets()`, solo los que tienen `parent() is None`; a cada uno, `hide()` y `deleteLater()`, y luego `sendPostedEvents(None, DeferredDelete)` y `processEvents()`, como hoy. Qt borra cada menú, desplegable y diálogo con padre al borrar su raíz (documentación de `QObject`, «Object Trees & Ownership») | Borrar primero las raíces y después el resto, o por profundidad: descartadas en la spec | RF-15, RF-52 |
+| **La lista sale de una función interna** (`_windows_to_delete()`), que `cleanup_windows` usa y el test inspecciona. Así RF-52 se comprueba sin depender de que Qt se caiga, que aquí no se ha reproducido | Comprobar solo que no queda ninguna ventana: pasaba también con la limpieza de hoy | RF-52 |
+| **Sin cambio de interfaz**: `cleanup_windows` no es de la lista estable (RF-45) y conserva nombre y comportamiento visible | — | RF-45 |
+| **Versión `v0.1.8`, compatible**: solo arregla. En `CHANGELOG.md`, el aviso de SupraBlock y que no se reprodujo aquí | — | RF-24 |
+
+### Capas y archivos
+
+- `ogr_coreblock/testing/_suite.py`: `_windows_to_delete()` y `cleanup_windows` con ella. Sigue sin
+  importar Qt si el test no lo cargó (RF-35).
+- `tests/test_runner.py`: el archivo de prueba `test_windows.py` deja además lo que dio el aviso (ver
+  «Estrategia de tests»).
+- `tests/test_ui_testing_cleanup.py`, nuevo: la limpieza llamada directamente, en el mismo proceso.
+- `CHANGELOG.md`, `ogr_coreblock/__init__.py` (versión), roadmap, `tasks.md`, y la respuesta en el
+  archivo del aviso en la carpeta de prompts.
+
+### Modelo de datos
+
+No aplica.
+
+### Validación
+
+No hay fórmulas. La referencia es el comportamiento de Qt documentado (los hijos se borran con su
+padre) y el aviso de OGR SupraBlock con sus medidas. La caída no se reprodujo aquí, así que no se usa
+como test.
+
+### Estrategia de tests
+
+- **RF-52, en el mismo proceso** (`test_ui_testing_cleanup.py`): dos ventanas principales, una con una
+  barra de herramientas que no cabe dentro de una página (para que exista su menú de lo que no cabe),
+  una barra de menús y un desplegable abierto una vez, y un diálogo con una de ellas como padre; una
+  ventana sin padre escondida. `_windows_to_delete()` da solo las que no tienen padre (las dos
+  principales y la escondida), y ningún menú; antes de limpiar, la lista completa de Qt sí tiene
+  menús con padre (prueba de que el caso existe). Tras `cleanup_windows()` no queda ninguna ventana y
+  se emitió `destroyed` de cada menú, del diálogo y de cada ventana.
+- **RF-15, en los dos modos** (`test_runner.py`): el `test_windows.py` de prueba deja además la barra
+  que no cabe y el diálogo con padre; el test siguiente no encuentra ninguna ventana.
+- **Sin Qt**: la limpieza no carga Qt si el test no lo cargó (ya lo prueba RF-35).
+- **Tiempos e idioma**: no aplica.
+
+### Riesgos
+
+- **La caída no se reprodujo aquí**: el test asegura el orden y lo que se borra, no la caída. Que
+  desaparezca lo confirma la suite de OGR SupraBlock cuando quite su `delete_windows` (lo decide su
+  sesión) y la de OGR InfraBlock al subir la etiqueta.
+- **Una ventana sin padre que Qt no da como de primer nivel**: no existe; un widget sin padre es
+  siempre una ventana.

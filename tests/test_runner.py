@@ -391,7 +391,8 @@ QT_FILES = {
     "test_windows.py": '''
         import sys
 
-        from PySide6.QtWidgets import QApplication, QMainWindow
+        from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QMainWindow, QToolBar,
+                                       QVBoxLayout, QWidget)
 
         KEEP = []
 
@@ -399,11 +400,34 @@ QT_FILES = {
             return QApplication.instance() or QApplication([])
 
         def test_a_leaves_a_window_open():
-            _app()
+            app = _app()
             window = QMainWindow()
             window.show()
             KEEP.append(window)  # a reference survives the test, as in a real leak
-            assert len(QApplication.topLevelWidgets()) >= 1
+            # change of 2026-12-14 (RF-52): a window with the popups it owns, which Qt lists as
+            # top-level too: a toolbar that does not fit, a menu bar, a combo box opened once
+            charts = QMainWindow()
+            charts.resize(200, 200)
+            page = QWidget()
+            toolbar = QToolBar()
+            QVBoxLayout(page).addWidget(toolbar)
+            for i in range(8):
+                toolbar.addAction(f"Action number {i}")
+            charts.setCentralWidget(page)
+            charts.menuBar().addMenu("File").addAction("Open")
+            combo = QComboBox()
+            combo.addItems(["a", "b"])
+            toolbar.addWidget(combo)
+            charts.show()
+            app.processEvents()
+            combo.showPopup()
+            combo.hidePopup()
+            dialog = QDialog(charts)  # a dialog with a window as its parent
+            dialog.show()
+            app.processEvents()
+            KEEP.extend([charts, dialog])
+            owned = [w for w in QApplication.topLevelWidgets() if w.parent() is not None]
+            assert len(owned) >= 3, owned  # the case exists: menus owned by a window
 
         def test_b_finds_no_window_left():
             _app()
