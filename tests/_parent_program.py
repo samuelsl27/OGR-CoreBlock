@@ -70,6 +70,28 @@ def busy(folder: str) -> int:
     return os.getpid()
 
 
+_error_output = None  # the file this process of the pool writes its error output to
+
+
+def program_initializer(folder: str) -> None:
+    """An initializer of a program (RF-8), in the order R9 asks: the watch first; then the error output of
+    this process, Python's and the system's, to ``err-<pid>.txt``, so that RF-5 is seen on every system
+    (on Windows the processes of the pool do not inherit their parent's); then a clean-up of exit that
+    leaves ``cleanup-<pid>`` if it ever runs."""
+
+    global _error_output
+    import atexit
+
+    from ogr_coreblock.processes import watch_parent
+
+    watch_parent()
+    pid = os.getpid()
+    _error_output = open(Path(folder, f"err-{pid}.txt"), "w", buffering=1, encoding="utf-8")
+    os.dup2(_error_output.fileno(), 2)
+    sys.stderr = _error_output
+    atexit.register(lambda: Path(folder, f"cleanup-{pid}").touch())
+
+
 # ------------------------------------------------------------ in the program
 
 def _on_each(pool, function, *args) -> dict[int, object]:
@@ -113,6 +135,16 @@ def _pool(initializer=None, initargs=()):
                                initializer=initializer, initargs=initargs)
 
 
+def _wait_for_go(folder: str) -> None:
+    """Wait until the test has taken the identity of the processes, before this program ends by itself."""
+
+    end = time.monotonic() + START_SECONDS
+    while not Path(folder, "go").exists():
+        if time.monotonic() > end:
+            raise TimeoutError("the test did not say go")
+        time.sleep(0.02)
+
+
 def _wait_for_death() -> None:
     time.sleep(600.0)  # the test kills this program long before
 
@@ -146,7 +178,19 @@ def idle(folder: str) -> None:
     _wait_for_death()
 
 
-SCENARIOS = {"hold": hold, "control": control, "idle": idle}
+def busy_exit(folder: str) -> None:
+    """The watch from the program's initializer; the processes busy; the program ends at once, without
+    its clean-up of exit (RF-3, RF-4, RF-5, RF-8)."""
+
+    pool = _pool(initializer=program_initializer, initargs=(folder,))
+    pids = _on_each(pool, hold_token, folder)
+    _busy_each(pool, folder, pids)
+    _ready(folder)
+    _wait_for_go(folder)
+    os._exit(0)
+
+
+SCENARIOS = {"hold": hold, "control": control, "idle": idle, "busy-exit": busy_exit}
 
 
 # ------------------------------------------------------------ in the test

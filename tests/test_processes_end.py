@@ -102,3 +102,21 @@ def test_killed_with_its_processes_waiting_the_pool_ends_within_five_seconds():
         program.kill()
         seconds = _ended_after_its_parent(program, watched)
         assert seconds is not None, f"alive {LIMIT} s after their parent: {[o.pid for o in watched if o.alive()]}"
+
+
+def test_ended_at_once_with_its_processes_busy_the_pool_ends_within_five_seconds_saying_nothing():
+    # RF-3: the parent ends without its clean-up of exit (os._exit); RF-4: its processes are in a task;
+    # RF-8: the watch installed from the program's own initializer; RF-5: no clean-up of exit runs in
+    # them and nothing is written to their error output
+    with scenario("busy-exit") as (program, folder, watched):
+        assert len(watched) == WORKERS and all(one.alive() for one in watched), watched
+        assert all((folder / f"busy-{one.pid}").exists() for one in watched)
+        (folder / "go").touch()
+        seconds = _ended_after_its_parent(program, watched)
+        assert seconds is not None, f"alive {LIMIT} s after their parent: {[o.pid for o in watched if o.alive()]}"
+        for one in watched:
+            error = folder / f"err-{one.pid}.txt"
+            assert error.exists(), error
+            assert error.read_text(encoding="utf-8") == "", error.read_text(encoding="utf-8")
+        assert not list(folder.glob("cleanup-*")), list(folder.glob("cleanup-*"))
+        assert (folder / "err.txt").read_bytes() == b"", (folder / "err.txt").read_text(errors="replace")

@@ -55,7 +55,7 @@ reevaluación de hoy; spec y plan aprobados.
     terminado en menos de 5 s, contados desde que `wait()` vuelve. Visto en rojo antes con
     `watch_parent` vacío.
 
-- [ ] **T4** El padre sale de golpe con los procesos calculando: escenario `busy-exit`, con el
+- [x] **T4** El padre sale de golpe con los procesos calculando: escenario `busy-exit`, con el
   inicializador de test (primero `watch_parent()`, luego `sys.stderr` y el descriptor 2 a un fichero
   propio, luego un `atexit` que escribe «limpieza»). — RF-3, RF-4, RF-5, RF-8
   - Hecho cuando: en verde en `test_processes_end.py`: el programa aparte sale con `os._exit` tras
