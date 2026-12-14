@@ -69,11 +69,10 @@ sale mal después de acabar, un aviso. Los tests que miden tiempos (los de
 y el runner los corre al final, en un solo proceso y sin nada más en marcha,
 en los dos modos; un nombre de `TIMED` que no existe es un fallo.
 
-Tiempos medidos el 2026-12-06 en el PC de desarrollo (61 tests, con el
-procesador ocupado al 60 % por otros trabajos): **27 s en serie** y **31 s en
-paralelo** (6 procesos). Hoy el paralelo no gana: casi todo el tiempo es
-`tests/test_runner.py`, un solo archivo que lanza el runner decenas de veces.
-Ganará cuando las specs de cálculo añadan archivos.
+Tiempos medidos el 2026-12-14 en el PC de desarrollo (1215 tests, con el
+extra `[gui,mcp]` y el procesador ocupado al 25–35 % por otros trabajos):
+**2 min 08 s en serie** y **1 min 13 s en paralelo** (12 procesos), los 33
+tests de tiempos incluidos.
 
 ## Estructura
 
@@ -91,6 +90,7 @@ Ganará cuando las specs de cálculo añadan archivos.
 | `ogr_coreblock/units/` | Unidades de usuario: magnitudes, sistemas, conversión y escritura (spec 012) |
 | `ogr_coreblock/testing/` | Lo que comparten las suites de los tres repositorios: el runner, la regla 9 y la cabecera de licencia (spec 001, RF-32 a RF-45); sin Qt |
 | `ogr_coreblock/automation/` | La automatización común de los programas (spec 017): mensajes (`messages`), lo que da cada programa (`program`), la llamada por nombre (`calls`), los trabajos (`jobs`) y el canal con la ventana (`bridge`), sin Qt; el servidor MCP (`automation/mcp/`: `server`, `contract`, `cli`), con el extra `[mcp]` |
+| `ogr_coreblock/processes.py` | El vigilante del padre en los procesos de un grupo de cálculo (`watch_parent`, spec 018): un proceso del grupo termina cuando termina el programa que lo creó; solo biblioteca estándar |
 | `ogr_coreblock/ui/` | **Solo con el extra `[gui]`**: estereográfica (`ui/stereonet/`, spec 014), vista 3D (`ui/view3d/`, spec 015), colores de estado y de bloque (`ui/colours.py`), traducciones (`ui/i18n/`); editores comunes (`ui/editors/`, spec 016: orientaciones, propiedades de junta, bulones, gunita, distribución y norma); el lado de la ventana del canal con el servidor MCP (`ui/agent_bridge.py`, spec 017) |
 | `tests/` | `test_<área>.py`, funciones `test_*` sin argumentos |
 | `docs/decisiones/` | ADR |
@@ -109,7 +109,9 @@ del núcleo lo importa, porque ningún cálculo convierte (`tests/test_layers.py
 automatización (spec 017, RF-2) tiene tres partes: `automation` sin extras no
 importa Qt, VTK, `ogr_ui`, el SDK de MCP ni pydantic; `automation.mcp` importa
 el SDK y no Qt, VTK ni `ogr_ui`; la tercera es `ui/agent_bridge.py`. Ningún
-módulo de cálculo importa ninguna de las tres (`tests/test_layers.py`).
+módulo de cálculo importa ninguna de las tres (`tests/test_layers.py`). El
+vigilante de los grupos de procesos (`processes`, spec 018, RF-11) importa solo
+la biblioteca estándar de Python (`tests/test_layers.py`).
 
 Fuera del repositorio, en la carpeta del contenedor: `../Referencias/`
 (material de terceros y la lista privada de la regla 9, spec 001, RF-51: nunca
@@ -189,7 +191,8 @@ excepción es `ogr_coreblock.testing`: herramientas de prueba para los
 repositorios de Block, estables pero no de cálculo ni por lotes (spec 001,
 RF-45); y la automatización común de los programas (mensajes, llamadas,
 trabajos, canal con la ventana y servidor MCP), estable pero tampoco de
-cálculo (spec 017, RF-3). Un
+cálculo (spec 017, RF-3); y el vigilante de los procesos de un grupo de
+cálculo (`ogr_coreblock.processes`, spec 018), igual. Un
 cambio incompatible sigue la regla 5 de «Un núcleo y dos programas».
 
 ### 4. Cabecera de licencia
