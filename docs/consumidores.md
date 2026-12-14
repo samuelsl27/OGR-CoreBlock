@@ -9,8 +9,8 @@ Lo comprueba `tests/test_release.py` (spec 001, RF-25).
 
 | Programa | Repositorio | Fija | Desde | Suite |
 |---|---|---|---|---|
-| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.7` | 2026-12-14, `0d64860` (suite contra ella, instalada desde la etiqueta y sin `--dev-core`: 1030 pasados y 1 fallo en `0d64860`, una caída intermitente de `test_charts_window.py` al cerrar ventanas que no viene del núcleo: falla también con la `v0.1.5`). Adoptó la automatización común (spec 017) en `9579085`, su spec 019: 1046 pasados, 0 fallos, 1 omitido | `python tests/_runner.py` |
-| OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.7` | 2026-12-14, `bac9e8c` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: 1062 pasados, 0 fallos, en `bac9e8c`). Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015: 1059 pasados y 4 fallos, todos de tiempos y los mismos que en `bac9e8c`; sin tiempos, 1043 y 0 | `python tests/_runner.py` |
+| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.8` | 2026-12-14, `ce26a3e` (unido a su `main` en `c87f9be`; suite contra ella, instalada desde la etiqueta y sin `--dev-core`: en paralelo 1047 pasados, 0 fallos, 1 omitido; en serie 1045 pasados y 2 fallos de interfaz suyos, que no vienen del núcleo y fallan igual con la `v0.1.7`: `test_views_display.py::test_every_colour_moves_a_drawing` y uno de `test_sensitivity_window.py`). Adoptó la automatización común (spec 017) en `9579085`, su spec 019 | `python tests/_runner.py` |
+| OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.8` | 2026-12-14, `20a0d57` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: en paralelo 1063 pasados, 0 fallos). Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015 | `python tests/_runner.py` |
 
 - **La verdad es el `pyproject.toml` de cada programa**
   (`ogr-coreblock @ git+https://github.com/samuelsl27/OGR-CoreBlock@vX.Y.Z`,
