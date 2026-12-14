@@ -1,7 +1,8 @@
 # Roadmap
 
-> Borrador (2026-12-06). Las specs están en «borrador»: cada una necesita la
-> aprobación de la propietaria antes de su plan.
+> Estado (2026-12-14): las diecisiete specs están hechas y publicadas; la
+> última versión es la `v0.1.7`. Una spec nueva, o un cambio de una hecha,
+> necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
 necesitan sus editores en momentos distintos.
@@ -11,38 +12,55 @@ otros, está en el roadmap de Block (`../../00_ROADMAP.md` desde la carpeta del
 repositorio; no se versiona). Este es el mismo orden visto desde aquí.
 
 El orden sigue las dependencias: cada fila necesita las anteriores que cita.
-Los programas (OGR SupraBlock y OGR InfraBlock) empiezan a usar el núcleo en
-cuanto existe la versión que marca la última columna.
+La última columna es la primera versión publicada que trae la spec: los
+programas (OGR SupraBlock y OGR InfraBlock) la reciben al fijar esa etiqueta o
+una posterior. Los cambios de una spec ya hecha están en «Hecho» y en el
+`CHANGELOG.md`, con la versión que los trae.
 
 | Spec | Qué | Depende de | Estado | Versión |
 |---|---|---|---|---|
-| 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | **Hecho** (2026-12-06) | 0.1.0 |
-| 002 | Orientaciones y planos | 001 | **Hecho** (2026-12-06) | 0.1.0 |
-| 003 | Proyección estereográfica (geometría) | 002 | **Hecho** (2026-12-06) | 0.1.0 |
-| 004 | Poliedros convexos y códigos de semiespacios | 002 | **Hecho** (2026-12-06) | 0.1.0 |
-| 005 | Resistencia de juntas | 001 | **Hecho** (2026-12-07) | 0.1.0 |
-| 006 | Equilibrio de bloque rígido | 004, 005 | **Hecho** (2026-12-07) | 0.1.0 |
-| 012 | Unidades | 001 | **Hecho** (2026-12-07) | 0.1.0 |
-| 007 | Presiones de agua sobre una junta | 004 | **Hecho** (2026-12-07) | 0.2.0 |
-| 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | **Hecho** (2026-12-07) | 0.2.0 |
-| 013 | Escalado de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
-| 014 | Widget de estereográfica | 003 | **Hecho** (2026-12-07) | 0.2.0 |
-| 015 | Vista 3D de bloques | 004 | **Hecho** (2026-12-07) | 0.2.0 |
-| 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005, 012 | **Hecho** (2026-12-08) | 0.2.0 |
-| 016b | Editores comunes: bulones y gunita | 008, 012 | **Hecho** (2026-12-08) | 0.2.0 |
-| 016c | Editores comunes: distribuciones y normas | 009, 010, 012 | **Hecho** (2026-12-08) | 0.3.0 |
-| 009 | Normas de diseño y coeficientes parciales | 006 | **Hecho** (2026-12-07) | 0.3.0 |
-| 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | 0.3.0 |
-| 011 | Importación de juntas | 002, 010 | **Hecho** (2026-12-07) | 0.3.0 |
-| 017 | Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP (petición de OGR SupraBlock) | 001 | **Hecho** (2026-12-14) | 0.1.7 |
+| 001 | Esqueleto, runner de tests y reglas (regla 9, SPDX, etiquetas, consumidores) | — | **Hecho** (2026-12-06) | `v0.1.0` |
+| 002 | Orientaciones y planos | 001 | **Hecho** (2026-12-06) | `v0.1.0` |
+| 003 | Proyección estereográfica (geometría) | 002 | **Hecho** (2026-12-06) | `v0.1.0` |
+| 004 | Poliedros convexos y códigos de semiespacios | 002 | **Hecho** (2026-12-06) | `v0.1.0` |
+| 005 | Resistencia de juntas | 001 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 006 | Equilibrio de bloque rígido | 004, 005 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 012 | Unidades | 001 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 007 | Presiones de agua sobre una junta | 004 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 008 | Sostenimiento (bulones, gunita, presión) | 004, 006 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 013 | Escalado de bloques | 004 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 014 | Widget de estereográfica | 003 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 015 | Vista 3D de bloques | 004 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 016a | Editores comunes: orientaciones y propiedades de junta | 002, 005, 012 | **Hecho** (2026-12-08) | `v0.1.1` |
+| 016b | Editores comunes: bulones y gunita | 008, 012 | **Hecho** (2026-12-08) | `v0.1.1` |
+| 016c | Editores comunes: distribuciones y normas | 009, 010, 012 | **Hecho** (2026-12-08) | `v0.1.1` |
+| 009 | Normas de diseño y coeficientes parciales | 006 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 011 | Importación de juntas | 002, 010 | **Hecho** (2026-12-07) | `v0.1.0` |
+| 017 | Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP (petición de OGR SupraBlock) | 001 | **Hecho** (2026-12-14) | `v0.1.7` |
 
 ## Hitos
 
-- **0.1.0** — un bloque determinista en seco: con esto OGR SupraBlock calcula
-  cuña y plana y OGR InfraBlock las cuñas de perímetro sin sostenimiento.
-  Validación: ORWA (FS 1,751) y la tabla del caso de partida de túneles.
-- **0.2.0** — agua, sostenimiento, escalado y las dos vistas comunes.
-- **0.3.0** — normas, probabilístico, importación y editores.
+El borrador planeaba tres versiones: la 0.1.0 con un bloque determinista en
+seco, la 0.2.0 con agua, sostenimiento, escalado y las dos vistas, y la 0.3.0
+con normas, probabilístico, importación y editores. Las specs 001 a 015
+estuvieron hechas antes de la primera etiqueta, así que salieron todas juntas
+en la `v0.1.0`, y nada de lo publicado después ha roto la interfaz: la serie
+sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
+
+- **`v0.1.0`** (2026-12-07) — specs 001 a 015. Validación de partida: ORWA
+  (FS 1,751) y la tabla del caso de partida de túneles.
+- **`v0.1.1`** (2026-12-08) — spec 016 (las tres entregas) y `--skip-timed`
+  del runner (001).
+- **`v0.1.2`** (2026-12-08) — bloques de muchas partes más rápidos (004) y la
+  lista de la regla 9 como huellas (001).
+- **`v0.1.3`** y **`v0.1.4`** (2026-12-11) — segmentos, asas y reglas en la
+  vista 3D (015).
+- **`v0.1.5`** (2026-12-12) y **`v0.1.6`** (2026-12-13) — el histograma y el
+  mejor ajuste sin excepciones de NumPy (010).
+- **`v0.1.7`** (2026-12-14) — spec 017.
+
+Qué fija cada programa está en `docs/consumidores.md`.
 
 ## Hecho
 
@@ -105,7 +123,7 @@ cuanto existe la versión que marca la última columna.
   validada contra soluciones cerradas de la hidrostática, Hoek (2007) (rotura plana de Sau Mau Ping, con
   y sin grieta), Wyllie y Mah (2004), apéndice III, y el manual de verificación de cuñas en taludes (agua
   embalsada y juntas llenas, 16 FS, y Priest 1993). Desbloquea, con C-006, S-007 e I-007; los programas
-  la reciben con la `v0.2.0`.
+  la reciben con la `v0.1.0`.
 - **008** Sostenimiento: bulones, gunita y presión — 2026-12-07
   (`spec/completed/008-sostenimiento/`): `ogr_coreblock.support` (siete tipos de bulón con su tabla de
   parámetros y valores por defecto; cómo cruza cada bulón su bloque, Lw, La y el motivo si no actúa;
@@ -114,7 +132,7 @@ cuanto existe la versión que marca la última columna.
   su capacidad a corte y su peso; presión de sostenimiento con dirección), validada contra los 18 FS
   de la tabla 2.1.5 del manual de verificación de cuñas en taludes, el §7 del manual de teoría de
   túneles, la cuenta de la gunita de las ayudas y la presión necesaria de la 006. Desbloquea, con
-  C-016b, S-009 e I-009; los programas la reciben con la `v0.2.0`.
+  C-016b, S-009 e I-009; los programas la reciben con la `v0.1.0`.
 - **009** Normas de diseño y coeficientes parciales — 2026-12-07
   (`spec/completed/009-normas-de-diseno/`): `ogr_coreblock.design` (los quince coeficientes con su
   símbolo, grupo y sentido; «none» y el Eurocódigo 7 DA1-C1, DA1-C2, DA2 y DA3 del anejo A de
@@ -124,7 +142,7 @@ cuanto existe la versión que marca la última columna.
   de los diálogos de coeficientes de los programas de referencia y el tutorial de diseño con el
   Eurocódigo 7 del de cuñas en taludes (seis FS con y sin norma a ±0,0001). BS 8006 y el formato de
   normas del programa de referencia quedaron fuera. Desbloquea C-016c (con C-010) y, como blanda,
-  S-001, S-004, S-008, S-009, I-001, I-003 e I-009; los programas la reciben con la `v0.3.0`.
+  S-001, S-004, S-008, S-009, I-001, I-003 e I-009; los programas la reciben con la `v0.1.0`.
 - **010** Distribuciones, muestreo y resultados probabilísticos — 2026-12-07
   (`spec/completed/010-distribuciones-y-muestreo/`): `ogr_coreblock.statistics` (las ocho
   distribuciones de los programas de referencia con media, desviación y relativos, truncadas, con sus
@@ -137,7 +155,7 @@ cuanto existe la versión que marca la última columna.
   (normal truncada y Sau Mau Ping probabilístico: 1,34, 0,23, 6,4 %), Fisher (1953), McKay et al.
   (1979), Iman y Conover (1982), Massey (1951) y el índice lognormal del tutorial probabilístico del
   programa de taludes. El contraste con el tutorial probabilístico de túneles pasó a I-012. Desbloquea,
-  con C-009, C-016c; y C-011, S-012, S-014 e I-012; los programas la reciben con la `v0.3.0`.
+  con C-009, C-016c; y C-011, S-012, S-014 e I-012; los programas la reciben con la `v0.1.0`.
   Cambio del 2026-12-12 **aprobado** (aviso de OGR SupraBlock): un histograma cuyo rango NumPy no
   puede partir (valores iguales salvo en la última cifra) abre media unidad por cada lado, o da
   `HISTOGRAM_RANGE_INVALID`, en vez de lanzar una excepción; compatible, **implementado** (PR #37) y
@@ -160,7 +178,7 @@ cuanto existe la versión que marca la última columna.
   conos a la sexta cifra, con y sin Terzaghi), Fisher (1953), Diederichs (1990) y Terzaghi (1965). Las
   filas de testigos orientados, sondeos curvos y clinorregla no se importan (la clinorregla, sin
   fuente que la reproduzca). Desbloquea, como blanda, S-003, S-012, I-004 e I-012; los programas la
-  reciben con la `v0.3.0`.
+  reciben con la `v0.1.0`.
 - **012** Unidades — 2026-12-07 (`spec/completed/012-unidades/`): `ogr_coreblock.units` (las trece
   magnitudes y los seis sistemas de los programas de referencia con sus claves y símbolos, los de la
   suite; factores exactos desde el pie, la libra y g_n; peso específico del agua de cada sistema;
@@ -181,7 +199,7 @@ cuanto existe la versión que marca la última columna.
   14 443,1 kN), la cuña del §9 del manual de túneles (5,208 m³, 5,103 m²) y las reglas del tutorial de
   tamaño de cuña y de las ayudas de escalado. El bloque máximo y la posición del bloque escalado quedan
   en los programas (S-004 RF-2, I-005 RF-2, I-010). Desbloquea S-015 e I-010 y, como blanda, S-004; los
-  programas la reciben con la `v0.2.0`.
+  programas la reciben con la `v0.1.0`.
 - **014** Widget de estereográfica — 2026-12-07 (`spec/completed/014-ui-estereografica/`):
   `ogr_coreblock.ui.stereonet` (extra `[gui]`): `StereonetWidget` dibuja con `QPainter` la red de la spec
   003 con planos (círculo, marca de buzamiento y etiqueta «J1 45/125»), polos con el color de su familia,
@@ -193,7 +211,7 @@ cuanto existe la versión que marca la última columna.
   (colores de estado por tema, contraste ≥ 3:1) y el español de las piezas. Validada contra las funciones
   de la spec 003 (1e-12 en el disco), la ec. 12 de las notas de Amadei (Priest 1985) y WCAG 2.1; 20 planos,
   50 intersecciones y 10⁴ polos en ≈ 25 ms. Desbloquea, con C-015, S-010 e I-011, y con C-016a, I-004; los
-  programas la reciben con la `v0.2.0`.
+  programas la reciben con la `v0.1.0`.
 - **015** Vista 3D de bloques — 2026-12-07 (`spec/completed/015-ui-vista-3d/`): `ogr_coreblock.ui.view3d`
   (extra `[gui]`): `View3DWidget` dibuja los bloques de la spec 004 (`Block3D.from_result`, con todas sus
   partes) opacos con su color, aristas y etiqueta, el contexto translúcido, bulones, flechas atadas o no a un
@@ -204,7 +222,7 @@ cuanto existe la versión que marca la última columna.
   transparente y portapapeles; temas e idiomas en vivo; mensaje sin OpenGL. VTK pinta fuera de pantalla y Qt
   pinta la imagen y lo de encima; proyección igual a la de VTK a 0,5 px; 200 bloques a ~11 ms por imagen y
   2000 a ~30 ms. `ui/colours.py` suma el color de selección y la paleta de Okabe e Ito (2008). Desbloquea,
-  con C-014, S-010 e I-011; los programas la reciben con la `v0.2.0`.
+  con C-014, S-010 e I-011; los programas la reciben con la `v0.1.0`.
   Cambio del 2026-12-11 **aprobado** (RF-23 a RF-37 nuevos, petición de OGR InfraBlock; reevaluado el mismo día):
   segmentos que se eligen, asas que mueven extremos de segmentos (sobre una superficie, un plano o libres,
   con enganche), dato rápido de un segmento, reglas en los paneles ortogonales, nombres de panel del
@@ -214,6 +232,15 @@ cuanto existe la versión que marca la última columna.
   Cambio del 2026-12-11 (2) **aprobado** (RF-38, aviso de OGR InfraBlock al adoptar la `v0.1.3`): las reglas
   toman el signo y el nombre de los ejes del programa; compatible, **implementado** (T34–T37) y publicado
   en la `v0.1.4` (PR #34).
+- **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
+  `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
+  datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de
+  cálculo con el informe de lo que se salta, distribuciones o Fisher por fila), las propiedades de junta
+  (los tres modelos de la 005 con su gráfica τ–σn), los bulones (los siete tipos de la 008 con su
+  diagrama de fuerza y el de usuario en CSV), la gunita, la distribución de un dato (con su densidad) y la
+  norma de diseño (con importar y exportar). Validada contra las funciones de las specs 005, 008, 009 y 010
+  y sus soluciones cerradas (Barton y Choubey 1977, Law y Kelton 1991); la propietaria hizo la
+  demostración manual. Las tres entregas salieron juntas en la `v0.1.1`.
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;
