@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-14): las diecisiete primeras specs están hechas y publicadas;
-> la última versión es la `v0.1.8`. La 018 está en curso. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-15): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.9`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -38,7 +38,7 @@ una posterior. Los cambios de una spec ya hecha están en «Hecho» y en el
 | 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | `v0.1.0` |
 | 011 | Importación de juntas | 002, 010 | **Hecho** (2026-12-07) | `v0.1.0` |
 | 017 | Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP (petición de OGR SupraBlock) | 001 | **Hecho** (2026-12-14) | `v0.1.7` |
-| 018 | Grupo de procesos de cálculo: el vigilante del programa (aviso de OGR SupraBlock) | 001 | **En curso** (desde 2026-12-14) | — |
+| 018 | Grupo de procesos de cálculo: el vigilante del programa (aviso de OGR SupraBlock) | 001 | **Hecho** (2026-12-15) | `v0.1.9` |
 
 ## Hitos
 
@@ -62,6 +62,7 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.7`** (2026-12-14) — spec 017.
 - **`v0.1.8`** (2026-12-14) — la limpieza de ventanas entre tests borra cada
   ventana con lo suyo (001).
+- **`v0.1.9`** (2026-12-15) — spec 018 y el extra `[gui]` con `ogr-gui` `v0.2.2`.
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -262,3 +263,10 @@ Qué fija cada programa está en `docs/consumidores.md`.
   PR #43 y #44), con la serie de tiempos en verde. Los dos programas la adoptaron el mismo día en lugar de
   sus copias: OGR SupraBlock con su spec 019 y OGR InfraBlock con un cambio de su spec 015. La
   demostración manual del diálogo (R14) la hizo la propietaria en OGR SupraBlock, y todo salió correcto.
+- **018** Grupo de procesos de cálculo — 2026-12-15 (`spec/completed/018-grupo-de-procesos-de-calculo/`),
+  aviso de OGR SupraBlock (su R01-36): `ogr_coreblock.processes.watch_parent()`, que cada programa pone en
+  los procesos de su grupo «spawn» y que los termina en menos de 5 s cuando muere el programa, sin
+  limpieza de salida y sin escribir nada; con el programa vivo no cambia ni un bit. Sin fórmulas ni
+  referencia externa: validada con un programa aparte que mata al padre de cuatro formas, un test de
+  control sin vigilante y la identidad de cada proceso (manejador en Windows, `flock` en Linux y macOS),
+  en la integración continua de los tres sistemas. Publicada en la `v0.1.9` (2026-12-15, PR #53).

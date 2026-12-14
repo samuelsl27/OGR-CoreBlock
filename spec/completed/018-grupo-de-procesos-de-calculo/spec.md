@@ -1,6 +1,6 @@
 # Spec 018 — Grupo de procesos de cálculo: el vigilante del programa
 
-> Estado: aprobada (2026-12-14), por la propietaria, sin cambios sobre el borrador. Reevaluada el mismo
+> Estado: **completada** (2026-12-15), publicada en la `v0.1.9`. Aprobada (2026-12-14), por la propietaria, sin cambios sobre el borrador. Reevaluada el mismo
 > día (regla 10); la propietaria aprobó el mismo día los cambios de «Decisiones de la reevaluación» (R1 a
 > R14).
 >
