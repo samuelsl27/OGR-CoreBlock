@@ -85,3 +85,20 @@ def test_without_the_watch_the_processes_outlive_their_parent():
         program.wait(timeout=30)
         time.sleep(LIMIT)
         assert all(one.alive() for one in watched), "a process of the pool ended without the watch"
+
+
+def _ended_after_its_parent(program, watched) -> float | None:
+    """Seconds from when the parent is known dead (``wait()`` returns, R1) until each process of the pool
+    has ended, or ``None`` past :data:`LIMIT`."""
+
+    program.wait(timeout=30)
+    return wait_until(lambda: not any(one.alive() for one in watched), LIMIT)
+
+
+def test_killed_with_its_processes_waiting_the_pool_ends_within_five_seconds():
+    # RF-1, RF-2: the watch as the initializer of the pool; the parent killed by the system
+    with scenario("idle") as (program, _folder, watched):
+        assert len(watched) == WORKERS and all(one.alive() for one in watched), watched
+        program.kill()
+        seconds = _ended_after_its_parent(program, watched)
+        assert seconds is not None, f"alive {LIMIT} s after their parent: {[o.pid for o in watched if o.alive()]}"

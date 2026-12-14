@@ -135,7 +135,18 @@ def control(folder: str) -> None:
     _wait_for_death()
 
 
-SCENARIOS = {"hold": hold, "control": control}
+def idle(folder: str) -> None:
+    """The watch as the initializer of the pool; the processes wait for work (RF-1, RF-2)."""
+
+    from ogr_coreblock.processes import watch_parent
+
+    pool = _pool(initializer=watch_parent)
+    _on_each(pool, hold_token, folder)
+    _ready(folder)
+    _wait_for_death()
+
+
+SCENARIOS = {"hold": hold, "control": control, "idle": idle}
 
 
 # ------------------------------------------------------------ in the test

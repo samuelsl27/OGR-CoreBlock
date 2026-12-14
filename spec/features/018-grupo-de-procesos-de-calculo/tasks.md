@@ -49,7 +49,7 @@ reevaluación de hoy; spec y plan aprobados.
     sale de vivo a terminado cuando se le mata por su identidad (no un proceso «spawn» del test, que
     abriría procesos desde el proceso de tests, contra el plan).
 
-- [ ] **T3** El padre muere a la fuerza con los procesos esperando: escenario `idle`
+- [x] **T3** El padre muere a la fuerza con los procesos esperando: escenario `idle`
   (`initializer=watch_parent`). — RF-1, RF-2
   - Hecho cuando: en verde en `test_processes_end.py`: tras `kill()` y `wait()`, los dos procesos han
     terminado en menos de 5 s, contados desde que `wait()` vuelve. Visto en rojo antes con
