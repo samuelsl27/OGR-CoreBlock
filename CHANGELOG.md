@@ -10,6 +10,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: solo arregla. Ningún nombre ni opción del runner cambia.
+
+- Spec 001, cambio del 2026-12-14 (aviso de OGR SupraBlock): la limpieza
+  entre tests (RF-15) borra solo las ventanas de primer nivel **sin padre**,
+  y cada una se lleva sus menús, desplegables y diálogos (RF-52). Antes
+  borraba todo lo que Qt da como de primer nivel, menús incluidos, sin un
+  orden fijo. Si el menú de una barra de herramientas que no cabe se
+  borraba antes que su ventana, el proceso podía morir sin traza en Python
+  (`0xC0000005`; OGR SupraBlock lo vio 1 de cada 4–7 veces en un archivo de
+  tests con gráficas). Aquí la caída no se reprodujo, así que el test
+  comprueba qué se borra y que todo desaparece con su ventana.
+
 ## v0.1.7 — 2026-12-14 — compatible
 
 Compatible: solo añade. Nada de lo publicado cambia, y ningún programa usa lo

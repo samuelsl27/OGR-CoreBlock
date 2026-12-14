@@ -586,11 +586,15 @@ vez. Dependencias: ninguna (comprobado otra vez el 2026-12-14).
     regla 9, resistencia, sostenimiento, editores, estereográfica) con el PC al 88 % por otras
     sesiones; esta tarea solo cambia un archivo de prueba de `tests/test_runner.py`. Se repiten con
     la máquina libre en T47.
-- [ ] **T46** `CHANGELOG.md` («Sin publicar»: el arreglo, el aviso de SupraBlock y que la caída no se
+- [x] **T46** `CHANGELOG.md` («Sin publicar»: el arreglo, el aviso de SupraBlock y que la caída no se
   reprodujo aquí); respuesta en el archivo del aviso de SupraBlock (rama lista para `--dev-core` y
   qué comprueba el test); el cambio en el roadmap («Hecho», 001). — RF-24
   - Hecho cuando: `test_release.py` en verde; la respuesta dice la rama y que la versión llegará con
     la `v0.1.8`.
+  - Hecho (2026-12-14): «Sin publicar» con el arreglo, el aviso y que la caída no se reprodujo
+    aquí; respuesta al final del aviso de SupraBlock (rama, PR #50, `v0.1.8`, qué comprueba el test y
+    que quitar su `delete_windows` es cosa suya); en el roadmap, el cambio en la entrada de la 001.
+    `test_release.py` en verde (suite sin tiempos: `Passed: 1172  Failed: 0  Skipped: 33`).
 
 ### Cierre
 
