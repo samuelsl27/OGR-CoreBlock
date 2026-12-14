@@ -109,3 +109,35 @@ reevaluación de hoy; spec y plan aprobados.
 
 Todos los RF de la spec están en alguna tarea. El test de control de T2 no cubre un RF: demuestra que los
 tests de terminación detectan el fallo (regla 7).
+
+## Validación (2026-12-14, `/sdd-validate`)
+
+Dependencia dura: C-001 hecha. Suite entera en el PC de desarrollo (Windows, Python 3.12, `[gui,mcp]`):
+**Passed: 1215, Failed: 0, Skipped: 0**, en paralelo (13 procesos, 1 min 07 s) y en serie (2 min 08 s).
+Tras la suite no queda ningún proceso de los tests de esta spec.
+
+| RF | Test que lo cubre | Resultado |
+|---|---|---|
+| RF-1 | `test_processes::test_the_stable_name_of_the_processes_is_there`; `test_processes_end::test_killed_with_its_processes_waiting_the_pool_ends_within_five_seconds` | verde |
+| RF-2 | `test_processes_end::test_killed_with_its_processes_waiting_the_pool_ends_within_five_seconds` | verde (rojo con el vigilante vacío) |
+| RF-3 | `test_processes_end::test_ended_at_once_with_its_processes_busy_the_pool_ends_within_five_seconds_saying_nothing` | verde (rojo con el vigilante vacío) |
+| RF-4 | el anterior y `test_processes_end::test_installed_late_and_twice_from_a_task_one_watch_ends_the_busy_pool_within_five_seconds` | verde |
+| RF-5 | `test_processes_end::test_ended_at_once_…_saying_nothing` | verde (rojo con un vigilante que escribe) |
+| RF-6 | `test_processes::test_while_the_program_lives_the_watch_changes_neither_the_results_nor_the_closing` | verde (rojo con un vigilante que termina enseguida) |
+| RF-7 | el anterior | verde |
+| RF-8 | `test_processes_end::test_ended_at_once_…_saying_nothing` (inicializador del programa) | verde |
+| RF-9 | `test_processes::test_in_a_process_that_no_pool_made_the_watch_does_nothing` | verde |
+| RF-10 | `test_processes_end::test_installed_late_and_twice_…` | verde (rojo sin el indicador de una instalación) |
+| RF-11 | `test_layers::test_the_watch_imports_only_the_standard_library` y `test_layers::test_reading_finds_an_import_outside_the_standard_library` | verde |
+| RF-12 | `test_processes_end::test_installed_late_and_twice_…` | verde |
+| regla 7 | `test_processes_end::test_without_the_watch_the_processes_outlive_their_parent` | verde |
+
+Sin lista UX: la spec no toca la interfaz.
+
+**Pendiente para darla por completa:**
+
+- La integración continua en Windows y Linux con Python 3.11 a 3.13 y en macOS con 3.12 (criterio de
+  finalización y «Hecho cuando» de T8): necesita subir la rama y abrir su PR. Lo local solo prueba Windows
+  con 3.12; el camino de Linux y macOS (`flock`, `SIGKILL`) no se ha ejecutado todavía.
+- El prompt de aviso a los dos programas (criterio de finalización): el plan lo manda al publicar la
+  `v0.1.9`.
