@@ -92,6 +92,19 @@ def program_initializer(folder: str) -> None:
     atexit.register(lambda: Path(folder, f"cleanup-{pid}").touch())
 
 
+def install_twice(folder: str) -> tuple[int, int]:
+    """From a task, after the process started (RF-12): the watch twice (RF-10); (pid, watching threads)."""
+
+    import threading
+
+    from ogr_coreblock.processes import THREAD_NAME, watch_parent
+
+    pid = hold_token(folder)
+    watch_parent()
+    watch_parent()
+    return pid, sum(thread.name == THREAD_NAME for thread in threading.enumerate())
+
+
 # ------------------------------------------------------------ in the program
 
 def _on_each(pool, function, *args) -> dict[int, object]:
@@ -190,7 +203,20 @@ def busy_exit(folder: str) -> None:
     os._exit(0)
 
 
-SCENARIOS = {"hold": hold, "control": control, "idle": idle, "busy-exit": busy_exit}
+def late(folder: str) -> None:
+    """No initializer: a task installs the watch twice, and says how many threads watch (RF-12, RF-10);
+    then the processes busy (RF-4)."""
+
+    pool = _pool()
+    answers = _on_each(pool, install_twice, folder)
+    for pid, threads in answers.values():
+        Path(folder, f"threads-{pid}").write_text(str(threads), encoding="utf-8")
+    _busy_each(pool, folder, answers)
+    _ready(folder)
+    _wait_for_death()
+
+
+SCENARIOS = {"hold": hold, "control": control, "idle": idle, "busy-exit": busy_exit, "late": late}
 
 
 # ------------------------------------------------------------ in the test

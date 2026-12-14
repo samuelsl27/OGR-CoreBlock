@@ -62,7 +62,7 @@ reevaluación de hoy; spec y plan aprobados.
     «listo»; con los dos procesos en su tarea «ocupada», han terminado en menos de 5 s; sus ficheros de
     error están vacíos y no existe ningún «limpieza».
 
-- [ ] **T5** El vigilante instalado tarde y dos veces: escenario `late` (sin inicializador; una tarea
+- [x] **T5** El vigilante instalado tarde y dos veces: escenario `late` (sin inicializador; una tarea
   llama dos veces a `watch_parent()` y da cuántos hilos `ogr-coreblock-parent-watch` tiene su proceso).
   — RF-12, RF-10, RF-4
   - Hecho cuando: en verde en `test_processes_end.py`: cada proceso cuenta un solo hilo vigilante; tras

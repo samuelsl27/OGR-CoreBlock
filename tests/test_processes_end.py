@@ -120,3 +120,15 @@ def test_ended_at_once_with_its_processes_busy_the_pool_ends_within_five_seconds
             assert error.read_text(encoding="utf-8") == "", error.read_text(encoding="utf-8")
         assert not list(folder.glob("cleanup-*")), list(folder.glob("cleanup-*"))
         assert (folder / "err.txt").read_bytes() == b"", (folder / "err.txt").read_text(errors="replace")
+
+
+def test_installed_late_and_twice_from_a_task_one_watch_ends_the_busy_pool_within_five_seconds():
+    # RF-12: the watch installed from a task, after the process started; RF-10: twice, one thread;
+    # RF-4: the processes in a task when the parent is killed
+    with scenario("late") as (program, folder, watched):
+        assert len(watched) == WORKERS and all(one.alive() for one in watched), watched
+        threads = {one.pid: (folder / f"threads-{one.pid}").read_text(encoding="utf-8") for one in watched}
+        assert set(threads.values()) == {"1"}, threads
+        program.kill()
+        seconds = _ended_after_its_parent(program, watched)
+        assert seconds is not None, f"alive {LIMIT} s after their parent: {[o.pid for o in watched if o.alive()]}"
