@@ -284,3 +284,48 @@ def test_the_mcp_part_does_not_load_the_interface_when_run():
         raise unittest.SkipTest("the [mcp] extra is not installed (missing: mcp)")
     found = _loaded(present, FORBIDDEN)
     assert found == [], found
+
+
+# ------------------------------------------------------------ spec 018, RF-11: the watch, standard library only
+
+#: the modules of the core that import nothing but the standard library of Python (spec 018, RF-11)
+STDLIB_ONLY = ("ogr_coreblock/processes.py",)
+
+
+def stdlib_violations(root: Path, files: tuple[str, ...] = STDLIB_ONLY) -> list[str]:
+    """``file:line imports name`` for every import of ``files`` that is not of the standard library
+    (``sys.stdlib_module_names``), the core itself included."""
+
+    problems = []
+    for name in files:
+        path = root / name
+        module = _module_name(path, root)
+        for line, imported in imports_of(path.read_text(encoding="utf-8"), module, path.name == "__init__.py"):
+            if imported.split(".")[0] not in sys.stdlib_module_names:
+                problems.append(f"{name}:{line} imports {imported}")
+    return problems
+
+
+def test_reading_finds_an_import_outside_the_standard_library():
+    with tempfile.TemporaryDirectory() as folder:
+        package = Path(folder, "ogr_coreblock")
+        package.mkdir()
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "processes.py").write_text(textwrap.dedent("""
+            from __future__ import annotations
+            import os
+            from threading import Thread
+
+            def watch():
+                import numpy
+                from . import geometry
+            """), encoding="utf-8")
+        found = stdlib_violations(Path(folder))
+    assert found == ["ogr_coreblock/processes.py:7 imports numpy",
+                     "ogr_coreblock/processes.py:8 imports ogr_coreblock",
+                     "ogr_coreblock/processes.py:8 imports ogr_coreblock.geometry"], found
+
+
+def test_the_watch_imports_only_the_standard_library():
+    found = stdlib_violations(ROOT)
+    assert not found, "\n".join(found)

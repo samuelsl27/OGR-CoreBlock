@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-14): las diecisiete specs están hechas y publicadas; la
-> última versión es la `v0.1.8`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-14): las diecisiete primeras specs están hechas y publicadas;
+> la última versión es la `v0.1.8`. La 018 está en curso. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -38,6 +38,7 @@ una posterior. Los cambios de una spec ya hecha están en «Hecho» y en el
 | 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | `v0.1.0` |
 | 011 | Importación de juntas | 002, 010 | **Hecho** (2026-12-07) | `v0.1.0` |
 | 017 | Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP (petición de OGR SupraBlock) | 001 | **Hecho** (2026-12-14) | `v0.1.7` |
+| 018 | Grupo de procesos de cálculo: el vigilante del programa (aviso de OGR SupraBlock) | 001 | **En curso** (desde 2026-12-14) | — |
 
 ## Hitos
 
