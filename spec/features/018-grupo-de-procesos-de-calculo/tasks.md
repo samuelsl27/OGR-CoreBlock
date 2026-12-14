@@ -78,7 +78,7 @@ reevaluación de hoy; spec y plan aprobados.
     de cada proceso) están vacíos con y sin vigilante, y los procesos de los dos grupos han terminado
     según su identidad.
 
-- [ ] **T7** Documentación: `AGENTS.md` (fila de `ogr_coreblock/processes.py` en «Estructura», tercera
+- [x] **T7** Documentación: `AGENTS.md` (fila de `ogr_coreblock/processes.py` en «Estructura», tercera
   excepción de la regla 3, solo biblioteca estándar en el párrafo de capas); `CHANGELOG.md` («Sin
   publicar»: la spec 018 y su nombre estable, la misma lista que `STABLE`); el tiempo de la suite medido
   en serie y en paralelo, y en `AGENTS.md` si cambia la cifra. — RF-1, RF-11

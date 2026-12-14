@@ -10,6 +10,31 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+### Spec 018: el vigilante de los grupos de procesos
+
+Compatible: solo añade. Aviso de OGR SupraBlock del 2026-12-14 (su R01-36):
+los procesos de un `ProcessPoolExecutor` con arranque «spawn» sobrevivían a
+un programa que terminaba de golpe (matado por el sistema, abortado por Qt,
+`os._exit`) y se quedaban esperando trabajo para siempre.
+
+`ogr_coreblock.processes.watch_parent()` se da como `initializer` del grupo,
+o se llama **lo primero** desde el inicializador del programa (o desde una
+tarea). Cada proceso del grupo termina, en menos de 5 s desde que muere el
+padre, sin ejecutar su limpieza de salida y sin escribir nada; mientras el
+padre vive, no cambia ni un bit de los resultados ni el cierre ordenado. Solo
+se garantiza con «spawn». Crear y cerrar el grupo sigue siendo de cada
+programa. Solo importa la biblioteca estándar. Es estable pero no de cálculo:
+queda fuera de la regla 3, como `testing` y la automatización.
+
+**Lo estable** (lo comprueba `tests/test_processes.py`):
+
+- `processes`: `watch_parent` (sin parámetros).
+
+Cómo la adoptan los programas, cada uno en un commit suyo: OGR SupraBlock
+pasa `initializer=watch_parent` y borra su `_watch_parent`; OGR InfraBlock
+llama a `watch_parent()` como primera línea de `_start_worker`, en sus dos
+motores, antes de cargar el proyecto.
+
 ## v0.1.8 — 2026-12-14 — compatible
 
 Compatible: solo arregla. Ningún nombre ni opción del runner cambia.
