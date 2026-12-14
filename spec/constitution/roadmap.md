@@ -225,5 +225,6 @@ cuanto existe la versión que marca la última columna.
   diálogo «Calculando» con su Cancelar). Sin fórmulas: validada contra la propia spec y la comprobación
   en seco con las copias de hoy de los dos programas (las 81 herramientas de operaciones de OGR
   SupraBlock, iguales; los esquemas de OGR InfraBlock, iguales). Publicada en la `v0.1.7` (2026-12-14,
-  PR #43 y #44), con la serie de tiempos en verde; demostración manual del diálogo pendiente hasta la
-  primera adopción (R14). Los programas la adoptan en lugar de sus copias (S-017, I-015).
+  PR #43 y #44), con la serie de tiempos en verde. Los dos programas la adoptaron el mismo día en lugar de
+  sus copias: OGR SupraBlock con su spec 019 y OGR InfraBlock con un cambio de su spec 015. La
+  demostración manual del diálogo (R14) la hizo la propietaria en OGR SupraBlock, y todo salió correcto.

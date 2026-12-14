@@ -1,8 +1,8 @@
 # Spec 017 — Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP
 
 > Estado: **completada** (2026-12-14). Publicada en la `v0.1.7`; la propietaria la cerró el 2026-12-14,
-> con la serie de tiempos en verde. Queda la demostración manual del diálogo a la primera adopción (R14),
-> que no bloquea el cierre. Aprobada (2026-12-13) y reevaluada el mismo día (regla 10). La propietaria
+> con la serie de tiempos en verde. La demostración manual del diálogo (R14) la hizo la propietaria el
+> mismo día en OGR SupraBlock, al adoptarla (su spec 019), y todo salió correcto. Aprobada (2026-12-13) y reevaluada el mismo día (regla 10). La propietaria
 > delegó las dudas de la reevaluación («evalúalas tú… lo que tú evalúes está bien»); quedan resueltas con
 > su evidencia en «Decisiones de la reevaluación» (R1 a R20), que aprobó el mismo día.
 >
