@@ -73,18 +73,20 @@ def busy(folder: str) -> int:
 _error_output = None  # the file this process of the pool writes its error output to
 
 
-def program_initializer(folder: str) -> None:
+def program_initializer(folder: str, watch: bool = True) -> None:
     """An initializer of a program (RF-8), in the order R9 asks: the watch first; then the error output of
     this process, Python's and the system's, to ``err-<pid>.txt``, so that RF-5 is seen on every system
     (on Windows the processes of the pool do not inherit their parent's); then a clean-up of exit that
-    leaves ``cleanup-<pid>`` if it ever runs."""
+    leaves ``cleanup-<pid>`` if it ever runs. Without ``watch``, the same initializer without the watch, to
+    compare with (RF-6, RF-7)."""
 
     global _error_output
     import atexit
 
     from ogr_coreblock.processes import watch_parent
 
-    watch_parent()
+    if watch:
+        watch_parent()
     pid = os.getpid()
     _error_output = open(Path(folder, f"err-{pid}.txt"), "w", buffering=1, encoding="utf-8")
     os.dup2(_error_output.fileno(), 2)
@@ -103,6 +105,36 @@ def install_twice(folder: str) -> tuple[int, int]:
     watch_parent()
     watch_parent()
     return pid, sum(thread.name == THREAD_NAME for thread in threading.enumerate())
+
+
+#: RF-6: the blocks of the calculation, and how many tasks they are split in
+BLOCKS, TASKS = 400, 8
+
+
+def _flat(result) -> list[tuple[str, tuple, bytes]]:
+    """Every array of a result, nested tuples opened, as (dtype, shape, bytes): equal is equal bit for bit."""
+
+    import numpy as np
+
+    if isinstance(result, tuple):
+        return [item for part in result for item in _flat(part)]
+    array = np.asarray(result)
+    return [(array.dtype.str, array.shape, array.tobytes())]
+
+
+def equilibrium(task: int) -> tuple[int, list]:
+    """One task of RF-6: the equilibrium of rigid blocks (spec 006) for its share of :data:`BLOCKS` cases,
+    each drawn from the example of ``public.py`` with its own seed; (pid, the result as bytes)."""
+
+    import numpy as np
+
+    from ogr_coreblock.mechanics import block_equilibrium
+    from ogr_coreblock.public import _random_block
+
+    share = BLOCKS // TASKS
+    cases = [_random_block(np.random.default_rng(seed)) for seed in range(task * share, (task + 1) * share)]
+    batch = tuple(np.stack([np.asarray(case[i]) for case in cases]) for i in range(len(cases[0])))
+    return os.getpid(), _flat(block_equilibrium(*batch))
 
 
 # ------------------------------------------------------------ in the program
@@ -216,7 +248,30 @@ def late(folder: str) -> None:
     _wait_for_death()
 
 
-SCENARIOS = {"hold": hold, "control": control, "idle": idle, "busy-exit": busy_exit, "late": late}
+def orderly(folder: str) -> None:
+    """While the program lives (RF-6, RF-7): the same calculation in a pool with the watch and in one
+    without, each closed in order, with warnings as errors; then this program ends normally. What each
+    task gave is in ``results-with.pickle`` and ``results-without.pickle``, with the processes each pool
+    started with."""
+
+    import pickle
+    import warnings
+
+    warnings.simplefilter("error")
+    pools = {"with": _pool(program_initializer, (folder, True)),
+             "without": _pool(program_initializer, (folder, False))}
+    started = {name: sorted(_on_each(pool, hold_token, folder)) for name, pool in pools.items()}
+    _ready(folder)
+    _wait_for_go(folder)
+    for name, pool in pools.items():
+        answers = [future.result() for future in [pool.submit(equilibrium, task) for task in range(TASKS)]]
+        pool.shutdown(wait=True)
+        with open(Path(folder, f"results-{name}.pickle"), "wb") as file:
+            pickle.dump({"started": started[name], "answers": answers}, file)
+
+
+SCENARIOS = {"hold": hold, "control": control, "idle": idle, "busy-exit": busy_exit, "late": late,
+             "orderly": orderly}
 
 
 # ------------------------------------------------------------ in the test

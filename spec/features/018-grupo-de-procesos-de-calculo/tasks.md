@@ -68,7 +68,7 @@ reevaluación de hoy; spec y plan aprobados.
   - Hecho cuando: en verde en `test_processes_end.py`: cada proceso cuenta un solo hilo vigilante; tras
     `kill()` y `wait()`, con los procesos ocupados, han terminado en menos de 5 s.
 
-- [ ] **T6** Mientras el padre vive, nada cambia: escenario `orderly`. `mechanics.block_equilibrium` con
+- [x] **T6** Mientras el padre vive, nada cambia: escenario `orderly`. `mechanics.block_equilibrium` con
   400 bloques del ejemplo de `public.py` y semilla fija, en 8 tareas, en un grupo con vigilante y en otro
   sin él; cada grupo se cierra con `shutdown(wait=True)`, con `warnings` en modo error, y el programa sale
   normalmente. — RF-6, RF-7
