@@ -10,7 +10,34 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.8 — 2026-12-14 — compatible
+
 Compatible: solo arregla. Ningún nombre ni opción del runner cambia.
+
+Probada contra `main` tras el PR #50 (`45017cb`), en copias limpias del
+último commit de cada programa, con sus `Referencias` al lado y el núcleo en
+ese árbol (`--dev-core`, sin tocar sus `.venv`), en serie, y comparada en las
+mismas condiciones con la `v0.1.7`. El PC de desarrollo estaba cargado por
+otras sesiones.
+
+- **OGR SupraBlock** en `477b342`: 1040 pasados y 7 fallos, igual que con la
+  `v0.1.7` (1040 y 7). Ninguno viene del núcleo:
+  - 5 son de tiempos (con la `v0.1.7`, 4 de ellos y el arranque del programa
+    no, pero sí `test_slope_dialogs.py`, que falla de vez en cuando);
+  - `test_views_display.py::test_every_colour_moves_a_drawing` y uno de
+    `test_sensitivity_window.py` fallan igual con los dos núcleos.
+  - En una primera corrida en serie, el proceso murió (*Segmentation fault*)
+    al empezar `test_views_display.py`, tras 812 tests. No se repitió ni con
+    este núcleo ni con la `v0.1.7`.
+- **OGR InfraBlock** en `abd4fd3`: 1062 pasados y 1 fallo, el de tiempos de
+  siempre (el tutorial escalado por una traza); con la `v0.1.7`, 1061 y 2. En
+  una primera corrida se quedó colgado más de una hora en
+  `test_automation_adoption.py::test_rf26_rf27_while_the_user_computes_the_agent_waits_and_its_cancel_never_stops_the_user`
+  (el canal con la ventana, no la limpieza); no se repitió con ninguno de
+  los dos núcleos.
+- **Este repositorio:** la suite en serie pasa salvo 2 tests de tiempos por
+  la carga, los mismos que falla `main` antes del cambio; la integración
+  continua del PR #50 está en verde.
 
 - Spec 001, cambio del 2026-12-14 (aviso de OGR SupraBlock): la limpieza
   entre tests (RF-15) borra solo las ventanas de primer nivel **sin padre**,

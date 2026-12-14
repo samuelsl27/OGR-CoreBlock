@@ -1,7 +1,7 @@
 # Roadmap
 
 > Estado (2026-12-14): las diecisiete specs están hechas y publicadas; la
-> última versión es la `v0.1.7`. Una spec nueva, o un cambio de una hecha,
+> última versión es la `v0.1.8`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -59,6 +59,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.5`** (2026-12-12) y **`v0.1.6`** (2026-12-13) — el histograma y el
   mejor ajuste sin excepciones de NumPy (010).
 - **`v0.1.7`** (2026-12-14) — spec 017.
+- **`v0.1.8`** (2026-12-14) — la limpieza de ventanas entre tests borra cada
+  ventana con lo suyo (001).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -79,7 +81,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-14 **aprobado** (RF-15 cambiado y RF-52 nuevo, aviso de
   OGR SupraBlock): la limpieza entre tests borra solo las ventanas sin padre,
   y cada una se lleva sus menús; compatible, **hecho** (T44–T47, PR #50,
-  validado el 2026-12-14) y pendiente de publicar en la `v0.1.8`.
+  validado el 2026-12-14) y publicado en la `v0.1.8` (2026-12-14).
 - **002** Orientaciones y planos — 2026-12-06
   (`spec/completed/002-orientaciones-y-planos/`): `ogr_coreblock.orientation`,
   validada contra Wyllie y Mah (2004) y los manuales y tutoriales de los

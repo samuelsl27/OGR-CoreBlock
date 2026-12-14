@@ -14,8 +14,8 @@
 >
 > Cambio del 2026-12-14 (RF-15 cambiado, RF-52 nuevo: la limpieza de ventanas destruye cada ventana
 > con lo suyo, sin borrar antes sus menús): **hecho** (2026-12-14), validado con la suite y la
-> integración continua de la PR #50 (`tasks.md`, «Validación del cambio (2026-12-14, T47)»). Llega
-> con la `v0.1.8`.
+> integración continua de la PR #50 (`tasks.md`, «Validación del cambio (2026-12-14, T47)»).
+> Publicado en la `v0.1.8` (2026-12-14).
 
 ## Dependencias
 
