@@ -13,8 +13,8 @@
 > T43)»). Publicado en la `v0.1.2` (2026-12-08), con las suites de los dos programas en verde.
 >
 > Cambio del 2026-12-14 (RF-15 cambiado, RF-52 nuevo: la limpieza de ventanas destruye cada ventana
-> con lo suyo, sin borrar antes sus menús): **aprobado** (2026-12-14) por la propietaria, con su plan;
-> tareas pendientes.
+> con lo suyo, sin borrar antes sus menús): **aprobado** (2026-12-14) por la propietaria, con su plan y
+> sus tareas; en curso (T44 hecha).
 
 ## Dependencias
 

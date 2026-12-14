@@ -548,13 +548,13 @@ falló varias veces el 2026-12-08 (1054 ms frente a 1000) también **sin** este 
 
 ## Cambio del 2026-12-14: cada ventana se destruye con lo suyo (RF-15, RF-52)
 
-> Estado: **propuestas**, pendientes de la propietaria. Spec y plan aprobados el 2026-12-14 (plan,
+> Estado: **aprobadas (2026-12-14)** por la propietaria. Spec y plan aprobados el mismo día (plan,
 > sección «Cambio del 2026-12-14»).
 
 Mismas reglas: en orden, cada tarea ≤ 30 min, tests primero, `[x]` con la suite en verde, una cada
 vez. Dependencias: ninguna (comprobado otra vez el 2026-12-14).
 
-- [ ] **T44** En `ogr_coreblock/testing/_suite.py`, `_windows_to_delete()`: las ventanas de
+- [x] **T44** En `ogr_coreblock/testing/_suite.py`, `_windows_to_delete()`: las ventanas de
   `QApplication.topLevelWidgets()` sin padre; `cleanup_windows` borra solo esas, y lo demás sigue
   igual (pyvista, procesar los borrados, no cargar Qt). Primero el test nuevo
   `tests/test_ui_testing_cleanup.py`: dos ventanas principales, una con una barra de herramientas que
@@ -565,6 +565,14 @@ vez. Dependencias: ninguna (comprobado otra vez el 2026-12-14).
     `_windows_to_delete()` da solo las tres ventanas sin padre y ningún menú, y que tras
     `cleanup_windows()` no queda ninguna ventana y se emitió `destroyed` de cada menú, del diálogo y de
     cada ventana; falla con la limpieza de antes; y la suite pasa.
+  - Hecho (2026-12-14): tres tests en `tests/test_ui_testing_cleanup.py`. Con la limpieza de antes
+    falla el de lo que se borra (no existe `_windows_to_delete`); los otros dos pasaban ya, porque
+    la caída no se reproduce aquí. Qt da como de primer nivel el menú de la barra que no cabe (con
+    `qt_toolbar_ext_button` como padre), el de la barra de menús y la lista del desplegable; la
+    limpieza nueva borra solo las tres ventanas sin padre y Qt destruye con ellas los menús y el
+    diálogo. Suite entera: `Passed: 1205  Failed: 0  Skipped: 0` (en paralelo; en una primera
+    corrida falló por tiempo el test de la regla 9 sobre el repositorio entero, 3,12 s frente a 3,
+    con el PC cargado, y pasó al repetir).
 - [ ] **T45** En `tests/test_runner.py`, el archivo de prueba `test_windows.py` deja además la barra
   que no cabe, la barra de menús y el diálogo con padre; el test siguiente no encuentra ninguna
   ventana, en serie y en paralelo. — RF-15
