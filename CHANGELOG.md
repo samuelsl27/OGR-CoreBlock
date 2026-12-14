@@ -10,6 +10,15 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+### El extra `[gui]` fija `ogr-gui` `v0.2.2`
+
+Compatible (aviso de OGR-GUI del 2026-12-14). La `v0.2.2` añade
+`ogr_ui.widgets.StatusLabel`, un rótulo de la barra de estado que no ensancha
+la ventana: responde al punto 1 del aviso de OGR SupraBlock (su R01-36). El
+núcleo no lo usa ni cambia código. Los programas lo reciben con esta etiqueta:
+OGR SupraBlock cambia su `StatusLabel` por el de `ogr_ui`, y OGR InfraBlock lo
+usa en los rótulos de su barra cuyo texto crece.
+
 ### Spec 018: el vigilante de los grupos de procesos
 
 Compatible: solo añade. Aviso de OGR SupraBlock del 2026-12-14 (su R01-36):
