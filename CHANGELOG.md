@@ -10,6 +10,22 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.9 — 2026-12-15 — compatible
+
+Compatible: solo añade. Nada de lo publicado cambia, y ningún programa usa lo
+nuevo hasta que lo adopte.
+
+Probada en serie contra `main` tras el PR #54 (`efca31f`), en copias limpias
+del último commit de cada programa, con sus `Referencias` al lado, el núcleo
+de ese árbol y OGR-GUI `v0.2.2` por delante (`--dev-core`, sin tocar sus
+`.venv`):
+
+- **OGR SupraBlock** en `3499d81`: 1061 pasados, 0 fallos, 1 omitido (el test
+  que solo vale con un núcleo distinto del fijado).
+- **OGR InfraBlock** en `20a0d57`: 1063 pasados, 0 fallos.
+- **Este repositorio:** 1215 pasados, 0 fallos, en serie; la integración
+  continua de los PR #53 y #54, en verde en los tres sistemas.
+
 ### El extra `[gui]` fija `ogr-gui` `v0.2.2`
 
 Compatible (aviso de OGR-GUI del 2026-12-14). La `v0.2.2` añade

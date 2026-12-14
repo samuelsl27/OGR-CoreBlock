@@ -1,6 +1,6 @@
 # Tareas 018 — Grupo de procesos de cálculo: el vigilante del programa
 
-> Estado: aprobadas por la propietaria (2026-12-14).
+> Estado: hechas (2026-12-15). Aprobadas por la propietaria el 2026-12-14.
 
 En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca `[x]` al terminarla con la
 suite en verde. Una tarea cada vez.
@@ -85,7 +85,7 @@ reevaluación de hoy; spec y plan aprobados.
   - Hecho cuando: el `CHANGELOG.md` nombra `ogr_coreblock.processes.watch_parent()`, `AGENTS.md` dice
     dónde vive y su excepción, y la suite entera pasa en serie y en paralelo, con sus tiempos dichos.
 
-- [ ] **T8** Validación final — RF-1 a RF-12
+- [x] **T8** Validación final — RF-1 a RF-12
   - Hecho cuando: cada RF tiene su test en verde (tabla RF → test → resultado), la integración continua
     pasa en Windows y Linux con Python 3.11 a 3.13 y en macOS con 3.12, y la suite entera pasa. La spec no
     toca la interfaz: no hay lista UX que marcar.
@@ -134,10 +134,13 @@ Tras la suite no queda ningún proceso de los tests de esta spec.
 
 Sin lista UX: la spec no toca la interfaz.
 
-**Pendiente para darla por completa:**
+**Integración continua** (PR #53, 2026-12-14): en verde en Windows y Linux con Python 3.11, 3.12 y 3.13,
+en macOS con 3.12 y en el trabajo del núcleo sin extras. La primera ejecución falló en Linux y macOS en
+una sola comprobación del test de RF-5, que miraba de más: la salida de error del propio programa
+aparte, donde el *resource tracker* de la biblioteca estándar (no un proceso del grupo) avisa de los
+semáforos de un grupo cuyo programa terminó con `os._exit`, con vigilante o sin él. Lo de los procesos
+del grupo estaba vacío. Se quitó esa comprobación (`d34f6a0`) y todo pasó; el camino de Linux y macOS
+(`flock`, `SIGKILL`) quedó probado.
 
-- La integración continua en Windows y Linux con Python 3.11 a 3.13 y en macOS con 3.12 (criterio de
-  finalización y «Hecho cuando» de T8): necesita subir la rama y abrir su PR. Lo local solo prueba Windows
-  con 3.12; el camino de Linux y macOS (`flock`, `SIGKILL`) no se ha ejecutado todavía.
-- El prompt de aviso a los dos programas (criterio de finalización): el plan lo manda al publicar la
-  `v0.1.9`.
+**Publicada** en la `v0.1.9` (2026-12-15), con el aviso a los dos programas en la carpeta de prompts de
+Block. Veredicto: **completa**.

@@ -1,6 +1,6 @@
 # Plan 018 — Grupo de procesos de cálculo: el vigilante del programa
 
-> Estado: aprobado por la propietaria (2026-12-14). Sin código. Cada apartado dice qué RF cubre.
+> Estado: aprobado por la propietaria (2026-12-14); hecho (2026-12-15). Sin código. Cada apartado dice qué RF cubre.
 
 Comprobación previa (regla 10 de `AGENTS.md`, 2026-12-14):
 
