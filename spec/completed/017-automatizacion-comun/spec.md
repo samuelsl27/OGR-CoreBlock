@@ -1,8 +1,10 @@
 # Spec 017 — Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP
 
-> Estado: aprobada (2026-12-13) y reevaluada el mismo día (regla 10). La propietaria delegó las dudas de la
-> reevaluación («evalúalas tú… lo que tú evalúes está bien»); quedan resueltas con su evidencia en
-> «Decisiones de la reevaluación» (R1 a R20), que aprobó el mismo día.
+> Estado: **completada** (2026-12-14). Publicada en la `v0.1.7`; la propietaria la cerró el 2026-12-14,
+> con la serie de tiempos en verde. Queda la demostración manual del diálogo a la primera adopción (R14),
+> que no bloquea el cierre. Aprobada (2026-12-13) y reevaluada el mismo día (regla 10). La propietaria
+> delegó las dudas de la reevaluación («evalúalas tú… lo que tú evalúes está bien»); quedan resueltas con
+> su evidencia en «Decisiones de la reevaluación» (R1 a R20), que aprobó el mismo día.
 >
 > Nace de la petición de OGR SupraBlock del 2026-12-13
 > (`../../Promps/2026_12_13_suprablock_pide_coreblock_canal_trabajos_y_mcp.md` desde la carpeta del
