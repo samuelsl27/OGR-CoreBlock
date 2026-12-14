@@ -573,11 +573,19 @@ vez. Dependencias: ninguna (comprobado otra vez el 2026-12-14).
     diálogo. Suite entera: `Passed: 1205  Failed: 0  Skipped: 0` (en paralelo; en una primera
     corrida falló por tiempo el test de la regla 9 sobre el repositorio entero, 3,12 s frente a 3,
     con el PC cargado, y pasó al repetir).
-- [ ] **T45** En `tests/test_runner.py`, el archivo de prueba `test_windows.py` deja además la barra
+- [x] **T45** En `tests/test_runner.py`, el archivo de prueba `test_windows.py` deja además la barra
   que no cabe, la barra de menús y el diálogo con padre; el test siguiente no encuentra ninguna
   ventana, en serie y en paralelo. — RF-15
   - Hecho cuando: `test_windows_left_open_are_destroyed_before_the_next_test` en verde en los dos
     modos, con el caso nuevo.
+  - Hecho (2026-12-14): el primer test del archivo de prueba deja además una ventana con una barra
+    que no cabe, una barra de menús, un desplegable abierto una vez dentro de la barra y un diálogo
+    con la ventana como padre, y comprueba que Qt da al menos tres ventanas de primer nivel con padre;
+    el segundo no encuentra ninguna, en serie y en paralelo. Suite sin tiempos: `Passed: 1172
+    Failed: 0  Skipped: 33`. Con los tiempos fallaron 7 tests de tiempos de otras specs (geometría,
+    regla 9, resistencia, sostenimiento, editores, estereográfica) con el PC al 88 % por otras
+    sesiones; esta tarea solo cambia un archivo de prueba de `tests/test_runner.py`. Se repiten con
+    la máquina libre en T47.
 - [ ] **T46** `CHANGELOG.md` («Sin publicar»: el arreglo, el aviso de SupraBlock y que la caída no se
   reprodujo aquí); respuesta en el archivo del aviso de SupraBlock (rama lista para `--dev-core` y
   qué comprueba el test); el cambio en el roadmap («Hecho», 001). — RF-24
