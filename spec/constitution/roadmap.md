@@ -34,7 +34,7 @@ cuanto existe la versión que marca la última columna.
 | 009 | Normas de diseño y coeficientes parciales | 006 | **Hecho** (2026-12-07) | 0.3.0 |
 | 010 | Distribuciones y muestreo | 001, 002 | **Hecho** (2026-12-07) | 0.3.0 |
 | 011 | Importación de juntas | 002, 010 | **Hecho** (2026-12-07) | 0.3.0 |
-| 017 | Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP (petición de OGR SupraBlock) | 001 | Implementada y validada (2026-12-13), publicada en la `v0.1.7` (2026-12-14); falta pasar la serie de tiempos con la máquina libre; demostración manual del diálogo pendiente hasta la primera adopción (R14) | — |
+| 017 | Automatización común: mensajes, llamadas, trabajos, canal con la ventana y servidor MCP (petición de OGR SupraBlock) | 001 | **Hecho** (2026-12-14) | 0.1.7 |
 
 ## Hitos
 
@@ -214,3 +214,16 @@ cuanto existe la versión que marca la última columna.
   Cambio del 2026-12-11 (2) **aprobado** (RF-38, aviso de OGR InfraBlock al adoptar la `v0.1.3`): las reglas
   toman el signo y el nombre de los ejes del programa; compatible, **implementado** (T34–T37) y publicado
   en la `v0.1.4` (PR #34).
+- **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
+  OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
+  ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;
+  trabajos largos con espera corta, cancelación y los 50 últimos terminados; el canal con la ventana por
+  tubería o socket con clave, descubrimiento y un mensaje máximo), `ogr_coreblock.automation.mcp` (extra
+  `[mcp]`: una herramienta por operación con su esquema, descripción y anotaciones, `server_info`,
+  `job_*`, la guía como recurso, el contrato en JSON y la orden de línea) y `ui/agent_bridge.py` (el
+  lado de la ventana: cada cambio es un paso que se deshace, espera mientras el usuario calcula y el
+  diálogo «Calculando» con su Cancelar). Sin fórmulas: validada contra la propia spec y la comprobación
+  en seco con las copias de hoy de los dos programas (las 81 herramientas de operaciones de OGR
+  SupraBlock, iguales; los esquemas de OGR InfraBlock, iguales). Publicada en la `v0.1.7` (2026-12-14,
+  PR #43 y #44), con la serie de tiempos en verde; demostración manual del diálogo pendiente hasta la
+  primera adopción (R14). Los programas la adoptan en lugar de sus copias (S-017, I-015).
