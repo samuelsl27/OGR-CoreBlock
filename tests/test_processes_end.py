@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Spec 018: the processes of a pool end with the program that made them, however it ends.
+
+There is no external numerical reference: the watch is not a formula (rule 1, R12). The reference of
+its behaviour is the standard library's code on how a process made with «spawn» knows its parent
+(``multiprocessing/spawn.py``, ``process.py``, ``popen_spawn_posix.py``; spec 018, plan).
+
+Each test runs ``_parent_program.py``, which opens a pool of two processes, and kills it or lets it end
+as the requirement says; the five seconds count from when ``wait()`` on that program returns (R1). The
+test of control, without the watch, shows that these tests see the failure (rule 7). This process never
+opens a pool, and whatever a test leaves alive it kills in its ``finally`` (rule 5, R7); no wait is
+without a limit (R8). None of these tests is in ``TIMED``: five seconds are a limit of correctness that
+the watch meets in milliseconds, and the continuous integration must run them (plan).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from _parent_program import START_SECONDS, WORKERS, Watched, wait_until
+
+PROGRAM = Path(__file__).resolve().parent / "_parent_program.py"
+#: RF-2, RF-3: the most a process of the pool may outlive its parent
+LIMIT = 5.0
+
+
+@contextlib.contextmanager
+def scenario(name: str):
+    """Run the program in ``name``; give (program, folder, watched) once it is ``ready``, and clean up."""
+
+    folder = Path(tempfile.mkdtemp(prefix="ogr-coreblock-018-"))
+    watched: list[Watched] = []
+    with open(folder / "out.txt", "wb") as out, open(folder / "err.txt", "wb") as err:
+        program = subprocess.Popen([sys.executable, str(PROGRAM), name, str(folder)],
+                                   stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+    try:
+        started = wait_until(lambda: (folder / "ready").exists() or program.poll() is not None,
+                             START_SECONDS * 1.5)
+        if started is None or not (folder / "ready").exists():
+            raise AssertionError(f"{name}: the program did not get ready (exit {program.poll()}):\n"
+                                 + (folder / "err.txt").read_text(encoding="utf-8", errors="replace"))
+        for token in sorted(folder.glob("token-*")):
+            watched.append(Watched(str(folder), int(token.name.split("-")[1])))
+        yield program, folder, watched
+    finally:
+        if program.poll() is None:
+            program.kill()
+        program.wait(timeout=30)
+        for one in watched:
+            one.kill()
+        for one in watched:
+            wait_until(lambda: not one.alive(), LIMIT)
+            one.close()
+        for _ in range(50):  # Windows lets go of the files of a dead process a moment later
+            shutil.rmtree(folder, ignore_errors=True)
+            if not folder.exists():
+                break
+            time.sleep(0.1)
+
+
+def test_a_watched_process_goes_from_alive_to_ended_when_killed():
+    # the identity itself (R1, R7): a process that holds its token, then killed through it. The program
+    # holds it itself; on Windows the interpreter of a virtual environment is a launcher that runs the
+    # program in a process of its own, so its number need not be ``program.pid``
+    with scenario("hold") as (program, _folder, watched):
+        assert len(watched) == 1, [one.pid for one in watched]
+        assert watched[0].alive()
+        watched[0].kill()
+        assert wait_until(lambda: not watched[0].alive(), LIMIT) is not None
+        assert program.wait(timeout=LIMIT) is not None
+
+
+def test_without_the_watch_the_processes_outlive_their_parent():
+    # rule 7: the failure the watch mends, seen by the same means as the tests of the watch see its end
+    with scenario("control") as (program, _folder, watched):
+        assert len(watched) == WORKERS and all(one.alive() for one in watched), watched
+        program.kill()
+        program.wait(timeout=30)
+        time.sleep(LIMIT)
+        assert all(one.alive() for one in watched), "a process of the pool ended without the watch"

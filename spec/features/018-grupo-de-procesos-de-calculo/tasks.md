@@ -36,7 +36,7 @@ reevaluación de hoy; spec y plan aprobados.
     - `test_layers.py`: `processes.py` importa solo nombres de `sys.stdlib_module_names`, y un módulo falso
       que importa `numpy` sale como problema con su línea (RF-11).
 
-- [ ] **T2** El programa aparte y la identidad de los procesos: `tests/_parent_program.py` con el arranque
+- [x] **T2** El programa aparte y la identidad de los procesos: `tests/_parent_program.py` con el arranque
   común (grupo «spawn» de dos procesos, tareas cortas hasta que los dos han contestado con su fichero de
   identidad, tareas «ocupadas» de 120 s en bucle de Python con NumPy pequeño, fichero «listo») y el
   escenario `control`; las funciones de identidad (Windows: `OpenProcess`, `WaitForSingleObject`,
@@ -45,8 +45,9 @@ reevaluación de hoy; spec y plan aprobados.
   R8
   - Hecho cuando: en verde el test de control: tras `kill()` y `wait()` del programa aparte, a los 5 s
     los dos procesos siguen vivos según su identidad; el `finally` los mata y, después, la identidad dice
-    que han terminado. Y un caso de la propia identidad: un proceso «spawn» lanzado por el test sale de
-    vivo a terminado cuando se le mata.
+    que han terminado. Y un caso de la propia identidad: el programa aparte, sin grupo (escenario `hold`),
+    sale de vivo a terminado cuando se le mata por su identidad (no un proceso «spawn» del test, que
+    abriría procesos desde el proceso de tests, contra el plan).
 
 - [ ] **T3** El padre muere a la fuerza con los procesos esperando: escenario `idle`
   (`initializer=watch_parent`). — RF-1, RF-2
