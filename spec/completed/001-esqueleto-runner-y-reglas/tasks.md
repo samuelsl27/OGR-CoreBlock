@@ -543,3 +543,53 @@ Veredicto: **completa** en este repositorio (2026-12-08). Lo que queda es de la 
 Fuera de los RF: el test `test_ui_stereonet_output.py::test_a_drag_with_twenty_planes_runs_at_thirty_images_a_second_or_more`
 falló varias veces el 2026-12-08 (1054 ms frente a 1000) también **sin** este cambio (comprobado con
 `git stash`), mientras otra sesión cargaba el PC; solo pasa. No se ha tocado (regla 6).
+
+---
+
+## Cambio del 2026-12-14: cada ventana se destruye con lo suyo (RF-15, RF-52)
+
+> Estado: **propuestas**, pendientes de la propietaria. Spec y plan aprobados el 2026-12-14 (plan,
+> sección «Cambio del 2026-12-14»).
+
+Mismas reglas: en orden, cada tarea ≤ 30 min, tests primero, `[x]` con la suite en verde, una cada
+vez. Dependencias: ninguna (comprobado otra vez el 2026-12-14).
+
+- [ ] **T44** En `ogr_coreblock/testing/_suite.py`, `_windows_to_delete()`: las ventanas de
+  `QApplication.topLevelWidgets()` sin padre; `cleanup_windows` borra solo esas, y lo demás sigue
+  igual (pyvista, procesar los borrados, no cargar Qt). Primero el test nuevo
+  `tests/test_ui_testing_cleanup.py`: dos ventanas principales, una con una barra de herramientas que
+  no cabe dentro de una página (con su menú de lo que no cabe ya creado), una barra de menús y un
+  desplegable abierto una vez, un diálogo con una de ellas como padre y una ventana sin padre
+  escondida. — RF-15, RF-52
+  - Hecho cuando: el test comprueba que antes de limpiar la lista de Qt tiene menús con padre, que
+    `_windows_to_delete()` da solo las tres ventanas sin padre y ningún menú, y que tras
+    `cleanup_windows()` no queda ninguna ventana y se emitió `destroyed` de cada menú, del diálogo y de
+    cada ventana; falla con la limpieza de antes; y la suite pasa.
+- [ ] **T45** En `tests/test_runner.py`, el archivo de prueba `test_windows.py` deja además la barra
+  que no cabe, la barra de menús y el diálogo con padre; el test siguiente no encuentra ninguna
+  ventana, en serie y en paralelo. — RF-15
+  - Hecho cuando: `test_windows_left_open_are_destroyed_before_the_next_test` en verde en los dos
+    modos, con el caso nuevo.
+- [ ] **T46** `CHANGELOG.md` («Sin publicar»: el arreglo, el aviso de SupraBlock y que la caída no se
+  reprodujo aquí); respuesta en el archivo del aviso de SupraBlock (rama lista para `--dev-core` y
+  qué comprueba el test); el cambio en el roadmap («Hecho», 001). — RF-24
+  - Hecho cuando: `test_release.py` en verde; la respuesta dice la rama y que la versión llegará con
+    la `v0.1.8`.
+
+### Cierre
+
+- [ ] **T47** Validación final — RF-15 y RF-52.
+  - Hecho cuando: cada RF tiene su test en verde; la suite entera pasa en serie y en paralelo; la
+    integración continua en verde en la PR; el informe de `/sdd-validate` está abajo; y el cambio,
+    marcado hecho en la cabecera de la spec y en el roadmap. Publicar la `v0.1.8`
+    (`docs/publicar.md`, con las suites de los dos programas) va aparte, cuando lo pida la
+    propietaria.
+
+### Cobertura del cambio
+
+| RF | Tareas |
+|---|---|
+| RF-15 (texto nuevo) | T44, T45 |
+| RF-52 | T44 |
+
+Todos los RF del cambio tienen tarea.

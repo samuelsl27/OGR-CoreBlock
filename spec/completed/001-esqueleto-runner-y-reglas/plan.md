@@ -410,7 +410,7 @@ No hay fórmulas. La referencia es la comprobación de hoy, que la propietaria a
 
 ## Cambio del 2026-12-14: cada ventana se destruye con lo suyo (RF-15, RF-52)
 
-> Estado: **propuesto**, pendiente de la propietaria. Spec aprobada el 2026-12-14, con su
+> Estado: **aprobado (2026-12-14)** por la propietaria. Spec aprobada el mismo día, con su
 > reevaluación.
 
 Sin código. Sustituye, en «Runner de tests» de arriba, «se ocultan y borran las ventanas de primer
