@@ -19,10 +19,11 @@ import shiboken6
 from ogr_ui.disabled_reasons import gate
 from ogr_ui.i18n import on_language_changed, tr
 from ogr_ui.widgets import NumberBox
-from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QMenu, QVBoxLayout, QWidget
 
+from ..entry_selection import EntrySelection
 from .canvas import StereonetCanvas
 from .model import StereonetData, StereonetOptions
 from .scene import snap
@@ -105,12 +106,11 @@ class AngleBox(NumberBox):
         self.setSuffix("°")
         self.setKeyboardTracking(False)  # a value is sent when it is committed, not at each key
         self.setAccelerated(True)
+        self._entry = EntrySelection(self)
 
     def focusInEvent(self, event) -> None:  # noqa: N802 (Qt API)
         super().focusInEvent(event)
-        # after Qt has placed the cursor of the click; tied to the box, so a box closed before
-        # the timer fires is not touched
-        QTimer.singleShot(0, self, self.selectAll)
+        self._entry.entered()  # selected after the click, unless a key came first (B8)
 
     def stepBy(self, steps: int) -> None:  # noqa: N802 (Qt API)
         if self._wrap:

@@ -331,14 +331,17 @@ class View3DCanvas(QWidget):
         return np.array([key not in hidden for key in self.mesh.keys], dtype=bool)
 
     def _stale(self) -> None:
+        """The scene changed: it is built again and painted at the next turn of the event loop (Qt joins
+        the requests of one turn into one paint, and a hidden canvas paints whole when shown)."""
+
         self._scene_stale = True
+        self.update()
 
     def _segments_changed(self) -> None:
         self._segments_stale = True
 
     def _segment_points_map(self) -> dict:
         return {layer.key: self.segment_points(layer) for layer in self._data.segments}
-        self.update()
 
     # ------------------------------------------------------------ panels and cameras
 

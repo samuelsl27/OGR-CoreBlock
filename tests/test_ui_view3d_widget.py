@@ -262,3 +262,84 @@ def test_the_new_signals_and_commands_reach_the_program():
         widget.set_data(data, keep_cameras=True)
         assert widget.canvas.camera().same(before)
         assert widget.segment_at(QPointF(-50, -50)) is None
+
+
+# ------------------------------------------------------------ change of 2026-12-15: every change paints
+
+
+def _paints(widget, change) -> int:
+    """How many times the canvas paints for ``change``, after the events of its turn."""
+
+    QApplication.processEvents()
+    before = widget.canvas.paints
+    change()
+    QApplication.processEvents()
+    return widget.canvas.paints - before
+
+
+def test_every_change_of_the_scene_paints_the_view_once_and_a_hidden_view_does_not_paint():
+    """Spec 015, change of 2026-12-15 (request of OGR SupraBlock, its R01-06; OGR InfraBlock, its R01-26):
+    after the data, the options, the selection, the chosen segment, the drags put back, a panel
+    maximized, a click that chooses a block, a block dragged and Escape in a gesture, the view paints
+    again; several changes in a row paint once; a hidden view does not paint."""
+
+    from dataclasses import replace
+
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+
+    from ogr_coreblock.ui.view3d import Segments3D, View3DData, View3DOptions
+    from ogr_coreblock.ui.view3d.camera import project
+
+    with _no_vtk():
+        bolts = Segments3D("bolts", "Bolts", [[1.5, 0.2, 0.5]], [[2.5, 0.2, 0.5]], "red", pickable=True)
+        data = View3DData(blocks=_data().blocks, segments=(bolts,))
+        widget = _widget(data)
+        widget.show()
+        QTest.qWaitForWindowExposed(widget)
+        canvas = widget.canvas
+        options = widget.options()
+        assert _paints(widget, lambda: widget.set_data(_data(layers=False))) == 1
+        assert _paints(widget, lambda: widget.set_data(data)) == 1
+        assert _paints(widget, lambda: widget.set_options(replace(options, opacity=0.6))) == 1
+        assert _paints(widget, lambda: widget.set_options(replace(options, show_edges=not options.show_edges))) == 1
+        assert _paints(widget, lambda: widget.set_selection("b2")) == 1
+        assert _paints(widget, lambda: widget.set_segment_selection("bolts", 0)) == 1
+        assert _paints(widget, lambda: widget.set_selection(None)) == 1
+        assert _paints(widget, canvas.reset_drags) == 1
+        widget.set_options(replace(options, layout="quad"))
+        assert _paints(widget, lambda: canvas.maximize("plan")) == 1
+        widget.set_options(options)
+
+        def several():
+            widget.set_selection("b1")
+            widget.set_options(replace(options, opacity=0.5, separation=0.4))
+            widget.set_data(data)
+
+        assert _paints(widget, several) == 1  # Qt joins the requests of one turn
+
+        def point_of(centre):
+            rect = canvas.panels()[0][2]
+            (x, y), = project(canvas.camera(), np.array([centre]), rect.width(), rect.height())[0]
+            return QPoint(round(rect.left() + x), round(rect.top() + y))
+
+        b1, b2 = point_of([0.5, 0.0, 0.5]), point_of([3.5, 0.5, 0.5])
+        widget.set_selection(None)
+        assert canvas.block_at(QPointF(b2)) is not None
+        assert _paints(widget, lambda: QTest.mouseClick(canvas, Qt.LeftButton, Qt.NoModifier, b2)) == 1
+        assert widget.selection() == "b2"
+
+        assert canvas.block_at(QPointF(b1)) is not None
+        QTest.mousePress(canvas, Qt.LeftButton, Qt.NoModifier, b1)
+        drags = canvas.offsets().copy()
+        moved = _paints(widget, lambda: QTest.mouseMove(canvas, b1 + QPoint(0, 40)))
+        assert canvas._gesture is not None and canvas._gesture["mode"] == "drag"
+        assert moved == 1 and not np.array_equal(canvas.offsets(), drags)  # the block moves on the screen
+        assert _paints(widget, lambda: QTest.keyClick(canvas, Qt.Key_Escape)) == 1  # put back (RF-20)
+        assert np.array_equal(canvas.offsets(), drags)
+        QTest.mouseRelease(canvas, Qt.LeftButton, Qt.NoModifier, b1)
+
+        widget.hide()
+        assert _paints(widget, lambda: widget.set_options(replace(options, opacity=0.8))) == 0
+        assert _paints(widget, lambda: widget.set_selection("b1")) == 0
+        widget.close()

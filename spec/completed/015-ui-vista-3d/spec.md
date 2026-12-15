@@ -654,6 +654,28 @@ Criterios de finalización del cambio (2):
 - [x] Captura del túnel de InfraBlock con las reglas en X, Y, Z en los dos idiomas.
 - [ ] Respuesta a OGR InfraBlock en su aviso, con la etiqueta que lo trae.
 
+## Cambio 2026-12-15: cada cambio de la escena repinta la vista (RF-22, RF-10, RF-9, RF-20)
+
+[PEDIDO 2026-12-15 por la propietaria: «impleméntalos».] Petición de OGR SupraBlock en
+`../../Promps/2026_12_15_suprablock_pide_coreblock_vista_3d_que_no_se_repinta.md` (su R01-06, prioridad alta);
+OGR InfraBlock tiene el mismo defecto (su R01-26). No hay RF nuevo: es un defecto contra RF-22 («EL SISTEMA
+redibujará»), RF-10 (la selección por clic), RF-9 (el arrastre de un bloque) y RF-20 (Escape deshace el gesto).
+
+Desde la `v0.1.3` (cambio del 2026-12-11, `be63565`), el `update()` que cerraba `_stale()` del lienzo quedó
+detrás del `return` de `_segment_points_map` y no se ejecutaba nunca. Tras `set_data`, `set_options`,
+`set_selection`, `set_segment_selection`, `reset_drags`, `maximize`, el clic que elige un bloque, el arrastre
+de un bloque y Escape a mitad de un gesto, el lienzo no se repintaba hasta que algo de fuera lo hacía (girar,
+la rueda, otra pestaña): enseñaba el bloque y el FS de un modelo que ya no existía. Medido aquí con la `v0.1.9`:
+0 repintados tras cambiar los datos. Las cámaras, las asas, el idioma y la copia llamaban a `update()` por su
+cuenta, y por eso no fallaban; los tests de la 015 comprobaban el estado del lienzo y no que se pintara.
+
+- `_stale()` pide el repintado otra vez y se quita la línea muerta. Qt junta las peticiones de una vuelta de
+  eventos en un solo repintado y no pinta un widget oculto (al enseñarse se pinta entero): no hace falta más.
+- Compatible: no cambia ningún nombre. Irá en la `v0.1.10`.
+
+Validación: el test propuesto por OGR SupraBlock. Con la vista enseñada y sin VTK, cada cambio de la lista
+pinta el lienzo una vez; varios seguidos, una; oculta, ninguna. Sin el arreglo, el primero da 0.
+
 ## Dudas abiertas
 
 Ninguna.

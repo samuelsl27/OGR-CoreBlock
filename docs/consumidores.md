@@ -9,7 +9,7 @@ Lo comprueba `tests/test_release.py` (spec 001, RF-25).
 
 | Programa | Repositorio | Fija | Desde | Suite |
 |---|---|---|---|---|
-| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.8` | 2026-12-14, `ce26a3e` (unido a su `main` en `c87f9be`; suite contra ella, instalada desde la etiqueta y sin `--dev-core`: en paralelo 1047 pasados, 0 fallos, 1 omitido; en serie 1045 pasados y 2 fallos de interfaz suyos, que no vienen del núcleo y fallan igual con la `v0.1.7`: `test_views_display.py::test_every_colour_moves_a_drawing` y uno de `test_sensitivity_window.py`). Adoptó la automatización común (spec 017) en `9579085`, su spec 019 | `python tests/_runner.py` |
+| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.9` | 2026-12-15, `a74e459` (unido a su `main` en `2e0e951`, con la adopción de `watch_parent` y de `StatusLabel` de OGR-GUI en `562426c`; suite contra ella: 1061 pasados, 0 fallos, 1 omitido). Adoptó la automatización común (spec 017) en `9579085`, su spec 019 | `python tests/_runner.py` |
 | OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.8` | 2026-12-14, `20a0d57` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: en paralelo 1063 pasados, 0 fallos). Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015 | `python tests/_runner.py` |
 
 - **La verdad es el `pyproject.toml` de cada programa**

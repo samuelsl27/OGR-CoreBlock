@@ -10,6 +10,26 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: arregla dos defectos de interfaz y añade un argumento por nombre.
+
+- Spec 015, cambio del 2026-12-15 (petición de OGR SupraBlock, su R01-06; OGR InfraBlock, su R01-26): la
+  vista 3D vuelve a repintarse tras `set_data`, `set_options`, `set_selection`, `set_segment_selection`,
+  `reset_drags`, `maximize`, el clic que elige un bloque, el arrastre de un bloque y Escape. Desde la
+  `v0.1.3` no lo hacía hasta que algo de fuera la repintaba: el `update()` de `_stale()` había quedado
+  detrás de un `return`. Los programas pueden quitar su compensación al subir la etiqueta.
+- Spec 016, cambio del 2026-12-15 (petición de OGR SupraBlock, su R01-07; OGR InfraBlock, su R01-27,
+  punto 1): una celda de la tabla de orientaciones abierta con una tecla guarda esa tecla («70» quedaba
+  «0»). `ValueBox`, la caja de ángulos de la estereográfica y la de porcentaje de la vista 3D seleccionan
+  al entrar solo si no se ha tecleado nada desde que tomaron el foco (B8).
+- Spec 016, cambio del 2026-12-15 (petición de OGR SupraBlock, su R01-04; OGR InfraBlock, su R01-17):
+  `JointPropertiesEditor` y `JointPropertiesDialog` aceptan `max_angle=None`, el ángulo máximo de
+  Barton-Bandis con que calcula el programa (spec 005, RF-9), y `JointPropertiesEditor.set_max_angle`
+  lo cambia y redibuja la curva y la tangente (RF-24). Sin él, nada cambia.
+
+**Lo estable que se añade:** `JointPropertiesEditor(..., max_angle=None)`,
+`JointPropertiesEditor.set_max_angle`, `JointPropertiesEditor.max_angle`,
+`JointPropertiesDialog(..., max_angle=None)`.
+
 ## v0.1.9 — 2026-12-15 — compatible
 
 Compatible: solo añade. Nada de lo publicado cambia, y ningún programa usa lo
