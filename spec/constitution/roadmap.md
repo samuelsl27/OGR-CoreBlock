@@ -241,7 +241,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   toman el signo y el nombre de los ejes del programa; compatible, **implementado** (T34–T37) y publicado
   en la `v0.1.4` (PR #34).
   Cambio del 2026-12-15 **implementado** (T38–T39, petición de OGR SupraBlock, su R01-06; OGR InfraBlock, su
-  R01-26): cada cambio de la escena vuelve a repintar la vista, roto desde la `v0.1.3`; sin publicar.
+  R01-26): cada cambio de la escena vuelve a repintar la vista, roto desde la `v0.1.3`; publicado en la `v0.1.10` (PR #56).
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de
@@ -253,7 +253,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   demostración manual. Las tres entregas salieron juntas en la `v0.1.1`.
   Cambio del 2026-12-15 **implementado** (T14–T16, dos peticiones de OGR SupraBlock): una celda abierta con
   una tecla guarda esa tecla (B8 precisado) y el editor de propiedades de junta dibuja con el ángulo máximo
-  de Barton-Bandis del programa (RF-24); compatible, sin publicar.
+  de Barton-Bandis del programa (RF-24); compatible, publicado en la `v0.1.10` (PR #56).
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;

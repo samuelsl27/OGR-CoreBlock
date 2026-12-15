@@ -10,6 +10,20 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.10 — 2026-12-15 — compatible
+
+Probada contra `main` tras el PR #56 (`992cef4`; el árbol de `acd6af6`, que se probó, solo cambia en un
+test), en copias limpias del último commit de cada programa, con sus `Referencias` al lado y sin tocar
+sus `.venv`:
+
+- **OGR SupraBlock** en `9b1cd67` (fija la `v0.1.9`): 1158 pasados, 0 fallos, 1 omitido, en serie.
+- **OGR InfraBlock** en `20a0d57` (fija la `v0.1.8`, con `--dev-core`): 1062 pasados, 0 fallos, 1
+  omitido, en serie (el test del runner con `--dev-core`, repetido con una copia del núcleo al lado).
+- **Este repositorio:** 1219 pasados, 0 fallos, en serie; la integración continua del PR #56, en verde en
+  Ubuntu y Windows. En macOS corrió una vez: falló solo el test nuevo de la primera tecla, porque allí
+  la tecla de edición es Intro y no F2; corregido en `a29704e`. Las tres veces siguientes GitHub canceló
+  el job sin darle máquina.
+
 Compatible: arregla dos defectos de interfaz y añade un argumento por nombre.
 
 - Spec 015, cambio del 2026-12-15 (petición de OGR SupraBlock, su R01-06; OGR InfraBlock, su R01-26): la
