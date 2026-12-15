@@ -356,3 +356,84 @@ def test_the_statistics_of_the_rows_are_kept_when_the_columns_change():
     table.set_statistics("dip_dip_direction")
     table.set_statistics("fisher")
     assert table.rows()[2].dispersion == 4.0
+
+
+# ------------------------------------------------------------ change of 2026-12-15 (2): RF-27 to RF-29
+
+
+def _header(table, row, role=Qt.DisplayRole):
+    return table.model.headerData(row, Qt.Vertical, role)
+
+
+def _pixel(icon):
+    """The colour at the middle of an icon, as #rrggbb."""
+
+    return icon.pixmap(14, 14).toImage().pixelColor(7, 7).name()
+
+
+def test_each_row_may_have_a_colour_beside_its_number():
+    table = _table()
+    # none given: the number alone, as before
+    assert [_header(table, r) for r in range(4)] == ["1", "2", "3", "4"]
+    assert _header(table, 0, Qt.DecorationRole) is None
+    told = []
+    table.model.headerDataChanged.connect(lambda *args: told.append(args))
+    table.set_row_colours(["#e69f00", None, "#009e73"])
+    assert told == [(Qt.Vertical, 0, 3)]  # the header is painted again
+    assert table.row_colours() == ("#e69f00", None, "#009e73")
+    assert _pixel(_header(table, 0, Qt.DecorationRole)) == "#e69f00"
+    assert _header(table, 1, Qt.DecorationRole) is None  # None: no colour
+    assert _pixel(_header(table, 2, Qt.DecorationRole)) == "#009e73"
+    assert _header(table, 3, Qt.DecorationRole) is None  # beyond the sequence: no colour
+    # the number stays (B4: told apart without colour)
+    assert [_header(table, r) for r in range(4)] == ["1", "2", "3", "4"]
+    table.set_row_colours(())
+    assert _header(table, 0, Qt.DecorationRole) is None
+
+
+def test_the_rows_deleted_are_told_before_the_change():
+    table = _table()
+    heard = []
+    table.rows_deleted.connect(lambda rows: heard.append(("deleted", list(rows))))
+    table.changed.connect(lambda: heard.append(("changed",)))
+    _select(table, [3, 1])
+    table.delete_rows()
+    assert heard == [("deleted", [1, 3]), ("changed",)]
+    assert [r.dip for r in table.rows()] == [45.0, 30.0]
+    # the command of the menu says it too, and nothing is told when nothing is deleted
+    heard.clear()
+    _select(table, [0])
+    table.actions()["delete_rows"].trigger()
+    assert heard == [("deleted", [0]), ("changed",)]
+    heard.clear()
+    _select(table, [])
+    table.delete_rows()
+    assert heard == []
+    # a new set of rows is not a deletion: the program knows what it gives
+    table.set_rows(_rows())
+    assert heard == [("changed",)]
+
+
+def test_the_rows_may_be_numbered_from_another_number():
+    from ogr_coreblock.ui.editors.model import JointRow
+
+    table = _table()
+    assert table.first_number() == 1
+    told = []
+    table.model.headerDataChanged.connect(lambda *args: told.append(args))
+    table.set_first_number(5)
+    assert told == [(Qt.Vertical, 0, 3)]
+    assert table.first_number() == 5 and [_header(table, r) for r in range(4)] == ["5", "6", "7", "8"]
+    # the reasons that name a row use the same number; the indices of the interface do not change
+    table.set_rows(_rows() + (JointRow(50.0, 90.0, "gone"),))
+    assert table.invalid_reason() == "Row 9: choose a joint property"
+    _select(table, [4])
+    assert table.selected_rows() == [4]
+    for wrong in (0, -1, 2.0, True, "5"):
+        try:
+            table.set_first_number(wrong)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"{wrong!r} was taken")
+    assert table.first_number() == 5

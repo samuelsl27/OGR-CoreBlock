@@ -195,3 +195,46 @@ Suite (2026-12-15), en paralelo con los tests de tiempos: `Passed: 1219  Failed:
 
 Publicado en la `v0.1.10` (2026-12-15, PR #56). Respondido a OGR SupraBlock y OGR InfraBlock en
 sus prompts del 2026-12-15.
+
+## Cambio del 2026-12-15 (2): los pedidos abiertos de los dos programas
+
+- [x] **T17** `BoltPropertiesEditor` y `BoltPropertiesDialog` con `application=False`: sin la fila de la
+  aplicación ni la nota de pasivo, y pasivas las propiedades que llegan, las editadas y las nuevas;
+  `application_shown()`. — RF-25
+  - Hecho cuando: con `application=False` todas salen pasivas y la fila no se ve; con `True`, como antes.
+- [x] **T18** `ShotcreteProperty` en `model.py`; `ShotcretePropertiesEditor` y `ShotcretePropertiesDialog` sobre
+  `PropertyEditor` con el `ShotcreteEditor` como detalle; `ColourButton` en `ogr_coreblock.ui.editors`; los
+  nombres en `public.py` y sus textos en español. — RF-26
+  - Hecho cuando: editar, añadir, copiar valores y el motivo de un campo inválido van a la propiedad elegida,
+    y una usada no se borra con su motivo.
+- [x] **T19** `JointOrientationTable`: `set_row_colours` (cuadrado en la cabecera, rol `DecorationRole`),
+  la señal `rows_deleted(list)` antes de `changed` y `set_first_number` (cabecera y motivos). — RF-27 a RF-29
+  - Hecho cuando: el color, el aviso y el número se ven en la cabecera y en el orden pedidos, y un primer
+    número que no es un entero ≥ 1 es `ValueError`.
+- [x] **T20** `ogr_coreblock/colours.py` sin Qt con `BLOCK_PALETTE` y `block_colour`; `ui/colours.py` da los
+  mismos objetos. — punto 6
+  - Hecho cuando: importarlo no carga Qt ni la interfaz, y `tests/test_layers.py` sigue en verde.
+- [x] **T21** `ValueBox` guarda el valor interno cargado y lo devuelve mientras enseñe lo que la carga
+  enseñó. — RF-30
+  - Hecho cuando: 15 m en pies y 3 kPa en ksf vuelven idénticos (el test falla sin el arreglo), y lo
+    tecleado vale convertido.
+- [x] **T22** Importaciones diferidas: `ui/editors/display.py` con `Units` y `format_cell`; el paquete da sus
+  nombres al pedirlos. — punto 8
+  - Hecho cuando: importar `ValueBox`, `EditorDialog`, `Units` y `ColourButton` no carga scipy ni matplotlib
+    en un proceso limpio.
+
+### Validación del cambio del 2026-12-15 (2)
+
+B `test_ui_editors_bolts.py`, S `test_ui_editors_shotcrete.py`, O `test_ui_editors_orientations.py`,
+F `test_ui_editors_fields.py`, C `test_colours.py` y `test_ui_colours.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-25 | B `test_without_the_application_the_row_is_not_shown_and_every_property_is_passive` | verde |
+| RF-26 | S `test_the_shotcrete_properties_are_a_list_with_a_name_and_a_colour_and_the_editor_of_the_one_chosen`, `test_a_shotcrete_property_the_support_uses_cannot_be_deleted`, `test_the_dialog_applies_the_shotcrete_properties`, `test_the_colour_button_is_public` | verde |
+| RF-27 | O `test_each_row_may_have_a_colour_beside_its_number` | verde |
+| RF-28 | O `test_the_rows_deleted_are_told_before_the_change` | verde |
+| RF-29 | O `test_the_rows_may_be_numbered_from_another_number` | verde |
+| Paleta sin Qt | C `test_the_palette_without_qt_is_that_of_okabe_and_ito`, `test_the_palette_loads_neither_qt_nor_the_interface`, `test_the_interface_gives_the_palette_of_the_core` | verde |
+| RF-30 | F `test_a_box_gives_back_the_datum_it_was_given_until_it_is_edited` (falla sin el arreglo: 15,000000001464 m) | verde |
+| Importación ligera | F `test_the_box_and_the_dialog_load_neither_the_statistics_nor_the_charts` (0,2 s medido, antes 1,6–2,1 s) | verde |

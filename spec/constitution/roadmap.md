@@ -254,6 +254,10 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-15 **implementado** (T14–T16, dos peticiones de OGR SupraBlock): una celda abierta con
   una tecla guarda esa tecla (B8 precisado) y el editor de propiedades de junta dibuja con el ángulo máximo
   de Barton-Bandis del programa (RF-24); compatible, publicado en la `v0.1.10` (PR #56).
+  Cambio del 2026-12-15 (2) **implementado** (T17–T22, seis peticiones abiertas de los dos programas): bulones
+  sin activo ni pasivo (RF-25), la lista de gunitas (RF-26), `ColourButton` público, color por fila,
+  filas borradas y numeración de la tabla (RF-27 a RF-29), la paleta sin Qt, la caja que no redondea
+  (RF-30) y los editores ligeros de importar; compatible, sin publicar.
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;

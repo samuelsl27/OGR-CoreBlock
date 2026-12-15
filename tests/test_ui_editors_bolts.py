@@ -297,3 +297,33 @@ def test_the_dialog_applies_the_bolt_properties():
         assert got[-1][0].values()[0] == 120.0 and dialog.isVisible()
     finally:
         dialog.close()
+
+
+# ------------------------------------------------------------ change of 2026-12-15 (2): RF-25
+
+
+def test_without_the_application_the_row_is_not_shown_and_every_property_is_passive():
+    from ogr_coreblock.ui.editors.bolts import BoltPropertiesDialog
+
+    # as the slopes had it: the choice is there and the properties keep what they were
+    editor = _editor()
+    assert editor.application_shown() and editor.application.isVisibleTo(editor)
+    assert [b.active for b in editor.values()] == [True, True]
+    # in a tunnel (RF-25): no row, and passive what arrives active, what is edited and what is added
+    editor = _editor(application=False)
+    assert not editor.application_shown()
+    assert not editor.application.isVisibleTo(editor) and not editor._application_label.isVisibleTo(editor)
+    assert not editor.passive_note.isVisibleTo(editor)  # no choice, nothing to explain
+    assert [b.active for b in editor.values()] == [False, False]
+    editor.parameter_rows["tensile_capacity"].box.setValue(120.0)
+    editor.actions()["add"].trigger()
+    assert [b.active for b in editor.values()] == [False, False, False]
+    assert editor.values()[0].values()[0] == 120.0
+    # the dialog passes it on
+    _app()
+    dialog = BoltPropertiesDialog(_bolts(), application=False)
+    try:
+        assert not dialog.editor.application_shown()
+        assert [b.active for b in dialog.editor.values()] == [False, False]
+    finally:
+        dialog.close()

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """The colours of the states of a block or a joint, the same in every view of Block (B4 of the
 interface guide; spec 014, RF-5 and RF-16; spec 015, RF-10: the selection), and the colours a block
-takes when its program gives none (spec 015).
+takes when its program gives none (spec 015; they live in :mod:`ogr_coreblock.colours`, without Qt).
 
 A state colour is fixed per theme of OGR-GUI and never goes alone: each view adds a symbol or a
 text. Each one contrasts at least 3:1 with the background of the canvas of its theme, the WCAG 2.1
@@ -11,25 +11,16 @@ minimum for graphics (``tests/test_ui_colours.py``).
 
 from __future__ import annotations
 
+# spec 015: the colour of a block whose program gives none; without Qt since the change of 2026-12-15 (2)
+# of spec 016, so that the core of a program uses it with no window
+from ogr_coreblock.colours import BLOCK_PALETTE, block_colour  # noqa: F401 (the same names here)
+
 #: state → {theme: colour}
 STATE_COLOURS: dict[str, dict[str, str]] = {
     "failure": {"light": "#c62828", "dark": "#ff6b6b"},
     # spec 015, RF-10: the edges of the selected block in the 3D view
     "selection": {"light": "#0063b1", "dark": "#4cc2ff"},
 }
-
-#: spec 015: the colour of a block whose program gives none, by its order: the palette of Okabe and
-#: Ito (2008, «Color Universal Design»), told apart by readers with colour blindness. Its eighth colour,
-#: black, is a grey here: the edges of a block are drawn in the ink of the theme, black in the light one.
-BLOCK_PALETTE: tuple[str, ...] = ("#e69f00", "#56b4e9", "#009e73", "#f0e442",
-                                  "#0072b2", "#d55e00", "#cc79a7", "#999999")
-
-
-def block_colour(index: int) -> str:
-    """The colour of the block number ``index`` (from 0) of the palette, round and round."""
-
-    return BLOCK_PALETTE[index % len(BLOCK_PALETTE)]
-
 
 def state_colour(state: str, theme: str = "light") -> str:
     """The colour of ``state`` in ``theme`` (an unknown theme is the light one); an unknown state is

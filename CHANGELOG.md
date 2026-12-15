@@ -10,6 +10,24 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: solo añade nombres y argumentos por nombre, y arregla un redondeo.
+
+- Spec 016, cambio del 2026-12-15 (2) (peticiones abiertas de OGR InfraBlock y OGR SupraBlock):
+  - `BoltPropertiesEditor` y `BoltPropertiesDialog` aceptan `application=False`: sin la fila de la aplicación,
+    y pasivas todas las propiedades (RF-25). Nuevo `application_shown()`.
+  - `ShotcreteProperty`, `ShotcretePropertiesEditor` y `ShotcretePropertiesDialog`: la lista de propiedades de
+    gunita con nombre y color, y las usadas sin poder borrarse (RF-26).
+  - `ColourButton` se exporta en `ogr_coreblock.ui.editors`.
+  - `JointOrientationTable.set_row_colours()`, la señal `rows_deleted(list)` (antes de `changed`) y
+    `set_first_number()` (RF-27 a RF-29); `row_colours()` y `first_number()` los devuelven.
+  - `ogr_coreblock.colours` con `BLOCK_PALETTE` y `block_colour`, sin Qt; `ogr_coreblock.ui.colours` da los
+    mismos objetos.
+  - `ValueBox` devuelve exactamente el valor interno que se le dio mientras no se edite (RF-30): 15 m
+    mostrados en pies volvían como 15,000000001464 m.
+  - Importar `ValueBox`, `EditorDialog`, `Units` o `ColourButton` ya no carga scipy ni matplotlib (0,2 s
+    frente a 1,6–2,1 s): el paquete de editores da sus nombres al pedirlos, y `Units` y `format_cell` viven
+    en `ui/editors/display.py`. Los nombres y las rutas de siempre siguen valiendo.
+
 ## v0.1.10 — 2026-12-15 — compatible
 
 Probada contra `main` tras el PR #56 (`992cef4`; el árbol de `acd6af6`, que se probó, solo cambia en un

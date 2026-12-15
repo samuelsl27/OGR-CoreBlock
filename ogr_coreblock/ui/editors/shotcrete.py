@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""The shotcrete dialog (spec 016, RF-17).
+"""The shotcrete dialog (spec 016, RF-17) and the list of shotcrete properties (RF-26).
 
 Thickness, shear strength and unit weight (spec 008), in the units of the user, and a help that
 estimates the shear strength from the 28-day compressive strength f'c with the simplified form of
@@ -10,6 +10,8 @@ it to this dialogue as a way to choose the datum; it is not part of the calculat
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
+
 from ogr_ui.i18n import tr
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
@@ -17,7 +19,8 @@ from PySide6.QtWidgets import QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPush
 from ogr_coreblock.units import Quantity
 
 from .fields import EditorDialog, ValueBox, live, note_label
-from .model import Shotcrete, Units, shotcrete_strength_from_compressive
+from .lists import PropertyEditor
+from .model import Shotcrete, ShotcreteProperty, Units, shotcrete_strength_from_compressive
 
 #: the formula of the help, symbols the same in every language
 CSA_FORMULA = "τ = 0.2·√f'c (MPa)"
@@ -110,3 +113,62 @@ class ShotcreteDialog(EditorDialog):
 
     def __init__(self, value: Shotcrete = Shotcrete(), parent=None, *, units: Units | None = None) -> None:
         super().__init__(ShotcreteEditor(value, units=units), lambda: tr("Shotcrete properties"), parent)
+
+
+# ------------------------------------------------------------ the shotcrete properties (RF-26)
+
+
+class ShotcretePropertiesEditor(PropertyEditor):
+    """The shotcrete properties (RF-26): the list with a name and a colour each (RF-10) and, of the one
+    chosen, the :class:`ShotcreteEditor` (RF-17). ``properties`` are :class:`~.model.ShotcreteProperty`;
+    ``used`` the keys of those the support uses, which cannot be deleted. :meth:`values` gives the
+    properties as edited (RF-4)."""
+
+    def __init__(self, properties: Sequence[ShotcreteProperty] = (), parent=None, *, units: Units | None = None,
+                 used: Iterable[str] | None = None) -> None:
+        super().__init__(properties, parent, units=units)
+        self.shotcrete = ShotcreteEditor(units=self.units)
+        layout = QVBoxLayout(self.detail)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.shotcrete)
+        self.shotcrete.changed.connect(self._edited)
+        self._start()
+        if used is not None:
+            self.set_used(used)
+
+    def kind_reason_texts(self) -> dict[str, str]:
+        return {"last": tr("A shotcrete property is always needed"),
+                "used": tr("The support uses this property: give it another one first")}
+
+    def new_name(self, number: int) -> str:
+        return tr("Shotcrete property %d") % number
+
+    def new_item(self, key: str, name: str, colour: str) -> ShotcreteProperty:
+        return ShotcreteProperty.default(key, name, colour)
+
+    def copied(self, source: ShotcreteProperty, target: ShotcreteProperty) -> ShotcreteProperty:
+        return source.replace(key=target.key, name=target.name, colour=target.colour)
+
+    def set_units(self, units: Units) -> None:
+        super().set_units(units)
+        self._loading = True
+        self.shotcrete.set_units(units)
+        self._loading = False
+
+    def load(self, item: ShotcreteProperty) -> None:
+        self.shotcrete.set_value(item.shotcrete())
+
+    def store(self, item: ShotcreteProperty) -> ShotcreteProperty:
+        return item.with_shotcrete(self.shotcrete.values())
+
+    def detail_reason(self, item: ShotcreteProperty, current: bool) -> str:
+        return self.shotcrete.invalid_reason() if current else ""
+
+
+class ShotcretePropertiesDialog(EditorDialog):
+    """The shotcrete properties in a dialog that is not modal: ``applied`` gives the properties (RF-3, RF-4)."""
+
+    def __init__(self, properties: Sequence[ShotcreteProperty] = (), parent=None, *, units: Units | None = None,
+                 used: Iterable[str] | None = None) -> None:
+        editor = ShotcretePropertiesEditor(properties, units=units, used=used)
+        super().__init__(editor, lambda: tr("Shotcrete properties"), parent)

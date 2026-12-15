@@ -269,3 +269,64 @@ def test_the_colour_button_offers_the_palette_and_says_its_colour():
         assert button.colour() == "#123456"
     finally:
         dialog.close()
+
+
+# ------------------------------------------------------------ change of 2026-12-15 (2): RF-30
+
+
+def test_a_box_gives_back_the_datum_it_was_given_until_it_is_edited():
+    from ogr_coreblock.ui.editors import Units, ValueBox
+    from ogr_coreblock.units import Quantity, UnitSystem
+
+    _app()
+    # the two cases of OGR SupraBlock (2026-12-08): 15 m in feet came back as 15.000000001464 m, and 3 kPa
+    # in ksf as 2.99999987 kPa; a dialog accepted untouched changed the datum in its ninth figure
+    imperial = Units(UnitSystem.IMPERIAL_KSF)
+    for quantity, datum, shown in ((Quantity.LENGTH, 15.0, "49.21259843 ft"), (Quantity.STRESS, 3.0, "0.0626563 ksf")):
+        box = ValueBox(quantity=quantity, units=imperial)
+        box.set_internal(datum)
+        assert box.text() == shown
+        converted = imperial.internal(box.value(), quantity)
+        assert converted != datum  # what it shows, converted back, is not the datum…
+        assert box.internal_value() == datum  # …so it gives the datum (RF-30)
+        # the units change: what is shown changes, the datum does not
+        box.set_units(Units(UnitSystem.METRIC_MPA))
+        box.set_units(imperial)
+        assert box.internal_value() == datum
+        # edited: what is typed, converted, as before
+        box.lineEdit().setText("50")
+        box.interpretText()
+        assert box.internal_value() == imperial.internal(50.0, quantity) != datum
+        # back to what the load showed: the datum again
+        box.setValue(float(shown.split()[0]))
+        assert box.internal_value() == datum
+    # a datum cut to the range is not kept: the box gives what it shows
+    box = ValueBox(quantity=Quantity.LENGTH, maximum=10.0)
+    box.set_internal(12.0)
+    assert box.internal_value() == 10.0
+
+
+def test_the_box_and_the_dialog_load_neither_the_statistics_nor_the_charts():
+    """Change of 2026-12-15 (2), from OGR SupraBlock: importing them cost 1.6–2.1 s (scipy and matplotlib),
+    when its window starts in 0.47 s without them. Each editor still loads them when it is imported."""
+
+    import subprocess
+    import sys
+
+    probe = ("import sys\n"
+             "from ogr_coreblock.ui.editors import {names}\n"
+             "heavy = ('scipy', 'matplotlib', 'ogr_coreblock.statistics')\n"
+             "print(sorted({{m.split('.')[0] if not m.startswith('ogr_') else m for m in sys.modules "
+             "if m.startswith(heavy)}}))\n")
+    light = "ValueBox, EditorDialog, Units, ColourButton"
+    done = subprocess.run([sys.executable, "-c", probe.format(names=light)], capture_output=True, text=True,
+                          check=True)
+    assert done.stdout.strip() == "[]", done.stdout
+    # an editor that needs them still has them, and every name of the package is still there
+    done = subprocess.run([sys.executable, "-c", probe.format(names="DistributionEditor, BoltPropertiesEditor")],
+                          capture_output=True, text=True, check=True)
+    assert "scipy" in done.stdout and "matplotlib" in done.stdout, done.stdout
+    from ogr_coreblock.ui import editors
+
+    assert all(getattr(editors, name) is not None for name in editors.__all__)
+    assert set(editors.__all__) <= set(dir(editors)) and editors.model.Units is editors.Units

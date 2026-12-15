@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import NamedTuple
 
 import numpy as np
-from ogr_ui.numbers import format_number, read_number
+from ogr_ui.numbers import read_number
 
 from ogr_coreblock.statistics import DEFAULT_CORRELATION, Distribution
 from ogr_coreblock.strength import MODELS, StrengthModel
@@ -32,44 +32,13 @@ from ogr_coreblock.support import (
     BoltType,
     EfficiencyMethod,
 )
-from ogr_coreblock.units import DEFAULT_DECIMALS, DEFAULT_SYSTEM, Decimals, Quantity, UnitSystem, from_internal, \
-    to_internal
+from ogr_coreblock.units import Quantity
+
+# spec 016, change of 2026-12-15 (2): in a module that loads neither the statistics nor the charts, and
+# given here with the same names
+from .display import Units, format_cell  # noqa: F401
 
 # ------------------------------------------------------------ units (RF-1)
-
-
-@dataclass(frozen=True)
-class Units:
-    """The units a number is shown in (spec 012): the ``system`` of the user and its ``decimals``. The
-    editors take and give internal values; only what is shown is converted."""
-
-    system: UnitSystem = DEFAULT_SYSTEM
-    decimals: Decimals = DEFAULT_DECIMALS
-
-    def symbol(self, quantity: Quantity) -> str:
-        """The symbol of the unit of ``quantity`` (empty without unit)."""
-
-        return self.system.symbol(quantity)
-
-    def places(self, quantity: Quantity) -> int:
-        """The decimals ``quantity`` is shown with."""
-
-        return self.decimals.of(quantity)
-
-    def shown(self, value: float, quantity: Quantity, power: float = 1.0) -> float:
-        """An internal ``value`` in the unit of the user (``power``: a compound unit, spec 012 RF-7)."""
-
-        return float(from_internal(value, quantity, self.system, power))
-
-    def internal(self, value: float, quantity: Quantity, power: float = 1.0) -> float:
-        """A ``value`` in the unit of the user, in the internal one."""
-
-        return float(to_internal(value, quantity, self.system, power))
-
-    def text(self, value: float, quantity: Quantity) -> str:
-        """An internal ``value`` written in the system with its unit (spec 012, RF-14)."""
-
-        return self.system.format(value, quantity, self.decimals)
 
 
 def quantity_of(unit: str) -> tuple[Quantity, bool]:
@@ -298,6 +267,39 @@ class Shotcrete:
         return dataclasses.replace(self, **changes)
 
 
+@dataclass(frozen=True)
+class ShotcreteProperty:
+    """A shotcrete property (spec 008, RF-17; spec 016, RF-26): ``key`` (the program's), ``name``,
+    ``colour`` (``#rrggbb``), ``thickness`` (m), shear ``strength`` (kPa) and ``unit_weight`` (kN/m³), with
+    the defaults of spec 008; ``extra`` holds what the program keeps with it."""
+
+    key: str
+    name: str
+    colour: str
+    thickness: float = SHOTCRETE_THICKNESS
+    strength: float = SHOTCRETE_STRENGTH
+    unit_weight: float = SHOTCRETE_UNIT_WEIGHT
+    extra: Mapping[str, object] = field(default_factory=dict)
+
+    @classmethod
+    def default(cls, key: str, name: str, colour: str) -> ShotcreteProperty:
+        """A new property with the defaults of spec 008 (B1)."""
+
+        return cls(key, name, colour)
+
+    def shotcrete(self) -> Shotcrete:
+        """Its thickness, strength and unit weight, as the shotcrete editor takes them (RF-17)."""
+
+        return Shotcrete(self.thickness, self.strength, self.unit_weight)
+
+    def with_shotcrete(self, value: Shotcrete) -> ShotcreteProperty:
+        return dataclasses.replace(self, thickness=value.thickness, strength=value.strength,
+                                   unit_weight=value.unit_weight)
+
+    def replace(self, **changes) -> ShotcreteProperty:
+        return dataclasses.replace(self, **changes)
+
+
 def shotcrete_strength_from_compressive(compressive: float) -> float:
     """An estimate of the shear strength of shotcrete from its 28-day compressive strength f'c, both in
     kPa: τ = 0.2·√f'c with both in MPa, the simplified form of the Canadian standard CSA A23.3, cited by
@@ -425,15 +427,6 @@ def parse_rows(text: str, columns: Sequence[PasteColumn], start: int = 0) -> Pas
         else:
             issues.append(PasteIssue(number, reason, ", ".join(cells)))
     return PasteResult(tuple(rows), tuple(issues), extra)
-
-
-def format_cell(value: float, decimals: int) -> str:
-    """A number as a copied cell is written: a decimal point and no trailing zeros."""
-
-    text = format_number(value, decimals)
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return "0" if text in ("-0", "") else text
 
 
 # ------------------------------------------------------------ the CSV of a user-defined bolt (RF-15)
