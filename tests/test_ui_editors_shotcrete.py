@@ -66,3 +66,86 @@ def test_the_dialog_applies_the_shotcrete():
         assert got == [Shotcrete(0.2, 1000.0, 24.0)] and not dialog.isVisible()
     finally:
         dialog.close()
+
+
+# ------------------------------------------------------------ change of 2026-12-15 (2): RF-26
+
+
+def _properties():
+    from ogr_coreblock.ui.editors.model import ShotcreteProperty
+
+    return (ShotcreteProperty.default("s1", "Shotcrete 1", "#c9a227"),
+            ShotcreteProperty("s2", "Shotcrete 2", "#6b8e23", thickness=0.2, strength=1500.0, unit_weight=24.0))
+
+
+def test_the_shotcrete_properties_are_a_list_with_a_name_and_a_colour_and_the_editor_of_the_one_chosen():
+    from ogr_coreblock.ui.editors.model import Shotcrete, ShotcreteProperty
+    from ogr_coreblock.ui.editors.shotcrete import ShotcretePropertiesEditor
+
+    _app()
+    # the defaults of spec 008
+    assert ShotcreteProperty.default("k", "n", "#000000").shotcrete() == Shotcrete()
+    editor = ShotcretePropertiesEditor(_properties())
+    assert editor.list.count() == 2 and editor.list.item(1).text() == "Shotcrete 2"
+    assert editor.shotcrete.values() == Shotcrete()
+    editor.list.setCurrentRow(1)
+    assert editor.shotcrete.values() == Shotcrete(0.2, 1500.0, 24.0)
+    # an edit of the editor is an edit of the property chosen, and only of it
+    editor.shotcrete.thickness.setValue(0.25)
+    editor.colour.set_colour("#4682b4")
+    editor.name.setText("Lining")
+    first, second = editor.values()
+    assert first == _properties()[0]
+    assert (second.key, second.name, second.colour, second.thickness, second.strength, second.unit_weight) == (
+        "s2", "Lining", "#4682b4", 0.25, 1500.0, 24.0)
+    # added with the defaults; copied without its key, name and colour
+    editor.actions()["add"].trigger()
+    added = editor.values()[-1]
+    assert added.name == "Shotcrete property 3" and added.shotcrete() == Shotcrete()
+    editor.list.setCurrentRow(1)
+    editor.copy_values_to(added.key)
+    copied = editor.values()[-1]
+    assert copied.shotcrete() == Shotcrete(0.25, 1500.0, 24.0) and copied.name == "Shotcrete property 3"
+    # an invalid field says why, with the name of its property
+    editor.list.setCurrentRow(0)
+    editor.shotcrete.thickness.lineEdit().setText("-1")
+    assert editor.invalid_reason().startswith("Shotcrete 1: ")
+
+
+def test_a_shotcrete_property_the_support_uses_cannot_be_deleted():
+    from ogr_coreblock.ui.editors.shotcrete import ShotcretePropertiesEditor
+
+    _app()
+    editor = ShotcretePropertiesEditor(_properties(), used={"s1"})
+    delete = editor.actions()["delete"]
+    editor.list.setCurrentRow(0)
+    assert not delete.isEnabled() and "uses this property" in delete.statusTip()
+    editor.list.setCurrentRow(1)
+    assert delete.isEnabled()
+    delete.trigger()
+    assert [p.key for p in editor.values()] == ["s1"]
+    assert not delete.isEnabled() and delete.statusTip() == "A shotcrete property is always needed"
+
+
+def test_the_dialog_applies_the_shotcrete_properties():
+    from ogr_coreblock.ui.editors import ShotcretePropertiesDialog
+
+    _app()
+    dialog = ShotcretePropertiesDialog(_properties(), units=None, used={"s1"})
+    got = []
+    dialog.applied.connect(got.append)
+    dialog.show()
+    try:
+        assert dialog.windowTitle() == "Shotcrete properties" and not dialog.isModal()
+        dialog.editor.shotcrete.strength.setValue(1200.0)
+        dialog.buttons.button(QDialogButtonBox.Apply).click()
+        assert got[-1][0].strength == 1200.0 and dialog.isVisible()
+    finally:
+        dialog.close()
+
+
+def test_the_colour_button_is_public():
+    from ogr_coreblock.ui import editors
+    from ogr_coreblock.ui.editors.fields import ColourButton
+
+    assert editors.ColourButton is ColourButton and "ColourButton" in editors.__all__

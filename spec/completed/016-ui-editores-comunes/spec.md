@@ -339,6 +339,76 @@ ellas), como pedía OGR SupraBlock; sin el arreglo falla. El ángulo máximo, co
 τ = σn·tan(min(JRC·log₁₀(JCS/σn) + φr, θmax)) (Barton y Choubey 1977; Hoek 2007, cap. 4), con JRC 20, JCS
 30000 kPa y φr 30°, donde el ángulo pasa de 70° por debajo de σn = 300 kPa, dentro del rango de la gráfica.
 
+## Cambio 2026-12-15 (2): los pedidos abiertos de los dos programas (RF-25 a RF-30)
+
+[PEDIDO 2026-12-15 por la propietaria: «podemos solventar el resto de avisos para coreblock», y su «Sí,
+adelante» al plan.] Seis peticiones, en `../../Promps/`, que seguían abiertas:
+
+1. **Bulones sin activo ni pasivo** (`2026_12_09_infrablock_pide_coreblock_editores_de_sostenimiento.md`, punto 1).
+   En un túnel los bulones son siempre pasivos; OGR InfraBlock escondía desde fuera el desplegable y su
+   etiqueta privada.
+   - **RF-25** (opcional): DONDE el programa no use la aplicación activa, EL SISTEMA no mostrará la fila de
+     la aplicación del editor de bulones y dará pasiva toda propiedad que devuelva.
+2. **Lista de gunitas** (mismo pedido, punto 2). El programa de túneles tiene una lista de propiedades de
+   gunita con nombre y color; OGR InfraBlock la hacía en su ventana alrededor del `ShotcreteEditor` común.
+   - **RF-26** (ubicuo): EL SISTEMA tendrá un editor y un diálogo de propiedades de gunita: la lista con
+     nombre y color de RF-10 (añadir, borrar, copiar valores a otra, subir, bajar, mostrar solo las usadas;
+     una usada no se borra) y, de la elegida, los campos de RF-17.
+   - Su dato es `ShotcreteProperty`: `key`, `name`, `colour`, `thickness` (m), `strength` (kPa),
+     `unit_weight` (kN/m³) y `extra`, con los valores por defecto de la spec 008.
+3. **`ColourButton` público** (mismo pedido, punto 3): se exporta en `ogr_coreblock.ui.editors`.
+4. **Color por fila y aviso de filas borradas** (`2026_12_08_infrablock_pide_coreblock_color_de_fila.md`).
+   - **RF-27** (opcional): DONDE el programa dé un color a cada fila de la tabla de orientaciones, EL SISTEMA
+     pintará un cuadrado de ese color junto al número de la fila, que sigue escrito (B4: se distingue sin
+     color). La tabla no guarda los colores con las filas: el programa los vuelve a dar cuando cambian.
+   - **RF-28** (evento): CUANDO se borren filas de la tabla, EL SISTEMA dirá cuáles (sus índices desde 0,
+     en orden) antes de avisar del cambio.
+5. **Numerar desde otro número** (`2026_12_08_suprablock_pide_coreblock_tabla_numerada_y_paleta.md`, punto 1).
+   - **RF-29** (opcional): DONDE el programa numere las juntas en todo el proyecto, EL SISTEMA numerará las
+     filas de la tabla desde el número que le dé (por defecto 1). Solo cambia el número de la cabecera.
+6. **La paleta sin Qt** (mismo pedido, punto 2). `BLOCK_PALETTE` y `block_colour` pasan a
+   `ogr_coreblock.colours`, sin Qt, para que el núcleo de un programa dé color sin ventana;
+   `ogr_coreblock.ui.colours` los sigue dando con el mismo nombre.
+7. **Una caja no redondea el dato** (mismo pedido, punto 3; regla 6: OGR SupraBlock lo comunicó el
+   2026-12-08 sin corregirlo). La caja enseña 8 decimales en la unidad del usuario y devolvía lo enseñado
+   convertido: 15 m en pies volvía como 15,000000001464 m, y un diálogo aceptado sin tocar nada cambiaba el
+   dato en la novena cifra. Lo que ya decía su documentación pasa a requisito:
+   - **RF-30** (ubicuo): EL SISTEMA devolverá de cada caja numérica exactamente el valor interno que se le
+     dio mientras no se edite su texto, también al cambiar las unidades.
+8. **Editores ligeros de importar** (`2026_12_08_suprablock_pide_coreblock_editores_ligeros.md`, punto 1).
+   Importar la caja numérica cargaba la estadística (scipy) y las gráficas (matplotlib): medido el
+   2026-12-15, 1,6–2,1 s, cuando la ventana de OGR SupraBlock arranca en 0,47 s sin ellas. Requisito no
+   funcional: importar `ValueBox`, `EditorDialog`, `Units` y `ColourButton` no carga scipy ni matplotlib; cada
+   editor los carga cuando se importa él.
+
+Decisiones del cambio:
+
+- **`application=False`** en `BoltPropertiesEditor` y `BoltPropertiesDialog` (por defecto `True`, como hasta
+  ahora). Pasiva también la propiedad que llegue activa: el editor devuelve lo que el programa puede usar.
+  Descartado: dejar el desplegable deshabilitado: ocupa sitio y pide un motivo que no aporta nada.
+- **`ShotcretePropertiesEditor` sobre `PropertyEditor`**, como el de bulones; el detalle es el
+  `ShotcreteEditor` de RF-17. Descartado: un parámetro de lista en `ShotcreteEditor`: cambiaría lo que
+  devuelve un editor ya publicado.
+- **`set_row_colours(colours)`**: una secuencia con un `#rrggbb` o `None` por fila (la que falte, sin color).
+  Descartado: una función número → color: la tabla tendría que llamarla al pintar, y un error del programa
+  saldría al pintar la cabecera.
+- **`rows_deleted`** se emite también si las filas las borra el programa con `delete_rows`. Solo lo emite el
+  borrado: pegar o `set_rows` sustituyen la tabla y el programa ya sabe qué da.
+- **`set_first_number(n)`**: entero ≥ 1; otro valor es `ValueError`. Afecta al número de la cabecera y a los
+  motivos que citan una fila; no a los índices de la interfaz, que siguen desde 0.
+- **La caja recuerda el valor interno cargado** y lo devuelve mientras el número enseñado sea el que dejó la
+  carga. Si se teclea, vale lo tecleado convertido, como antes.
+- **Importaciones diferidas**: el paquete `ogr_coreblock.ui.editors` da sus nombres al pedirlos (PEP 562) en
+  vez de importar todos los módulos, y `Units` y `format_cell` pasan a `ui/editors/display.py`, que no carga
+  la estadística; `model.py` los sigue dando con el mismo nombre (son los mismos objetos). Medido después:
+  0,2 s. Lo comprueba un test que importa la caja en un proceso limpio. Descartado: diferir scipy dentro de
+  `ogr_coreblock.statistics`: tocaría el cálculo de la spec 010 por un tiempo de arranque de la interfaz.
+- Compatible: solo añade nombres y argumentos por nombre. Irá en la `v0.1.11`.
+
+Validación: cada RF con su test que mueve el número (regla 7). RF-30 con los dos casos de OGR SupraBlock
+(15 m en pies y 3 kPa en ksf vuelven idénticos). La importación ligera, con `sys.modules` en un proceso
+nuevo.
+
 ## Dudas abiertas
 
 Ninguna.

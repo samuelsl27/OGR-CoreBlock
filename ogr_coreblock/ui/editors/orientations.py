@@ -95,6 +95,9 @@ class _RowsModel(QAbstractTableModel):
         self._table = table
         self.rows: list[JointRow] = []
         self.columns: list[_Column] = []
+        #: the number of the first row (RF-29) and the colour of each row (RF-27), as the program gives them
+        self.first_number = 1
+        self.row_colours: tuple[str | None, ...] = ()
 
     # ---- shape
     def rowCount(self, parent=QModelIndex()) -> int:  # noqa: N802 (Qt API)
@@ -113,10 +116,14 @@ class _RowsModel(QAbstractTableModel):
         return self.columns[index]
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):  # noqa: N802 (Qt API)
+        if orientation == Qt.Vertical and role == Qt.DecorationRole:
+            # RF-27: a square of the colour of the row beside its number, which stays (B4)
+            colour = self.row_colours[section] if section < len(self.row_colours) else None
+            return swatch(colour) if colour else None
         if role != Qt.DisplayRole:
             return None
         if orientation == Qt.Vertical:
-            return str(section + 1)
+            return str(section + self.first_number)
         return self._table.header(self.columns[section])
 
     # ---- values
@@ -239,9 +246,13 @@ class JointOrientationTable(QWidget):
     ``set_properties`` takes the joint properties (anything with ``key``, ``name`` and ``colour``, as
     :class:`~.model.JointProperty`); ``set_rows`` and :meth:`rows` take and give
     :class:`~.model.JointRow`; ``set_extra_columns`` adds the program's columns; ``set_statistics``
-    shows the columns of a probabilistic analysis. ``changed`` is emitted at every edit."""
+    shows the columns of a probabilistic analysis. ``changed`` is emitted at every edit. A program may
+    give each row a colour (``set_row_colours``, RF-27), hear which rows are deleted (``rows_deleted``,
+    RF-28) and number the rows from another number (``set_first_number``, RF-29)."""
 
     changed = Signal()
+    #: the indices (from 0, in order) of the rows just deleted, before ``changed`` (RF-28)
+    rows_deleted = Signal(list)
 
     def __init__(self, parent=None, *, units: Units | None = None) -> None:
         super().__init__(parent)
@@ -499,13 +510,38 @@ class JointOrientationTable(QWidget):
 
         return tuple(self.model.rows)
 
+    def set_row_colours(self, colours: Sequence[str | None]) -> None:
+        """A colour ``#rrggbb`` (or ``None``) for each row, shown as a square beside its number (RF-27); a
+        row beyond the sequence has none. The table does not keep them with the rows: give them again when
+        the rows change."""
+
+        self.model.row_colours = tuple(colours)
+        if self.model.rows:
+            self.model.headerDataChanged.emit(Qt.Vertical, 0, len(self.model.rows) - 1)
+
+    def row_colours(self) -> tuple[str | None, ...]:
+        return self.model.row_colours
+
+    def set_first_number(self, number: int) -> None:
+        """Number the rows from ``number`` (RF-29; by default 1): the header and the reasons that name a
+        row. The indices of the interface still count from 0. Not an integer ≥ 1: ``ValueError``."""
+
+        if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+            raise ValueError(f"the first number of the rows must be an integer from 1, not {number!r}")
+        self.model.first_number = number
+        if self.model.rows:
+            self.model.headerDataChanged.emit(Qt.Vertical, 0, len(self.model.rows) - 1)
+
+    def first_number(self) -> int:
+        return self.model.first_number
+
     def values(self) -> OrientationValues:
         return OrientationValues(self.rows(), self._statistics, self._fisher)
 
     def invalid_reason(self) -> str:
         """Why the rows cannot be applied (a row without a property), or an empty string."""
 
-        for number, row in enumerate(self.model.rows, 1):
+        for number, row in enumerate(self.model.rows, self.model.first_number):
             if row.property not in self._properties:
                 return tr("Row %d: choose a joint property") % number
         return ""
@@ -634,6 +670,7 @@ class JointOrientationTable(QWidget):
         self.model.beginResetModel()
         self.model.rows = [row for i, row in enumerate(self.model.rows) if i not in rows]
         self.model.endResetModel()
+        self.rows_deleted.emit(sorted(rows))  # RF-28: which ones, before the change
         self.changed.emit()
 
     def assign_property(self, key: str | None = None) -> None:

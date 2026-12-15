@@ -417,10 +417,15 @@ class _Slot:
 class BoltPropertiesEditor(PropertyEditor):
     """The bolt properties (RF-13–RF-16): ``bolts`` are :class:`~.model.BoltProperty`; ``used`` the keys of
     those the patterns use; ``standard`` the active design standard. :meth:`values` gives the properties as
-    edited (RF-4)."""
+    edited (RF-4). With ``application=False`` the row of the force application is not shown and every
+    property is passive (RF-25: in a tunnel bolts are always passive)."""
 
     def __init__(self, bolts: Sequence[BoltProperty] = (), parent=None, *, units: Units | None = None,
-                 used: Iterable[str] | None = None, standard: DesignStandard = NONE) -> None:
+                 used: Iterable[str] | None = None, standard: DesignStandard = NONE,
+                 application: bool = True) -> None:
+        self._application = bool(application)
+        if not self._application:  # RF-25: the editor gives what the program can use
+            bolts = [bolt.replace(active=False) for bolt in bolts]
         super().__init__(bolts, parent, units=units)
         self._standard = standard
         self._kind_label = QLabel()
@@ -455,6 +460,8 @@ class BoltPropertiesEditor(PropertyEditor):
         row += 1
         grid.addWidget(self._application_label, row, 0)
         grid.addWidget(self.application, row, 1)
+        self._application_label.setVisible(self._application)
+        self.application.setVisible(self._application)
         row += 1
         grid.addWidget(self.use_efficiency, row, 0)
         grid.addWidget(self.efficiency, row, 1)
@@ -551,7 +558,13 @@ class BoltPropertiesEditor(PropertyEditor):
         return tr("Bolt property %d") % number
 
     def new_item(self, key: str, name: str, colour: str) -> BoltProperty:
-        return BoltProperty.default(key, name, colour)
+        item = BoltProperty.default(key, name, colour)
+        return item if self._application else item.replace(active=False)
+
+    def application_shown(self) -> bool:
+        """Whether the editor offers the active application (RF-25)."""
+
+        return self._application
 
     def copied(self, source: BoltProperty, target: BoltProperty) -> BoltProperty:
         return source.replace(key=target.key, name=target.name, colour=target.colour)
@@ -604,7 +617,7 @@ class BoltPropertiesEditor(PropertyEditor):
             values[4] = math.inf
         parameters = dict(item.parameters)
         parameters[kind] = tuple(values)
-        return item.replace(kind=kind, parameters=parameters, active=bool(self.application.currentData()),
+        return item.replace(kind=kind, parameters=parameters, active=self._application and bool(self.application.currentData()),
                             use_efficiency=self.use_efficiency.isChecked(),
                             efficiency=EfficiencyMethod(self.efficiency.currentData()),
                             use_shear=self.use_shear.isChecked(), table=self.user_table.points())
@@ -672,7 +685,8 @@ class BoltPropertiesEditor(PropertyEditor):
         self.shear.setEnabled(item.use_shear)
         self.shear.setToolTip("" if item.use_shear else tr("Only when the shear capacity is used"))
         self.user_table.setVisible(kind == BoltType.USER_DEFINED)
-        self.passive_note.setVisible(not item.active)  # B11
+        # B11; without the choice (RF-25) there is nothing to explain
+        self.passive_note.setVisible(self._application and not item.active)
         self.picture.setPixmap(bolt_picture(kind))
         self.picture.setToolTip(bolt_type_name(kind))
 
@@ -723,8 +737,9 @@ class BoltPropertiesDialog(EditorDialog):
     """The bolt properties in a dialog that is not modal: ``applied`` gives the properties (RF-3, RF-4)."""
 
     def __init__(self, bolts: Sequence[BoltProperty] = (), parent=None, *, units: Units | None = None,
-                 used: Iterable[str] | None = None, standard: DesignStandard = NONE) -> None:
-        editor = BoltPropertiesEditor(bolts, units=units, used=used, standard=standard)
+                 used: Iterable[str] | None = None, standard: DesignStandard = NONE,
+                 application: bool = True) -> None:
+        editor = BoltPropertiesEditor(bolts, units=units, used=used, standard=standard, application=application)
         super().__init__(editor, lambda: tr("Bolt properties"), parent)
 
 

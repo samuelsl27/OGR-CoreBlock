@@ -598,12 +598,16 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.ui.view3d.rendering_available", "type"),
     Entry("ogr_coreblock.ui.view3d.set_rendering_allowed", "type"),
     Entry("ogr_coreblock.ui.colours.BLOCK_PALETTE", "constant"),
+    # change of 2026-12-15 (2) of spec 016: the palette without Qt, for the core of a program
+    Entry("ogr_coreblock.colours.BLOCK_PALETTE", "constant"),
+    Entry("ogr_coreblock.colours.block_colour", "type"),
     # spec 016: the common editors, only with the [gui] extra, as specs 014 and 015; interface pieces and
     # their data, not calculations: no batches
     Entry("ogr_coreblock.ui.editors.BoltPropertiesDialog", "type"),
     Entry("ogr_coreblock.ui.editors.BoltPropertiesEditor", "type"),
     Entry("ogr_coreblock.ui.editors.BoltProperty", "type"),
     Entry("ogr_coreblock.ui.editors.Chart", "type"),
+    Entry("ogr_coreblock.ui.editors.ColourButton", "type"),  # change of 2026-12-15 (2) of spec 016
     Entry("ogr_coreblock.ui.editors.DesignStandardDialog", "type"),
     Entry("ogr_coreblock.ui.editors.DesignStandardEditor", "type"),
     Entry("ogr_coreblock.ui.editors.DistributionDialog", "type"),
@@ -622,6 +626,10 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.ui.editors.Shotcrete", "type"),
     Entry("ogr_coreblock.ui.editors.ShotcreteDialog", "type"),
     Entry("ogr_coreblock.ui.editors.ShotcreteEditor", "type"),
+    # change of 2026-12-15 (2) of spec 016: the list of shotcrete properties (RF-26)
+    Entry("ogr_coreblock.ui.editors.ShotcreteProperty", "type"),
+    Entry("ogr_coreblock.ui.editors.ShotcretePropertiesDialog", "type"),
+    Entry("ogr_coreblock.ui.editors.ShotcretePropertiesEditor", "type"),
     Entry("ogr_coreblock.ui.editors.StandardChoice", "type"),
     Entry("ogr_coreblock.ui.editors.Units", "type"),
     Entry("ogr_coreblock.ui.editors.UserBoltTable", "type"),

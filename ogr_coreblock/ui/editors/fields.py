@@ -42,7 +42,7 @@ from ogr_coreblock.units import Quantity
 
 from ..colours import BLOCK_PALETTE
 from ..entry_selection import EntrySelection
-from .model import Units, format_cell
+from .display import Units, format_cell
 
 # ------------------------------------------------------------ the language, live (RF-23)
 
@@ -76,9 +76,9 @@ _BIG = 1e15
 class ValueBox(NumberBox):
     """A number with the unit of the user next to it (RF-1), in the internal unit for the program.
 
-    It shows what it holds with up to 8 decimals and no trailing zeros, so going through a box never
-    rounds a datum (the decimals of spec 012 are those of the results). ``minimum`` and ``maximum``
-    are internal; an open end (``include_…`` false: φ < 90°, JCS > 0) is said in line. ``power`` is
+    It shows what it holds with up to 8 decimals and no trailing zeros, and gives back the internal value
+    it was given while that is what it shows (RF-30), so going through a box never rounds a datum (the
+    decimals of spec 012 are those of the results). ``minimum`` and ``maximum`` are internal; an open end (``include_…`` false: φ < 90°, JCS > 0) is said in line. ``power`` is
     that of a compound unit (the a of the power curve: 1 − b), whose symbol takes ``compound``
     (``"^(1−b)"``). It selects its text on entering and
     gives Escape back only when nothing is left to undo in it (B8)."""
@@ -96,7 +96,10 @@ class ValueBox(NumberBox):
         self._power = float(power)
         self._range = (float(minimum), float(maximum), bool(include_minimum), bool(include_maximum))
         self._reason = ""
-        self._internal = 0.0
+        # RF-30: the internal value last loaded and the number it showed; while the box shows that
+        # number, it gives that value back as it was, not the number converted back
+        self._internal: float | None = None
+        self._loaded_shown = math.nan
         self.setDecimals(8)
         self.setAccelerated(True)
         self._apply_units()
@@ -146,16 +149,25 @@ class ValueBox(NumberBox):
 
     # ---- value
     def internal_value(self) -> float:
-        """The value in the internal unit."""
+        """The value in the internal unit: the one loaded, exactly, while the box shows what the load
+        showed (RF-30: going through a box never rounds a datum); else what it shows, converted."""
 
+        if self._internal is not None and self.value() == self._loaded_shown:
+            return self._internal
         return self._units.internal(self.value(), self._quantity, self._power)
 
     def set_internal(self, value: float) -> None:
         """Show the internal ``value``, without emitting ``valueChanged`` (a load is not an edit)."""
 
+        value = float(value)
+        shown = self._shown(value)
         blocked = self.blockSignals(True)
-        self.setValue(self._shown(float(value)))
+        self.setValue(shown)
         self.blockSignals(blocked)
+        # kept only if the box shows it, rounded to its decimals, and not cut to its range
+        kept = math.isfinite(value) and self.value() == round(shown, self.decimals())
+        self._internal = value if kept else None
+        self._loaded_shown = self.value()
         self._committed = self.value()
         self._check()
 

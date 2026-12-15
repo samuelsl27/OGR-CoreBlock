@@ -63,3 +63,12 @@ def test_the_block_palette_is_that_of_okabe_and_ito():
     assert BLOCK_PALETTE == ("#e69f00", "#56b4e9", "#009e73", "#f0e442",
                              "#0072b2", "#d55e00", "#cc79a7", "#999999")
     assert block_colour(0) == "#e69f00" and block_colour(9) == "#56b4e9"
+
+
+def test_the_interface_gives_the_palette_of_the_core():
+    """Spec 016, change of 2026-12-15 (2): the same objects, so that a program may use either."""
+
+    import ogr_coreblock.colours as core
+    import ogr_coreblock.ui.colours as ui
+
+    assert ui.BLOCK_PALETTE is core.BLOCK_PALETTE and ui.block_colour is core.block_colour

@@ -183,6 +183,10 @@ ES_EDITORS: dict[str, str] = {
     "Bolt property %d": "Propiedad de bulón %d",
     "A bolt property is always needed": "Siempre hace falta una propiedad de bulón",
     "Bolt patterns use this property: give them another one first": "Hay patrones de bulones con esta propiedad: dales antes otra",
+    # change of 2026-12-15 (2): the list of shotcrete properties (RF-26)
+    "Shotcrete property %d": "Propiedad de gunita %d",
+    "A shotcrete property is always needed": "Siempre hace falta una propiedad de gunita",
+    "The support uses this property: give it another one first": "El sostenimiento usa esta propiedad: dale antes otra",
     "Bolt type:": "Tipo de bulón:",
     "Simple bolt force": "Fuerza simple",
     "Mechanically anchored": "Anclado mecánicamente",
