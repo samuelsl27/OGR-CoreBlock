@@ -170,7 +170,7 @@ Veredicto: **completa**. No queda nada pendiente: la carpeta pasa a `spec/comple
 ## Cambio del 2026-12-15: la primera tecla de una celda y el ángulo máximo de Barton-Bandis
 
 - [x] **T14** Test primero, con eventos reales: en una `JointOrientationTable` mostrada, clic en la dirección de
-  buzamiento y «70», «125.5» y «-3» tecla a tecla con `QTest.qWait(20)`; con doble clic y con F2, el valor
+  buzamiento y «70», «125.5» y «-3» tecla a tecla con `QTest.qWait(20)`; con doble clic y con la tecla de edición (F2; Intro en macOS), el valor
   seleccionado entero. Y las tres cajas con selección aplazada: con una tecla antes de la selección, queda lo
   tecleado; sin tecla, seleccionado. — B8
   - Hecho cuando: los dos tests fallan sin el arreglo («0°» en vez de «70°») y pasan con él.
@@ -188,7 +188,7 @@ F `test_ui_editors_fields.py`, O `test_ui_editors_orientations.py`, J `test_ui_e
 
 | RF | Tests | Resultado |
 |---|---|---|
-| B8 (precisado) | O `test_a_cell_opened_by_a_key_keeps_that_key_and_one_opened_otherwise_selects_its_value` (clic: «70°», «125.5°», «-3°»; doble clic y F2: «125» seleccionado); F `test_a_box_entered_and_typed_at_once_keeps_what_was_typed` (`ValueBox`, `AngleBox`, `PercentBox`); F `test_a_value_box_selects_its_text_on_entering_and_escape_undoes_only_it` (sin cambios) | verde |
+| B8 (precisado) | O `test_a_cell_opened_by_a_key_keeps_that_key_and_one_opened_otherwise_selects_its_value` (clic: «70°», «125.5°», «-3°»; doble clic y tecla de edición, F2 o Intro en macOS: «125» seleccionado); F `test_a_box_entered_and_typed_at_once_keeps_what_was_typed` (`ValueBox`, `AngleBox`, `PercentBox`); F `test_a_value_box_selects_its_text_on_entering_and_escape_undoes_only_it` (sin cambios) | verde |
 | RF-24 | J `test_the_largest_angle_of_barton_bandis_moves_the_curve_and_the_tangent` (curva a 1e-9 con y sin tope; tangente a 100 kPa: τ = 100·tan 70° = 274,75 kPa, cᵢ = 0, φᵢ = 70°; vuelve con None; `ValueError` con 0, 90, NaN y −5; el diálogo lo pasa) | verde |
 
 Suite (2026-12-15), en paralelo con los tests de tiempos: `Passed: 1219  Failed: 0  Skipped: 0`.

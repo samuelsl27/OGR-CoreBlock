@@ -11,6 +11,7 @@ reason), RF-3 and RF-4 (the dialog).
 from __future__ import annotations
 
 import math
+import sys
 
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QKeyEvent, QMouseEvent
@@ -219,8 +220,11 @@ def _typed_in_a_cell(table, how, text):
     QTest.qWait(20)
     if how == "double":
         QTest.mouseDClick(view.viewport(), Qt.LeftButton, Qt.NoModifier, centre)
-    elif how == "f2":
-        QTest.keyClick(QApplication.focusWidget(), Qt.Key_F2)
+    elif how == "edit key":
+        # the edit key of the platform: Qt opens a cell with F2, and with Return on macOS
+        # (QAbstractItemView::keyPressEvent, EditKeyPressed)
+        key = Qt.Key_Return if sys.platform == "darwin" else Qt.Key_F2
+        QTest.keyClick(QApplication.focusWidget(), key)
     QTest.qWait(20)
     def line():  # the line of the editor, whichever of the two has the focus
         widget = QApplication.focusWidget()
@@ -245,7 +249,7 @@ def test_a_cell_opened_by_a_key_keeps_that_key_and_one_opened_otherwise_selects_
             assert _typed_in_a_cell(table, "click", text) == (None, text + "°")
             QTest.keyClick(QApplication.focusWidget(), Qt.Key_Escape)
             QTest.qWait(20)
-            for how in ("double", "f2"):  # B8 as it was: the value selected whole, then replaced
+            for how in ("double", "edit key"):  # B8 as it was: the value selected whole, then replaced
                 assert _typed_in_a_cell(table, how, text) == ("125", text + "°"), how
                 QTest.keyClick(QApplication.focusWidget(), Qt.Key_Escape)
                 QTest.qWait(20)
