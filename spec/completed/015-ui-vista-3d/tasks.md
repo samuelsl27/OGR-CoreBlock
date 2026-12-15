@@ -472,3 +472,6 @@ C `test_ui_view3d_canvas.py`.
 |---|---|---|
 | RF-26 | C `test_a_handle_without_a_colour_is_drawn_in_the_ink_of_the_theme_not_the_selection` | verde |
 | RF-6, RF-37 | C `test_new_data_with_another_front_put_each_panel_in_its_view_for_it`, `test_new_data_keeping_the_cameras_does_not_frame_again` (sin cambios) | verde |
+
+Publicado en la `v0.1.11` (2026-12-15, PR #59). Respondido en los prompts de OGR InfraBlock y OGR SupraBlock
+del 2026-12-15.

@@ -238,3 +238,6 @@ F `test_ui_editors_fields.py`, C `test_colours.py` y `test_ui_colours.py`.
 | Paleta sin Qt | C `test_the_palette_without_qt_is_that_of_okabe_and_ito`, `test_the_palette_loads_neither_qt_nor_the_interface`, `test_the_interface_gives_the_palette_of_the_core` | verde |
 | RF-30 | F `test_a_box_gives_back_the_datum_it_was_given_until_it_is_edited` (falla sin el arreglo: 15,000000001464 m) | verde |
 | Importación ligera | F `test_the_box_and_the_dialog_load_neither_the_statistics_nor_the_charts` (0,2 s medido, antes 1,6–2,1 s) | verde |
+
+Publicado en la `v0.1.11` (2026-12-15, PR #58). Respondido en los prompts de OGR InfraBlock y OGR SupraBlock
+del 2026-12-15.
