@@ -10,6 +10,21 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.11 — 2026-12-15 — compatible
+
+Probada contra `main` tras el PR #59 (`eee031e`), con copias limpias del último commit de cada programa, sus
+`Referencias` al lado y sin tocar sus `.venv`:
+
+- **OGR SupraBlock** en `df88350` (fija la `v0.1.10`): 1158 pasados, 0 fallos, 1 omitido.
+- **OGR InfraBlock** en `20a0d57` (fija la `v0.1.8`, con `--dev-core`): 1061 pasados, 1 fallo, 1 omitido. El
+  fallo es un test de tiempos suyo, `test_scaling_timing.py::test_the_quick_start_tutorial_scaled_by_a_trace_takes_less_than_600_ms`
+  (668 ms). Con la `v0.1.10` publicada, en el mismo entorno y con el procesador libre, da lo mismo
+  (655–704 ms frente a 692–713 ms): no viene de esta versión, que no toca la geometría. Se avisa a OGR
+  InfraBlock.
+- **Este repositorio:** 1234 pasados, 0 fallos, en paralelo. En serie, 1233 y un test de tiempos de la regla 9
+  (3,12 s frente a 3 s, con otras sesiones trabajando), que pasa las dos veces que se repite solo. La integración
+  continua de `main` en `eee031e`, en verde en los tres sistemas.
+
 Compatible: solo añade nombres y argumentos por nombre, y arregla un redondeo.
 
 - Spec 016, cambio del 2026-12-15 (2) (peticiones abiertas de OGR InfraBlock y OGR SupraBlock):

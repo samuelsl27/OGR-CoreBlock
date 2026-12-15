@@ -1,7 +1,7 @@
 # Roadmap
 
 > Estado (2026-12-15): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.9`. Una spec nueva, o un cambio de una hecha,
+> última versión es la `v0.1.11`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -63,6 +63,11 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.8`** (2026-12-14) — la limpieza de ventanas entre tests borra cada
   ventana con lo suyo (001).
 - **`v0.1.9`** (2026-12-15) — spec 018 y el extra `[gui]` con `ogr-gui` `v0.2.2`.
+- **`v0.1.10`** (2026-12-15) — la vista 3D vuelve a repintarse (015), la primera tecla de una celda y el
+  ángulo máximo de Barton-Bandis en el editor (016).
+- **`v0.1.11`** (2026-12-15) — los pedidos abiertos de los dos programas: editores de bulones sin
+  aplicación, lista de gunitas, color, aviso y número de las filas, paleta sin Qt, la caja que no redondea
+  y editores ligeros (016); el color por defecto de un asa y las cámaras con otro frente (015).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -244,7 +249,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   R01-26): cada cambio de la escena vuelve a repintar la vista, roto desde la `v0.1.3`; publicado en la `v0.1.10` (PR #56).
   Cambio del 2026-12-15 (2) **implementado** (T40–T41, dos cabos de la respuesta de OGR InfraBlock a la
   `v0.1.3`): un asa sin color se dibuja con la tinta del tema, y unos datos con otro rumbo del frente ponen
-  cada panel en su vista para él; compatible, sin publicar.
+  cada panel en su vista para él; compatible, publicado en la `v0.1.11` (PR #59).
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de
@@ -260,7 +265,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-15 (2) **implementado** (T17–T22, seis peticiones abiertas de los dos programas): bulones
   sin activo ni pasivo (RF-25), la lista de gunitas (RF-26), `ColourButton` público, color por fila,
   filas borradas y numeración de la tabla (RF-27 a RF-29), la paleta sin Qt, la caja que no redondea
-  (RF-30) y los editores ligeros de importar; compatible, sin publicar.
+  (RF-30) y los editores ligeros de importar; compatible, publicado en la `v0.1.11` (PR #58).
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;

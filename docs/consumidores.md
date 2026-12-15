@@ -9,7 +9,7 @@ Lo comprueba `tests/test_release.py` (spec 001, RF-25).
 
 | Programa | Repositorio | Fija | Desde | Suite |
 |---|---|---|---|---|
-| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.9` | 2026-12-15, `a74e459` (unido a su `main` en `2e0e951`, con la adopción de `watch_parent` y de `StatusLabel` de OGR-GUI en `562426c`; suite contra ella: 1061 pasados, 0 fallos, 1 omitido). Adoptó la automatización común (spec 017) en `9579085`, su spec 019 | `python tests/_runner.py` |
+| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.10` | 2026-12-15, `dedc994` (unido a su `main` en `df88350`, con sus compensaciones de R01-06 y R01-07 quitadas en `b473318` y el tope de Barton-Bandis en el editor en `16c3ffa`; suite contra ella: 1158 pasados, 0 fallos, 1 omitido). Adoptó la automatización común (spec 017) en `9579085`, su spec 019 | `python tests/_runner.py` |
 | OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.8` | 2026-12-14, `20a0d57` (suite en verde contra ella, instalada desde la etiqueta y sin `--dev-core`: en paralelo 1063 pasados, 0 fallos). Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015 | `python tests/_runner.py` |
 
 - **La verdad es el `pyproject.toml` de cada programa**
