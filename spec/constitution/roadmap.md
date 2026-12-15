@@ -242,6 +242,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   en la `v0.1.4` (PR #34).
   Cambio del 2026-12-15 **implementado** (T38–T39, petición de OGR SupraBlock, su R01-06; OGR InfraBlock, su
   R01-26): cada cambio de la escena vuelve a repintar la vista, roto desde la `v0.1.3`; publicado en la `v0.1.10` (PR #56).
+  Cambio del 2026-12-15 (2) **implementado** (T40–T41, dos cabos de la respuesta de OGR InfraBlock a la
+  `v0.1.3`): un asa sin color se dibuja con la tinta del tema, y unos datos con otro rumbo del frente ponen
+  cada panel en su vista para él; compatible, sin publicar.
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de

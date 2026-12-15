@@ -27,6 +27,11 @@ Compatible: solo añade nombres y argumentos por nombre, y arregla un redondeo.
   - Importar `ValueBox`, `EditorDialog`, `Units` o `ColourButton` ya no carga scipy ni matplotlib (0,2 s
     frente a 1,6–2,1 s): el paquete de editores da sus nombres al pedirlos, y `Units` y `format_cell` viven
     en `ui/editors/display.py`. Los nombres y las rutas de siempre siguen valiendo.
+- Spec 015, cambio del 2026-12-15 (2) (respuesta de OGR InfraBlock a la `v0.1.3`):
+  - Un asa sin color se dibuja con la tinta del tema, no con el color de selección (RF-26).
+  - `set_data` con otro `front_trend` pone cada panel en su vista para el nuevo rumbo, con la cámara vieja
+    en su historial y `view_changed` (RF-6); con `keep_cameras=True`, como antes. Un programa que ya ponía
+    las cámaras al cambiar el rumbo puede dejar de hacerlo.
 
 ## v0.1.10 — 2026-12-15 — compatible
 

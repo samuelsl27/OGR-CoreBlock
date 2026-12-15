@@ -185,11 +185,12 @@ SNAPPED_SIDE = 13.0
 def draw_handles(painter: QPainter, handles, colours: dict) -> None:
     """The handles (RF-26): squares at their points, in their colour; a handle snapped to a vertex
     larger and filled (RF-28: form as well as colour, B4). ``handles``: (QPointF, colour or None,
-    snapped)."""
+    snapped); None is the ink of the theme (change of 2026-12-15 (2): the selection colour was taken for
+    the blue a program gives to another handle)."""
 
     painter.save()
     for point, colour, snapped in handles:
-        colour = QColor(colour or colours["selection"])
+        colour = QColor(colour or colours["ink"])
         side = SNAPPED_SIDE if snapped else HANDLE_SIDE
         box = QRectF(point.x() - side / 2.0, point.y() - side / 2.0, side, side)
         if snapped:

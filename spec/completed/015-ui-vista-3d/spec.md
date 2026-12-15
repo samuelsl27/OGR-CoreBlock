@@ -139,6 +139,8 @@ Vistas:
   importa conservando la dirección de mirada: los bloques visibles (en su posición separada) con sus
   capas; si no hay bloques, las superficies de contexto (salvo los datos que el programa pasa pidiendo
   conservar las cámaras, RF-37, cambio del 2026-12-11).
+  CUANDO unos datos nuevos traigan otro rumbo del frente, pondrá cada panel en su vista para ese rumbo
+  y la encuadrará, salvo con RF-37 (cambio del 2026-12-15 (2)).
 - **RF-7** (ubicuo): EL SISTEMA permitirá girar (arrastre con el botón izquierdo fuera de un bloque
   que se pueda arrastrar), desplazar (arrastre con el botón central, o con el izquierdo y Mayúsculas)
   y acercar (rueda) con el ratón, con el eje vertical siempre hacia arriba de la pantalla, y volver a
@@ -396,7 +398,7 @@ Segmentos que se eligen:
 Asas:
 
 - **RF-26** (opcional): DONDE el programa dé asas, EL SISTEMA dibujará cada una en su punto como un cuadrado
-  en el color que le dé el programa (por defecto, el de selección del tema), mientras los segmentos que
+  en el color que le dé el programa (por defecto, la tinta del tema, cambio del 2026-12-15 (2)), mientras los segmentos que
   mueve estén a la vista, y pondrá el cursor de mover en cuatro direcciones al pasar a menos de 6 píxeles
   de ella; pulsar ahí empezará a arrastrarla, sin cambiar la selección. Cada asa mueve los extremos de
   segmento que le asigne el programa, de una o de varias capas, todos con su mismo desplazamiento.
@@ -675,6 +677,40 @@ cuenta, y por eso no fallaban; los tests de la 015 comprobaban el estado del lie
 
 Validación: el test propuesto por OGR SupraBlock. Con la vista enseñada y sin VTK, cada cambio de la lista
 pinta el lienzo una vez; varios seguidos, una; oculta, ninguna. Sin el arreglo, el primero da 0.
+
+## Cambio 2026-12-15 (2): el color por defecto de un asa y las cámaras con otro frente (RF-26, RF-6)
+
+[PEDIDO 2026-12-15 por la propietaria: «podemos solventar el resto de avisos para coreblock», y su «Sí,
+adelante» al plan.] Dos cabos del aviso `../../Promps/2026_12_11_coreblock_avisa_infrablock_v0.1.3.md`, de la
+respuesta de OGR InfraBlock:
+
+1. **El color por defecto de un asa.** Un asa sin color tomaba el de selección del tema, que en el tema claro
+   es un azul como el que los programas dan a otras asas (el final de un bulón); OGR InfraBlock tuvo que dar
+   gris al vértice B de su medida. RF-26 cambia: «en el color que le dé el programa (por defecto, **la tinta
+   del tema**)». La tinta contrasta con el fondo en los dos temas y no se confunde con la selección de un
+   bloque.
+2. **Las cámaras con otro frente.** Las cámaras se hacen con los primeros datos; unos datos nuevos con otro
+   `front_trend` solo se encuadraban (RF-6: «conservando la dirección de mirada»), así que el alzado seguía
+   mirando hacia el frente viejo. OGR InfraBlock lo compensaba poniendo las cuatro cámaras con `set_camera`.
+   RF-6 se amplía:
+   - **RF-6** (evento), añadido: CUANDO unos datos nuevos traigan otro rumbo del frente, EL SISTEMA pondrá cada
+     panel en su vista para ese rumbo y la encuadrará, salvo que el programa pida conservar las cámaras
+     (RF-37).
+
+Decisiones del cambio:
+
+- **La tinta, no un color fijo.** Descartado: un gris fijo: en el tema oscuro se confunde con el fondo. Un asa
+  enganchada sigue siendo más grande y rellena (RF-28: forma además de color).
+- **Otro rumbo pone las vistas estándar** y deja en el historial de cada panel la cámara que tenía, como
+  cambiar de vista (RF-5), para poder volver. Un panel girado a mano también vuelve a su vista: con otro
+  frente, la cámara vieja mira a un sitio que ya no significa nada. Con `keep_cameras` no cambia nada.
+  Descartado: decirlo solo en la documentación: dejaba a cada programa la misma compensación.
+- Compatible para los programas: no cambia ningún nombre. Un programa que ya ponía las cámaras al cambiar el
+  rumbo puede dejar de hacerlo; si sigue, el resultado es el mismo. Irá en la `v0.1.11`.
+
+Validación: un asa sin color se pinta con la tinta del tema y no con la selección; con otro `front_trend`, el
+alzado mira hacia el nuevo rumbo (su dirección de mirada es la de `view_direction`), la cámara vieja queda en
+el historial, y con el mismo rumbo o con `keep_cameras` no cambia la dirección.
 
 ## Dudas abiertas
 
