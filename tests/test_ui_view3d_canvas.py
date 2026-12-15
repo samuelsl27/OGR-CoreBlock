@@ -819,3 +819,50 @@ def test_with_the_program_s_axes_each_ruler_has_the_name_of_its_axis_at_the_end_
         assert any(with_axes.pixelColor(x, y) != without.pixelColor(x, y)
                    for x in range(int(x_box.left()), int(x_box.right())) for y in range(int(x_box.top()),
                                                                                          int(x_box.bottom())))
+
+
+# ------------------------------------------------------------ change of 2026-12-15 (2): RF-26 and RF-6
+
+
+def test_a_handle_without_a_colour_is_drawn_in_the_ink_of_the_theme_not_the_selection():
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QImage, QPainter
+
+    from ogr_coreblock.ui.view3d.overlay import HANDLE_SIDE, draw_handles
+
+    _app()
+    colours = {"ink": "#202020", "selection": "#0063b1", "background": "#ffffff"}
+    image = QImage(60, 60, QImage.Format_RGB32)
+    for given, expected in ((None, "#202020"), ("#d62728", "#d62728")):
+        image.fill(0xFFFFFF)
+        painter = QPainter(image)
+        draw_handles(painter, [(QPointF(30, 30), given, False)], colours)
+        painter.end()
+        edge = image.pixelColor(int(30 - HANDLE_SIDE / 2.0), 30).name()  # the outline of the square
+        assert edge == expected, (given, edge)
+
+
+def test_new_data_with_another_front_put_each_panel_in_its_view_for_it():
+    from ogr_coreblock.ui.view3d import View3DOptions
+    from ogr_coreblock.ui.view3d.camera import view_direction
+
+    def looks(canvas, key, view, trend):
+        return np.allclose(canvas.camera(key).direction, view_direction(view, trend)[0], atol=1e-9)
+
+    with _no_vtk():
+        canvas = _canvas(options=View3DOptions(layout="quad"))
+        assert looks(canvas, "front", "front", 0.0)
+        heard = []
+        canvas.view_changed.connect(lambda: heard.append("view"))
+        # the same front: framed again, looking where it looked (RF-6 as it was)
+        canvas.set_data(_data(front_trend=0.0))
+        assert looks(canvas, "front", "front", 0.0) and heard == [] and len(canvas.history("front")) == 0
+        # another front: each panel in its view for it, the old camera in its history
+        canvas.set_data(_data(front_trend=60.0))
+        for view in ("front", "side", "plan", "perspective"):
+            assert looks(canvas, view, view, 60.0), view
+            assert len(canvas.history(view)) == 1
+        assert heard == ["view"]
+        # keeping the cameras (RF-37), another front changes nothing
+        canvas.set_data(_data(front_trend=120.0), keep_cameras=True)
+        assert looks(canvas, "front", "front", 60.0)

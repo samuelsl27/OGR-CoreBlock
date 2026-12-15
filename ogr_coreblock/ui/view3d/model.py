@@ -232,7 +232,7 @@ class Handle3D:
     ``constraint`` is where it moves (RF-27): ``"free"``, in the plane of the screen through where the
     drag starts; ``"plane"``, on the plane through ``plane_point`` with normal ``plane_normal``;
     ``"surface"``, on the context surface whose key is ``surface``. ``snap``: the classes of vertices
-    it goes to, of ``SNAP_CLASSES`` (RF-28). ``colour`` None takes the selection colour of the theme."""
+    it goes to, of ``SNAP_CLASSES`` (RF-28). ``colour`` None takes the ink of the theme."""
 
     key: str
     ends: tuple

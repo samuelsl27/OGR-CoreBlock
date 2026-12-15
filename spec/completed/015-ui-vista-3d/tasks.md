@@ -452,3 +452,23 @@ Suite (2026-12-15), en paralelo con los tests de tiempos: `Passed: 1219  Failed:
 
 Publicado en la `v0.1.10` (2026-12-15, PR #56). Respondido a OGR SupraBlock y OGR InfraBlock en
 el prompt del 2026-12-15.
+
+## Cambio del 2026-12-15 (2): el color por defecto de un asa y las cámaras con otro frente
+
+- [x] **T40** Un asa sin color se dibuja con la tinta del tema (`overlay.draw_handles`), no con el de
+  selección. — RF-26
+  - Hecho cuando: el borde del cuadrado de un asa sin color es la tinta y el de una con color, el suyo; el test
+    falla sin el cambio.
+- [x] **T41** `set_data` con otro `front_trend`: cada panel en su vista para el nuevo rumbo, la cámara vieja en
+  su historial y `view_changed`; con el mismo rumbo, como antes; con `keep_cameras`, nada. — RF-6, RF-37
+  - Hecho cuando: las cuatro vistas miran como `view_direction` para el nuevo rumbo; el test falla sin el
+    cambio.
+
+### Validación del cambio del 2026-12-15 (2)
+
+C `test_ui_view3d_canvas.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-26 | C `test_a_handle_without_a_colour_is_drawn_in_the_ink_of_the_theme_not_the_selection` | verde |
+| RF-6, RF-37 | C `test_new_data_with_another_front_put_each_panel_in_its_view_for_it`, `test_new_data_keeping_the_cameras_does_not_frame_again` (sin cambios) | verde |

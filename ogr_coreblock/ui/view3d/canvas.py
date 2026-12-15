@@ -108,9 +108,12 @@ class View3DCanvas(QWidget):
     def set_data(self, data: View3DData, keep_cameras: bool = False) -> None:
         """Draw ``data``; the panels are framed again, each looking where it looked (RF-6), unless
         ``keep_cameras``: then no camera changes (RF-37, for what is edited in the view, as a bolt moved
-        by its handles). A handle being dragged is let go as with Escape (RF-30)."""
+        by its handles). With another ``front_trend``, each panel is put in its view for the new trend,
+        its old camera kept in its history (RF-6, change of 2026-12-15 (2)). A handle being dragged is
+        let go as with Escape (RF-30)."""
 
         self._cancel_handle()
+        old_trend = self._data.front_trend
         old = dict(zip(self.mesh.keys, self._drags))
         self._data = data
         self.mesh = BlockMesh.build(data.blocks)
@@ -124,7 +127,16 @@ class View3DCanvas(QWidget):
             self._segment = None  # as a block that is gone: let go without a word (RF-23)
         if not self._cameras:
             self._reset_cameras()
-        elif not keep_cameras:
+        elif keep_cameras:
+            pass
+        elif data.front_trend != old_trend:
+            # the old cameras look at a front that is no longer there: the standard views of the new one,
+            # each old camera in its history, as a change of view (RF-5)
+            for key, camera in self._cameras.items():
+                self.history(key).push(camera)
+            self._reset_cameras()
+            self.view_changed.emit()
+        else:
             for key, camera in self._cameras.items():
                 w, h = self._panel_size(key)
                 self._cameras[key] = fit(camera, self.frame_points(), w, h)
