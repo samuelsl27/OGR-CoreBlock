@@ -193,5 +193,5 @@ F `test_ui_editors_fields.py`, O `test_ui_editors_orientations.py`, J `test_ui_e
 
 Suite (2026-12-15), en paralelo con los tests de tiempos: `Passed: 1219  Failed: 0  Skipped: 0`.
 
-Pendiente: la `v0.1.10` y la respuesta a OGR SupraBlock y OGR InfraBlock en sus prompts, cuando la
-propietaria lo pida.
+Publicado en la `v0.1.10` (2026-12-15, PR #56). Respondido a OGR SupraBlock y OGR InfraBlock en
+sus prompts del 2026-12-15.

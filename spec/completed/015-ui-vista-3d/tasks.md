@@ -450,5 +450,5 @@ nombre con «(m)» en el extremo de su regla.
 
 Suite (2026-12-15), en paralelo con los tests de tiempos: `Passed: 1219  Failed: 0  Skipped: 0`.
 
-Pendiente: la `v0.1.10` y la respuesta a OGR SupraBlock y OGR InfraBlock en el prompt, cuando la propietaria
-lo pida.
+Publicado en la `v0.1.10` (2026-12-15, PR #56). Respondido a OGR SupraBlock y OGR InfraBlock en
+el prompt del 2026-12-15.
