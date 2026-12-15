@@ -20,10 +20,11 @@ from ogr_ui.disabled_reasons import gate
 from ogr_ui.i18n import on_language_changed, tr
 from ogr_ui.widgets import NumberBox
 from ogr_ui.widgets.legend import ColourScaleLegend
-from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QMenu, QSlider, QToolButton, QVBoxLayout, QWidget
 
+from ..entry_selection import EntrySelection
 from .canvas import View3DCanvas
 from .model import View3DData, View3DOptions
 
@@ -99,10 +100,11 @@ class PercentBox(NumberBox):
         self.setSingleStep(5.0)
         self.setSuffix(" %")
         self.setKeyboardTracking(False)
+        self._entry = EntrySelection(self)
 
     def focusInEvent(self, event) -> None:  # noqa: N802 (Qt API)
         super().focusInEvent(event)
-        QTimer.singleShot(0, self, self.selectAll)
+        self._entry.entered()  # selected after the click, unless a key came first (B8)
 
 
 class _Controls(QWidget):

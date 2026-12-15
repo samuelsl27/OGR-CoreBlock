@@ -166,3 +166,32 @@ usuario: hecha por la propietaria (2026-12-08). En `main` desde el PR #22, con e
 de `JointRow` que pidió la CI con Python 3.13; llega a los programas con la etiqueta `v0.1.1`.
 
 Veredicto: **completa**. No queda nada pendiente: la carpeta pasa a `spec/completed/`.
+
+## Cambio del 2026-12-15: la primera tecla de una celda y el ángulo máximo de Barton-Bandis
+
+- [x] **T14** Test primero, con eventos reales: en una `JointOrientationTable` mostrada, clic en la dirección de
+  buzamiento y «70», «125.5» y «-3» tecla a tecla con `QTest.qWait(20)`; con doble clic y con F2, el valor
+  seleccionado entero. Y las tres cajas con selección aplazada: con una tecla antes de la selección, queda lo
+  tecleado; sin tecla, seleccionado. — B8
+  - Hecho cuando: los dos tests fallan sin el arreglo («0°» en vez de «70°») y pasan con él.
+- [x] **T15** `ui/entry_selection.py`, `EntrySelection`: la selección aplazada que se anula con una tecla en la
+  caja o en su línea; la usan `ValueBox`, `AngleBox` (spec 014) y `PercentBox` (spec 015). — B8
+  - Hecho cuando: los tests de T14 en verde y la suite entera en verde.
+- [x] **T16** `JointPropertiesEditor` y `JointPropertiesDialog` con `max_angle=None`; `set_max_angle` redibuja la
+  curva y la última tangente; `max_angle()`; `ValueError` fuera de (0°, 90°). — RF-24
+  - Hecho cuando: la curva y la tangente con el tope y sin él coinciden con la forma cerrada y el tope mueve
+    el número (regla 7).
+
+### Validación del cambio del 2026-12-15
+
+F `test_ui_editors_fields.py`, O `test_ui_editors_orientations.py`, J `test_ui_editors_joint_properties.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| B8 (precisado) | O `test_a_cell_opened_by_a_key_keeps_that_key_and_one_opened_otherwise_selects_its_value` (clic: «70°», «125.5°», «-3°»; doble clic y F2: «125» seleccionado); F `test_a_box_entered_and_typed_at_once_keeps_what_was_typed` (`ValueBox`, `AngleBox`, `PercentBox`); F `test_a_value_box_selects_its_text_on_entering_and_escape_undoes_only_it` (sin cambios) | verde |
+| RF-24 | J `test_the_largest_angle_of_barton_bandis_moves_the_curve_and_the_tangent` (curva a 1e-9 con y sin tope; tangente a 100 kPa: τ = 100·tan 70° = 274,75 kPa, cᵢ = 0, φᵢ = 70°; vuelve con None; `ValueError` con 0, 90, NaN y −5; el diálogo lo pasa) | verde |
+
+Suite (2026-12-15), en paralelo con los tests de tiempos: `Passed: 1219  Failed: 0  Skipped: 0`.
+
+Pendiente: la `v0.1.10` y la respuesta a OGR SupraBlock y OGR InfraBlock en sus prompts, cuando la
+propietaria lo pida.

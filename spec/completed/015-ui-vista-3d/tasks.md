@@ -431,3 +431,24 @@ ocupado por procesos ajenos a la sesión); los seis de la vista 3D en verde. Cap
 (trend 0) en cuatro vistas con los ejes X, Y, Z, en los dos idiomas y temas: la planta numera X (crece a la
 derecha) y Z (crece hacia abajo), el alzado X e Y y el perfil Z (crece hacia la izquierda) e Y, cada
 nombre con «(m)» en el extremo de su regla.
+
+## Cambio del 2026-12-15: cada cambio de la escena repinta la vista
+
+- [x] **T38** Test primero: la vista enseñada, sin VTK, cuenta los `Paint` del lienzo tras `set_data`,
+  `set_options` (opacidad, aristas), `set_selection`, `set_segment_selection`, `reset_drags`, `maximize`, el
+  clic en un bloque, el arrastre de un bloque y Escape; varios cambios seguidos; oculta. — RF-22, RF-10, RF-9,
+  RF-20
+  - Hecho cuando: el test falla sin el arreglo (0 repintados tras `set_data`) y pasa con él.
+- [x] **T39** `_stale()` pide `update()`; fuera la línea muerta tras el `return`. — RF-22
+  - Hecho cuando: el test de T38 en verde y la suite entera en verde.
+
+### Validación del cambio del 2026-12-15
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-22, RF-10, RF-9, RF-20 | W `test_every_change_of_the_scene_paints_the_view_once_and_a_hidden_view_does_not_paint` (un repintado por cambio y por varios seguidos; ninguno oculta; sin el arreglo, 0) | verde |
+
+Suite (2026-12-15), en paralelo con los tests de tiempos: `Passed: 1219  Failed: 0  Skipped: 0`.
+
+Pendiente: la `v0.1.10` y la respuesta a OGR SupraBlock y OGR InfraBlock en el prompt, cuando la propietaria
+lo pida.

@@ -292,6 +292,53 @@ Lista por pieza (al validar, para cada editor):
   campos son de los diálogos de cargas de cada programa (análisis de interfaz, `03`, «Pressure
   Loading»).
 
+## Cambio 2026-12-15: la primera tecla de una celda y el ángulo máximo de Barton-Bandis (B8, RF-24)
+
+[PEDIDO 2026-12-15 por la propietaria: «impleméntalos».] Dos peticiones de OGR SupraBlock, en
+`../../Promps/`:
+
+1. **La primera tecla de una celda** (`2026_12_15_suprablock_pide_coreblock_primera_tecla_en_las_celdas.md`, su
+   R01-07, prioridad alta; OGR InfraBlock, su R01-27, punto 1). En la tabla de orientaciones, con un clic en una
+   celda y «70» tecleado quedaba «0» (y «125.5» quedaba «25.5», «-3» quedaba «3»): un buzamiento equivocado se
+   calculaba sin aviso. Medido aquí con eventos reales en la `v0.1.9`. La tabla abre la celda con la primera
+   tecla; Qt crea la caja, le da el foco y le pasa la tecla. La selección aplazada de B8 (puesta al tomar el
+   foco, para ganar al cursor de un clic) llegaba después y seleccionaba lo tecleado, y la tecla siguiente lo
+   sustituía.
+   - B8 se precisa: una caja numérica selecciona su texto al entrar **salvo que ya se haya tecleado algo en
+     ella desde que tomó el foco**. Con un clic en una casilla de un diálogo, con el tabulador, con doble clic
+     o F2 en una celda, el valor queda seleccionado como antes.
+   - Las otras dos cajas con la misma selección aplazada (la de ángulos de la estereográfica, spec 014, y la
+     de porcentaje de la vista 3D, spec 015) hacen lo mismo, aunque no fallaban: no se abren con una tecla.
+2. **El ángulo máximo de Barton-Bandis en el editor**
+   (`2026_12_15_suprablock_pide_coreblock_tope_de_barton_bandis_en_el_editor.md`, su R01-04; OGR InfraBlock, su
+   R01-17). OGR SupraBlock limita a 70° el ángulo de Barton-Bandis con una opción de sus ajustes (spec 005,
+   RF-9, `max_angle`), pero el editor dibujaba la curva y la tangente sin él: con tensiones bajas enseñaba una
+   curva que el cálculo ya no usa.
+   - **RF-24** (opcional): DONDE el programa dé el ángulo máximo de Barton-Bandis con el que calcula (en
+     grados, en (0°, 90°), o ninguno), EL SISTEMA dibujará la curva τ–σn y escribirá la cohesión y la fricción
+     instantáneas con él, al crear el editor y cada vez que lo cambie, y redibujará al momento. Sin él, como
+     hasta ahora (spec 005, RF-9). SI el valor no es ninguno ni un número en (0°, 90°), ENTONCES
+     `ValueError`.
+
+Decisiones del cambio:
+
+- **El tope lo da el programa, sin valor por defecto en el núcleo.** OGR InfraBlock preguntaba (su R01-17) si
+  el núcleo debería limitar por defecto. No: spec 005, RF-9 deja «por defecto, sin límite» como los programas
+  de referencia, y los 96 casos de Miller (1988) que valida OGR SupraBlock se calcularon sin él. El editor
+  dibuja lo que el programa calcula; cada programa decide su tope.
+- **El ángulo máximo no es un dato de la propiedad**: no cambia lo que el editor devuelve ni emite `changed`.
+  Una propiedad no deja de ser válida por él (spec 005 lo acepta siempre que esté en (0°, 90°)).
+- **La selección al entrar no se repite si llegó una tecla** a la caja o a su línea (allí la manda Qt al abrir
+  la celda). Descartada: no seleccionar en las celdas: con doble clic o F2 el usuario espera el valor
+  seleccionado (B8).
+- Compatible: solo añade un argumento por nombre (`max_angle`) y `set_max_angle`/`max_angle()`. Irá en la
+  `v0.1.10`.
+
+Validación: la primera tecla, con eventos reales (clic, «70», «125.5» y «-3» tecla a tecla con 20 ms entre
+ellas), como pedía OGR SupraBlock; sin el arreglo falla. El ángulo máximo, contra la forma cerrada
+τ = σn·tan(min(JRC·log₁₀(JCS/σn) + φr, θmax)) (Barton y Choubey 1977; Hoek 2007, cap. 4), con JRC 20, JCS
+30000 kPa y φr 30°, donde el ángulo pasa de 70° por debajo de σn = 300 kPa, dentro del rango de la gráfica.
+
 ## Dudas abiertas
 
 Ninguna.

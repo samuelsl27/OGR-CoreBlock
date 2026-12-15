@@ -97,6 +97,35 @@ def test_a_value_box_selects_its_text_on_entering_and_escape_undoes_only_it():
         dialog.close()
 
 
+
+def test_a_box_entered_and_typed_at_once_keeps_what_was_typed():
+    """Spec 016, change of 2026-12-15: a box whose first key comes before its deferred selection (a cell
+    opened by a key) does not select what was typed; with no key, it selects as B8 says. The same for
+    the boxes of the stereonet and the 3D view."""
+
+    from ogr_coreblock.ui.stereonet.widget import AngleBox
+    from ogr_coreblock.ui.view3d.widget import PercentBox
+
+    _app()
+    boxes = ((_box(quantity=Quantity.ANGLE, minimum=0.0, maximum=360.0), 125.0), (AngleBox(360.0), 125.0),
+             (PercentBox(0.0, 100.0), 25.0))
+    for box, value in boxes:
+        box.setValue(value)
+        QApplication.sendEvent(box, QFocusEvent(QEvent.FocusIn, Qt.OtherFocusReason))
+        box.lineEdit().selectAll()  # as the view does when a key opens a cell
+        QApplication.sendEvent(box.lineEdit(), QKeyEvent(QEvent.KeyPress, Qt.Key_7, Qt.NoModifier, "7"))
+        QApplication.processEvents()  # the deferred selection comes now
+        assert box.lineEdit().selectedText() == "", type(box).__name__
+        QApplication.sendEvent(box.lineEdit(), QKeyEvent(QEvent.KeyPress, Qt.Key_0, Qt.NoModifier, "0"))
+        assert box.lineEdit().text().startswith("70"), (type(box).__name__, box.lineEdit().text())
+        QApplication.sendEvent(box, QFocusEvent(QEvent.FocusOut, Qt.OtherFocusReason))
+        box.setValue(value)
+        QApplication.sendEvent(box, QFocusEvent(QEvent.FocusIn, Qt.MouseFocusReason))
+        box.lineEdit().setCursorPosition(1)  # the cursor of a click
+        QApplication.processEvents()
+        assert box.lineEdit().selectedText() == box.cleanText(), type(box).__name__  # B8: no key, selected
+
+
 class _Editor(QWidget):
     """The smallest editor a dialog takes: a value box and a table."""
 

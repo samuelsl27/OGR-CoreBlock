@@ -206,6 +206,53 @@ def test_the_property_drop_down_opens_with_one_click():
         table.close()
 
 
+
+def _typed_in_a_cell(table, how, text):
+    """What the editor of the dip direction of row 1 says after opening it ``how`` and typing ``text``
+    key by key, with real events and 20 ms between keys as a person (spec 016, change of 2026-12-15)."""
+
+    from PySide6.QtTest import QTest
+
+    view = table.view
+    centre = view.visualRect(_cell(table, 0, 1)).center()
+    QTest.mouseClick(view.viewport(), Qt.LeftButton, Qt.NoModifier, centre)
+    QTest.qWait(20)
+    if how == "double":
+        QTest.mouseDClick(view.viewport(), Qt.LeftButton, Qt.NoModifier, centre)
+    elif how == "f2":
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key_F2)
+    QTest.qWait(20)
+    def line():  # the line of the editor, whichever of the two has the focus
+        widget = QApplication.focusWidget()
+        return widget.lineEdit() if hasattr(widget, "lineEdit") else widget
+
+    selected = line().selectedText() if how != "click" else None
+    for char in text:
+        QTest.keyClick(QApplication.focusWidget(), char)
+        QTest.qWait(20)
+    return selected, line().text()
+
+
+def test_a_cell_opened_by_a_key_keeps_that_key_and_one_opened_otherwise_selects_its_value():
+    from PySide6.QtTest import QTest
+
+    table = _table()
+    table.show()
+    try:
+        QTest.qWaitForWindowExposed(table)
+        for text in ("70", "125.5", "-3"):
+            # one click and the first key opens the cell: «70» was «0», «125.5» was «25.5» (B8 changed)
+            assert _typed_in_a_cell(table, "click", text) == (None, text + "°")
+            QTest.keyClick(QApplication.focusWidget(), Qt.Key_Escape)
+            QTest.qWait(20)
+            for how in ("double", "f2"):  # B8 as it was: the value selected whole, then replaced
+                assert _typed_in_a_cell(table, how, text) == ("125", text + "°"), how
+                QTest.keyClick(QApplication.focusWidget(), Qt.Key_Escape)
+                QTest.qWait(20)
+    finally:
+        table.close()
+
+
 def test_a_row_whose_property_is_gone_makes_the_table_invalid():
     table = _table()
     assert table.invalid_reason() == ""

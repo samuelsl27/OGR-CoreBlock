@@ -7,7 +7,9 @@ The list of properties with their colour and, of the chosen one, its name, colou
 change, with the instantaneous cohesion and friction where the cursor points. A program adds its own
 pages (water, continuity) and, in a probabilistic analysis, each parameter has its distribution and
 the cohesion and friction of Mohr-Coulomb their correlation. The curve and the tangent are the core's
-(``strength_curve``, ``instantaneous``): nothing is computed here.
+(``strength_curve``, ``instantaneous``): nothing is computed here. With the largest angle of
+Barton-Bandis the program computes with (spec 005, RF-9), they are drawn as it computes (change of
+2026-12-15).
 """
 
 from __future__ import annotations
@@ -90,13 +92,29 @@ class _Parameter:
         return name if name == self.info.symbol or self.info.key in ("a", "b", "d") else f"{name} ({self.info.symbol})"
 
 
+def _checked_max_angle(value: float | None) -> float | None:
+    """The largest angle of Barton-Bandis as the core takes it (spec 005, RF-9): None, or a number in
+    (0°, 90°)."""
+
+    if value is None:
+        return None
+    value = float(value)
+    if not 0.0 < value < 90.0:  # NaN too
+        raise ValueError(f"the largest angle of Barton-Bandis must be in (0°, 90°), not {value}")
+    return value
+
+
 class JointPropertiesEditor(PropertyEditor):
     """The joint properties (RF-10–RF-12): ``properties`` are :class:`~.model.JointProperty`; ``used`` the
-    keys of those the joints use; ``probabilistic`` shows the distributions. :meth:`values` gives the
-    properties as edited (RF-4)."""
+    keys of those the joints use; ``probabilistic`` shows the distributions; ``max_angle`` the largest
+    angle of Barton-Bandis in degrees the program computes with, or None (spec 005, RF-9; change of
+    2026-12-15). :meth:`values` gives the properties as edited (RF-4)."""
 
     def __init__(self, properties: Sequence[JointProperty] = (), parent=None, *, units: Units | None = None,
-                 used: Iterable[str] | None = None, probabilistic: bool = False) -> None:
+                 used: Iterable[str] | None = None, probabilistic: bool = False,
+                 max_angle: float | None = None) -> None:
+        self._max_angle = _checked_max_angle(max_angle)
+        self._probed: float | None = None  # the normal stress of the last tangent written
         super().__init__(properties, parent, units=units)
         self._probabilistic = probabilistic
         self._pages: list = []
@@ -304,7 +322,7 @@ class JointPropertiesEditor(PropertyEditor):
             for page in self._pages:
                 if page.invalid_reason():
                     return page.invalid_reason()
-        check = instantaneous(int(item.model), item.values(), item.waviness, 0.0)
+        check = instantaneous(int(item.model), item.values(), item.waviness, 0.0, max_angle=self._max_angle)
         return "" if check.valid[0] else code_text(int(check.code[0]))
 
     def invalid_reason(self) -> str:
@@ -346,6 +364,21 @@ class JointPropertiesEditor(PropertyEditor):
             value = item.distributions.get(parameter.info.key, DistributionValue())
             parameter.button.setText(distribution_summary(value))
             parameter.button.setToolTip(tr("Statistical distribution of %s") % parameter_name(parameter.info.key))
+
+    def max_angle(self) -> float | None:
+        """The largest angle of Barton-Bandis the curve and the tangent take, in degrees, or None."""
+
+        return self._max_angle
+
+    def set_max_angle(self, max_angle: float | None) -> None:
+        """Draw the curve and the tangent with the largest angle of Barton-Bandis ``max_angle`` (degrees,
+        in (0°, 90°)) or, with None, as the core does without one (spec 005, RF-9). Another value is a
+        ``ValueError``."""
+
+        self._max_angle = _checked_max_angle(max_angle)
+        self._draw()  # what the program computes with, not a datum: nothing is edited
+        if self._probed is not None and self.current() is not None:
+            self.probe(self._probed)
 
     def set_probabilistic(self, probabilistic: bool) -> None:
         """Show the distribution of each parameter and the correlation c–φ (RF-12)."""
@@ -399,7 +432,8 @@ class JointPropertiesEditor(PropertyEditor):
         if item is None or not hasattr(self, "chart"):
             return
         low, high = self.stress_from.internal_value(), self.stress_to.internal_value()
-        curve = strength_curve(int(item.model), item.values(), item.waviness, low, high, points=_POINTS)
+        curve = strength_curve(int(item.model), item.values(), item.waviness, low, high, points=_POINTS,
+                               max_angle=self._max_angle)
         if not curve.valid[0]:
             self.chart.set_message(code_text(int(curve.code[0])))
             return
@@ -415,7 +449,8 @@ class JointPropertiesEditor(PropertyEditor):
         under the chart (RF-11)."""
 
         item = self.current()
-        result = instantaneous(int(item.model), item.values(), item.waviness, stress)
+        self._probed = float(stress)
+        result = instantaneous(int(item.model), item.values(), item.waviness, stress, max_angle=self._max_angle)
         if result.valid[0]:
             units, q = self.units, Quantity.STRESS
             self.readout.setText(", ".join((
@@ -434,8 +469,10 @@ class JointPropertiesDialog(EditorDialog):
     """The joint properties in a dialog that is not modal: ``applied`` gives the properties (RF-3, RF-4)."""
 
     def __init__(self, properties: Sequence[JointProperty] = (), parent=None, *, units: Units | None = None,
-                 used: Iterable[str] | None = None, probabilistic: bool = False) -> None:
-        editor = JointPropertiesEditor(properties, units=units, used=used, probabilistic=probabilistic)
+                 used: Iterable[str] | None = None, probabilistic: bool = False,
+                 max_angle: float | None = None) -> None:
+        editor = JointPropertiesEditor(properties, units=units, used=used, probabilistic=probabilistic,
+                                       max_angle=max_angle)
         super().__init__(editor, lambda: tr("Joint properties"), parent)
 
 

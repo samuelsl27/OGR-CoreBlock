@@ -235,6 +235,52 @@ def test_the_instantaneous_cohesion_and_friction_under_the_cursor():
     assert math.isclose(result.cohesion[0], result.tau[0] - 500.0 * slope, rel_tol=1e-9)
 
 
+
+def test_the_largest_angle_of_barton_bandis_moves_the_curve_and_the_tangent():
+    """Spec 016, change of 2026-12-15 (request of OGR SupraBlock, its R01-04; OGR InfraBlock, its R01-17):
+    the editor draws with the largest angle the program computes with (spec 005, RF-9). Closed form:
+    τ = σn·tan(min(JRC·log₁₀(JCS/σn) + φr, θmax)) (Barton and Choubey 1977; Hoek 2007, ch. 4). With
+    JRC 20, JCS 30000 kPa and φr 30°, the angle passes 70° below σn = 300 kPa: inside the chart."""
+
+    from ogr_coreblock.ui.editors.joint_properties import JointPropertiesDialog
+
+    editor = _editor()
+    editor.model_combo.setCurrentIndex(editor.model_combo.findData(StrengthModel.BARTON_BANDIS))
+    _set(editor.parameter_boxes(StrengthModel.BARTON_BANDIS)[0], 20.0)
+    assert editor.max_angle() is None
+    (_label, x, free, _colour), = editor.chart.series()
+    inside = x > 0.0
+    angle = 20.0 * np.log10(30000.0 / x[inside]) + 30.0
+    unlimited = np.where(angle >= 90.0, 70.0, angle)  # RF-9: no limit below 90°, past the pole of tan 70°
+    assert np.allclose(free[inside], x[inside] * np.tan(np.radians(unlimited)), rtol=1e-9)
+    assert np.any((angle > 70.0) & (angle < 90.0))  # where the largest angle changes something
+    loose = editor.probe(100.0)
+    editor.set_max_angle(70.0)
+    assert editor.max_angle() == 70.0
+    (_label, x, capped, _colour), = editor.chart.series()
+    assert np.allclose(capped[inside], x[inside] * np.tan(np.radians(np.minimum(angle, 70.0))), rtol=1e-9)
+    assert not np.allclose(capped, free)  # rule 7: the angle moves the curve
+    assert editor.readout.text() == "σn = 100.00 kPa, τ = 274.75 kPa, cᵢ = 0.00 kPa, φᵢ = 70.00°"  # redrawn
+    tight = editor.probe(100.0)
+    assert math.isclose(tight.tau[0], 100.0 * math.tan(math.radians(70.0)), rel_tol=1e-9)
+    assert math.isclose(tight.friction_angle[0], 70.0, rel_tol=1e-9) and abs(tight.cohesion[0]) < 1e-9
+    assert loose.tau[0] > tight.tau[0] and loose.friction_angle[0] != tight.friction_angle[0]
+    editor.set_max_angle(None)
+    (_label, _x, back, _colour), = editor.chart.series()
+    assert np.array_equal(back, free)
+    for bad in (0.0, 90.0, float("nan"), -5.0):
+        try:
+            editor.set_max_angle(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"{bad} was taken")
+    assert editor.max_angle() is None
+    dialog = JointPropertiesDialog(_properties(), max_angle=65.0)
+    assert dialog.editor.max_angle() == 65.0
+    dialog.close()
+
+
 class _WaterPage(QWidget):
     """A program's page: the custom water pressure of a joint property."""
 

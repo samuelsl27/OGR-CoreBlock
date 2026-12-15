@@ -24,7 +24,7 @@ from ogr_ui.i18n import on_language_changed, tr
 from ogr_ui.numbers import read_number
 from ogr_ui.themes import theme_color
 from ogr_ui.widgets import NumberBox
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
 from ogr_coreblock.units import Quantity
 
 from ..colours import BLOCK_PALETTE
+from ..entry_selection import EntrySelection
 from .model import Units, format_cell
 
 # ------------------------------------------------------------ the language, live (RF-23)
@@ -104,6 +105,7 @@ class ValueBox(NumberBox):
         # Qt writes a value set from code into the line edit with its signals blocked
         self.valueChanged.connect(self._check)
         self.editingFinished.connect(self._commit)
+        self._entry = EntrySelection(self)
         live(self)
 
     # ---- units
@@ -203,9 +205,7 @@ class ValueBox(NumberBox):
     def focusInEvent(self, event) -> None:  # noqa: N802 (Qt API)
         super().focusInEvent(event)
         self._committed = self.value()
-        # after Qt has placed the cursor of the click; tied to the box, so a box closed before the timer
-        # fires is not touched
-        QTimer.singleShot(0, self, self.selectAll)
+        self._entry.entered()  # selected after the click, unless a key opened the cell (B8)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802 (Qt API)
         if event.key() == Qt.Key_Escape:
