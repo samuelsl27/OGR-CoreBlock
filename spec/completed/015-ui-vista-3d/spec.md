@@ -714,7 +714,7 @@ el historial, y con el mismo rumbo o con `keep_cameras` no cambia la dirección.
 
 ## Cambio 2026-12-16: qué encuadra la vista y el encuadre al cambiar de tamaño (RF-6, RF-19, RF-39, RF-40)
 
-[APROBADO 2026-12-16 por la propietaria: «Sí, adelante»; **implementado** el mismo día, T42 a T45.] Petición de OGR SupraBlock en
+[APROBADO 2026-12-16 por la propietaria: «Sí, adelante»; **implementado** el mismo día, T42 a T46.] Petición de OGR SupraBlock en
 `../../Promps/2026_12_16_suprablock_pide_coreblock_encuadre.md` (su R01-09, «el talud se ve desde atrás y
 cortado», prioridad alta), con copia a OGR InfraBlock (un túnel tiene el mismo caso). Blanda: SupraBlock lo
 compensa en su lado y quitará la compensación cuando llegue en una etiqueta.
@@ -786,7 +786,7 @@ Decisiones del cambio:
   vista y ya están en su menú contextual; no hay otro caso que lo pida. Se especificará cuando un programa
   necesite una orden suya en ese menú.
 - Compatible para los programas: no cambia ningún nombre; la opción nueva toma «el bloque» por defecto y unas
-  opciones guardadas sin ella la toman también (RF-22). Irá en la `v0.1.12`.
+  opciones guardadas sin ella la toman también (RF-22). Publicado en la `v0.1.12` (2026-12-16, PR #61 y #62).
 
 Validación:
 
