@@ -25,10 +25,11 @@ from PySide6.QtWidgets import QToolTip, QWidget
 
 from ..colours import state_colour
 from . import overlay
-from .camera import History, checked_camera, fit, matches_view, on_cube, orbit, pan, project, ray, standard, zoom
+from .camera import (History, checked_camera, fit, kept, matches_view, on_cube, orbit, pan, project, ray, standard,
+                     zoom)
 from .handles import handle_target, segment_under, snap_candidates
 from .mesh import BlockMesh, drag_amount, hit
-from .model import View3DData, View3DOptions
+from .model import FRAMES, View3DData, View3DOptions
 from .scene import Look, Scene, Viewport, rendering_available
 
 #: how far the mouse moves before a press is a gesture and not a click, in px (as spec 014)
@@ -79,6 +80,10 @@ class View3DCanvas(QWidget):
         self._snapped: Optional[str] = None  # the handle snapped to a vertex now (RF-28)
         self._cameras: dict = {}
         self._histories: dict = {}
+        # change of 2026-12-16 (RF-40): the camera each framing left in its panel, with its target, and the size
+        # of the canvas the cameras are for
+        self._framed: dict = {}
+        self._size: Optional[tuple] = None
         self._active = "single"
         self._scene = Scene()
         self._scene_stale = True
@@ -113,6 +118,7 @@ class View3DCanvas(QWidget):
         let go as with Escape (RF-30)."""
 
         self._cancel_handle()
+        self._sync_size()
         old_trend = self._data.front_trend
         old = dict(zip(self.mesh.keys, self._drags))
         self._data = data
@@ -137,9 +143,10 @@ class View3DCanvas(QWidget):
             self._reset_cameras()
             self.view_changed.emit()
         else:
-            for key, camera in self._cameras.items():
+            points = self.frame_points()
+            for key, camera in list(self._cameras.items()):
                 w, h = self._panel_size(key)
-                self._cameras[key] = fit(camera, self.frame_points(), w, h)
+                self._set_framed(key, fit(camera, points, w, h))
         self._stale()
 
     def options(self) -> View3DOptions:
@@ -370,15 +377,53 @@ class View3DCanvas(QWidget):
                  QRectF(hw, hh, w - hw, h - hh))
         return [(view, view, rect) for view, rect in zip(QUAD, rects)]
 
-    def _panel_size(self, key: str) -> tuple:
-        for k, _view, rect in self.panels():
+    def _panel_size(self, key: str, size: Optional[tuple] = None) -> tuple:
+        """The size of the panel ``key`` in a canvas of ``size`` (now, if None), shown or not."""
+
+        w, h = (self.width(), self.height()) if size is None else size
+        for k, _view, rect in self.panels(w, h):
             if k == key:
                 return max(rect.width(), 1.0), max(rect.height(), 1.0)
-        w, h = max(self.width(), 1), max(self.height(), 1)
-        return (w, h) if key == "single" else (w / 2.0, h / 2.0)
+        w, h = max(w, 1), max(h, 1)
+        return (float(w), float(h)) if key == "single" else (w / 2.0, h / 2.0)
 
     def camera(self, key: str = "single"):
+        self._sync_size()
         return self._cameras.get(key)
+
+    def _set_framed(self, key: str, camera, target: Optional[str] = None) -> None:
+        """Make ``camera``, just framed, the camera of ``key``, and remember it as the framing left it (RF-40)."""
+
+        self._cameras[key] = camera
+        self._framed[key] = (camera.copy(), target or self._options.frame)
+
+    def _sync_size(self) -> None:
+        """Bring every camera to the size of the canvas, if it changed since they were made (change of
+        2026-12-16, RF-40): one as a framing left it is framed again, with the same target; another (turned,
+        panned, zoomed, set by the program, back with «Previous view») keeps its focal point and what fits
+        in the short side of its panel (:func:`.camera.kept`). The history and ``view_changed`` are left
+        alone: it is the same view at another size. Called on a resize and before anything that frames,
+        reads or paints a camera, because Qt says nothing of a size changed while the canvas is hidden."""
+
+        size = (max(self.width(), 1), max(self.height(), 1))
+        if self._size is None or not self._cameras:
+            self._size = size
+            return
+        if size == self._size:
+            return
+        old, self._size = self._size, size
+        points = {}
+        for key, camera in list(self._cameras.items()):
+            w0, h0 = self._panel_size(key, old)
+            w1, h1 = self._panel_size(key, size)
+            framed = self._framed.get(key)
+            if framed is not None and camera.same(framed[0]):
+                target = framed[1]
+                if target not in points:
+                    points[target] = self.frame_points(target)
+                self._set_framed(key, fit(camera, points[target], w1, h1), target)
+            else:
+                self._cameras[key] = kept(camera, w0, h0, w1, h1)
 
     def set_camera(self, key: str, camera, remember: bool = True) -> None:
         """Make ``camera`` (a copy, checked: RF-36) the camera of the panel ``key`` (``"single"`` or one of
@@ -393,6 +438,7 @@ class View3DCanvas(QWidget):
             camera.view = "free" if camera.parallel else "perspective"
         elif not matches_view(camera, self._data.front_trend):
             camera.view = "free"
+        self._sync_size()
         if remember and key in self._cameras:
             self.history(key).push(self._cameras[key])
         self._cameras[key] = camera
@@ -402,30 +448,47 @@ class View3DCanvas(QWidget):
     def history(self, key: str = "single") -> History:
         return self._histories.setdefault(key, History())
 
-    def frame_points(self) -> np.ndarray:
-        """What a panel frames (RF-6): the visible blocks where they are, or the context."""
+    def frame_points(self, target: Optional[str] = None) -> np.ndarray:
+        """What a panel frames (RF-6, change of 2026-12-16, RF-39), for ``target`` (that of the options if
+        None): ``"blocks"``, the visible blocks where they are; ``"all"``, those and the surroundings if
+        they are shown and the segments drawn; with none of that, the surroundings."""
 
+        target = self._options.frame if target is None else target
+        if target not in FRAMES:
+            raise ValueError(f"the view frames one of {FRAMES}, not {target!r}")
+        parts = []
         visible = self.visible()
         if self.mesh.count and visible.any():
             points = self.mesh.moved(self.offsets())
-            return points[visible[self.mesh.point_block]]
+            parts.append(points[visible[self.mesh.point_block]])
+        if target == "all":
+            if self._options.show_context:
+                parts.extend(s.vertices for s in self._data.surfaces)
+            for layer in self._data.segments:
+                if len(layer.starts) and self._layer_drawn(layer):
+                    parts.extend(self.segment_points(layer))
+        if parts:
+            return np.vstack(parts)
         surfaces = [s.vertices for s in self._data.surfaces]
         return np.vstack(surfaces) if surfaces else np.array([[-1.0, -1.0, -1.0], [1.0, 1.0, 1.0]])
 
     def _reset_cameras(self) -> None:
         trend = self._data.front_trend
         points = self.frame_points()
+        self._size = (max(self.width(), 1), max(self.height(), 1))
+        self._cameras, self._framed = {}, {}
         w, h = self._panel_size("single")
-        self._cameras = {"single": standard(self._options.view, trend, points, w, h)}
+        self._set_framed("single", standard(self._options.view, trend, points, w, h))
         for view in QUAD:
             pw, ph = self._panel_size(view)
-            self._cameras[view] = standard(view, trend, points, pw, ph)
+            self._set_framed(view, standard(view, trend, points, pw, ph))
 
     def _set_view_camera(self, key: str, view: str) -> None:
+        self._sync_size()
         if key in self._cameras:
             self.history(key).push(self._cameras[key])
         w, h = self._panel_size(key)
-        self._cameras[key] = standard(view, self._data.front_trend, self.frame_points(), w, h)
+        self._set_framed(key, standard(view, self._data.front_trend, self.frame_points(), w, h))
         self.update()
         self.view_changed.emit()
 
@@ -436,6 +499,7 @@ class View3DCanvas(QWidget):
     def show_view(self, view: str) -> None:
         """Go to a view (RF-5): in the four views, that view alone (maximized)."""
 
+        self._sync_size()
         if self._options.layout == "single" and self._options.view == view:
             self._set_view_camera("single", view)
             return
@@ -450,25 +514,35 @@ class View3DCanvas(QWidget):
         if self._options.layout != "quad" or key not in QUAD:
             return
         self._cancel_handle()
+        self._sync_size()
         self._cameras["single"] = self._cameras[key].copy()
         self._active = "single"
         self._options = replace(self._options, layout="single", view=key)
         self._stale()
         self.options_changed.emit(self._options)
 
-    def zoom_fit(self) -> None:
-        """Frame what matters in every panel, each looking where it looks (RF-6)."""
+    def zoom_fit(self, target: Optional[str] = None) -> None:
+        """Frame what matters in every panel, each looking where it looks (RF-6). With ``target``
+        (``"blocks"`` or ``"all"``, change of 2026-12-16, RF-39, RF-19) it becomes the target of the
+        options first, which are emitted if it changes; without it, the target of the options."""
 
+        if target is not None and target not in FRAMES:
+            raise ValueError(f"the view frames one of {FRAMES}, not {target!r}")
+        self._sync_size()
+        if target is not None:
+            self._change_options(replace(self._options, frame=target))
+        points = self.frame_points()
         for key, _view, rect in self.panels():
             camera = self._cameras[key]
             self.history(key).push(camera)
-            self._cameras[key] = fit(camera, self.frame_points(), rect.width(), rect.height())
+            self._set_framed(key, fit(camera, points, rect.width(), rect.height()))
         self.update()
         self.view_changed.emit()
 
     def previous_view(self) -> bool:
         """Back to the camera before the last change of the active panel (RF-7)."""
 
+        self._sync_size()
         key = self.active_panel()
         camera = self.history(key).pop()
         if camera is None:
@@ -479,9 +553,10 @@ class View3DCanvas(QWidget):
         return True
 
     def look_at_cube_face(self, key: str, face: str) -> None:
+        self._sync_size()
         w, h = self._panel_size(key)
         self.history(key).push(self._cameras[key])
-        self._cameras[key] = on_cube(self._cameras[key], face, self.frame_points(), w, h)
+        self._set_framed(key, on_cube(self._cameras[key], face, self.frame_points(), w, h))
         self.update()
         self.view_changed.emit()
 
@@ -516,6 +591,7 @@ class View3DCanvas(QWidget):
     # ------------------------------------------------------------ mouse and keyboard
 
     def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        self._sync_size()
         pos = event.position()
         found = self._panel_at(pos)
         if found is None or event.button() not in (Qt.LeftButton, Qt.MiddleButton):
@@ -642,6 +718,7 @@ class View3DCanvas(QWidget):
         if found is None or steps == 0:
             event.ignore()
             return
+        self._sync_size()
         key = found[0]
         self._active = key
         self._cameras[key] = zoom(self._cameras[key], WHEEL_STEP ** steps)
@@ -826,11 +903,16 @@ class View3DCanvas(QWidget):
 
     def _camera_for(self, key: str, rect: QRectF):
         if key not in self._cameras:
-            self._cameras[key] = standard(key if key != "single" else self._options.view, self._data.front_trend,
-                                          self.frame_points(), rect.width(), rect.height())
+            self._set_framed(key, standard(key if key != "single" else self._options.view, self._data.front_trend,
+                                           self.frame_points(), rect.width(), rect.height()))
         return self._cameras[key]
 
+    def resizeEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        self._sync_size()  # change of 2026-12-16, RF-40
+        super().resizeEvent(event)
+
     def paintEvent(self, _event) -> None:  # noqa: N802 (Qt API)
+        self._sync_size()
         self.paints += 1
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)

@@ -214,3 +214,34 @@ def test_a_camera_of_the_program_is_checked_and_put_square():
             assert word in str(exc), (word, str(exc))
         else:
             raise AssertionError(f"no ValueError for {word}")
+
+
+def test_a_camera_kept_through_a_new_size_keeps_what_fits_in_the_short_side():
+    # change of 2026-12-16 (RF-40): the focal point stays; in parallel, the half of the short side in metres;
+    # in perspective, the sphere fitted in the smaller of the two view angles still fits it with the same margin
+    from ogr_coreblock.ui.view3d.camera import _bounds, fit, kept, standard
+
+    sizes = ((1400, 900), (700, 1000), (300, 900), (800, 400), (1000, 1000))
+    for view in ("front", "perspective"):
+        for w0, h0 in sizes:
+            camera = standard(view, 30.0, BOX, w0, h0)
+            camera.focal = camera.focal + [0.3, -0.2, 0.1]  # panned: not where a fit puts it
+            for w1, h1 in sizes:
+                out = kept(camera, w0, h0, w1, h1)
+                assert np.allclose(out.focal, camera.focal) and np.allclose(out.direction, camera.direction)
+                assert out.view == camera.view and out.parallel == camera.parallel
+                if camera.parallel:
+                    short = lambda c, w, h: c.scale * min(1.0, w / h)  # noqa: E731
+                    assert math.isclose(short(out, w1, h1), short(camera, w0, h0), rel_tol=1e-12)
+                    assert math.isclose(out.distance, camera.distance)
+                else:
+                    # the distance a fit gives at each size, for the same sphere, in the same ratio
+                    _centre, radius = _bounds(BOX)
+                    d0 = fit(camera, BOX, w0, h0).distance
+                    d1 = fit(camera, BOX, w1, h1).distance
+                    assert math.isclose(out.distance / camera.distance, d1 / d0, rel_tol=1e-12)
+                    if w0 >= h0 and w1 >= h1:
+                        assert math.isclose(out.distance, camera.distance)  # still landscape: nothing moves
+    # the same size gives the same camera
+    camera = standard("plan", 0.0, BOX, 640, 480)
+    assert kept(camera, 640, 480, 640, 480).same(camera)

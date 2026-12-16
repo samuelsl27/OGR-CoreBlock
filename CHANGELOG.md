@@ -10,6 +10,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 015, cambio del 2026-12-16 (petición de OGR SupraBlock, su R01-09; copia a OGR InfraBlock):
+  - `View3DOptions.frame`: lo que encuadra la vista, `"blocks"` (por defecto, como antes) o `"all"` (los
+    bloques visibles más el entorno mostrado y los segmentos dibujados). Lo usan los datos nuevos, las vistas,
+    las caras del cubo y el cambio de tamaño; unas opciones guardadas sin él toman `"blocks"` (RF-39).
+  - La orden `zoom_fit_all` («Zoom to fit all» / «Encuadrar todo») junto a `zoom_fit`, en las acciones y en el
+    menú contextual; cada una encuadra lo suyo y lo deja en la opción, que se emite. `View3DWidget.zoom_fit_all()`
+    y `View3DCanvas.zoom_fit(target)`; `frame_points(target)` (RF-19).
+  - Al cambiar de tamaño, una cámara como la dejó un encuadre se encuadra otra vez, y una movida a mano o
+    fijada por el programa conserva su punto mirado y lo que cabe en el lado corto del panel
+    (`camera.kept`); también un tamaño cambiado con la vista oculta. Sin historial ni `view_changed` (RF-40).
+    Un programa que reencuadraba al cambiar de tamaño puede dejar de hacerlo.
+
 ## v0.1.11 — 2026-12-15 — compatible
 
 Probada contra `main` tras el PR #59 (`eee031e`), con copias limpias del último commit de cada programa, sus

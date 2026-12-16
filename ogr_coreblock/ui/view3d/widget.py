@@ -50,7 +50,7 @@ _LAYERS = (("show_context", "show_context"), ("show_edges", "show_edges"), ("sho
 #: the groups of the menu, separated by a line
 MENU_GROUPS = (
     ("view_perspective", "view_plan", "view_front", "view_side", "four_views"),
-    ("zoom_fit", "previous_view"),
+    ("zoom_fit", "zoom_fit_all", "previous_view"),
     ("show_context", "show_edges", "show_labels", "show_segments", "show_arrows", "show_fields", "show_rulers"),
     ("hide_block", "show_all_blocks", "reset_separation"),
     ("copy",),
@@ -67,6 +67,7 @@ def command_text(key: str) -> str:
         "view_side": tr("Side view"),
         "four_views": tr("Four views"),
         "zoom_fit": tr("Zoom to fit"),
+        "zoom_fit_all": tr("Zoom to fit all"),
         "previous_view": tr("Previous view"),
         "show_context": tr("Show surroundings"),
         "show_edges": tr("Show edges"),
@@ -308,7 +309,7 @@ class View3DWidget(QWidget):
             actions[key] = action
         actions["show_rulers"].setToolTip(rulers_tip())
         actions["show_rulers"].setStatusTip(rulers_tip())
-        simple = {"zoom_fit": self.zoom_fit, "previous_view": self.previous_view, "hide_block": self.hide_selected,
+        simple = {"zoom_fit": self.zoom_fit, "zoom_fit_all": self.zoom_fit_all, "previous_view": self.previous_view, "hide_block": self.hide_selected,
                   "show_all_blocks": self.show_all_blocks, "reset_separation": self.reset_separation,
                   "copy": self.copy_to_clipboard}
         for key, slot in simple.items():
@@ -353,7 +354,16 @@ class View3DWidget(QWidget):
         self._sync_actions()
 
     def zoom_fit(self) -> None:
-        self.canvas.zoom_fit()
+        """Frame the visible blocks, and make them what the view frames from now on (RF-6, change of
+        2026-12-16, RF-39)."""
+
+        self.canvas.zoom_fit("blocks")
+
+    def zoom_fit_all(self) -> None:
+        """Frame the visible blocks with the surroundings shown and the segments drawn, and make that what
+        the view frames from now on (change of 2026-12-16, RF-19, RF-39)."""
+
+        self.canvas.zoom_fit("all")
 
     def previous_view(self) -> None:
         self.canvas.previous_view()
@@ -389,6 +399,10 @@ class View3DWidget(QWidget):
             action.blockSignals(False)
         # B6: what cannot be used says why
         gate(self._actions["show_context"], bool(data.surfaces), tr("There are no surroundings in this view"))
+        if not data.surfaces:
+            gate(self._actions["zoom_fit_all"], False, tr("There are no surroundings in this view"))
+        else:
+            gate(self._actions["zoom_fit_all"], options.show_context, tr("The surroundings are hidden"))
         gate(self._actions["show_segments"], bool(data.segments), tr("There are no bolts in this view"))
         gate(self._actions["show_arrows"], bool(data.arrows), tr("There are no arrows in this view"))
         gate(self._actions["show_fields"], bool(data.fields), tr("There are no contours in this view"))

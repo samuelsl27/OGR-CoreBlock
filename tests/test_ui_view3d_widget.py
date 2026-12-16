@@ -343,3 +343,52 @@ def test_every_change_of_the_scene_paints_the_view_once_and_a_hidden_view_does_n
         assert _paints(widget, lambda: widget.set_options(replace(options, opacity=0.8))) == 0
         assert _paints(widget, lambda: widget.set_selection("b1")) == 0
         widget.close()
+
+
+def test_zoom_to_fit_frames_the_block_and_zoom_to_fit_all_the_surroundings_too():
+    # change of 2026-12-16 (RF-19, RF-39)
+    from ogr_ui import i18n
+
+    from ogr_coreblock.ui.view3d import View3DOptions
+    from ogr_coreblock.ui.view3d.camera import project
+    from ogr_coreblock.ui.view3d.widget import MENU_GROUPS
+
+    def rock_out(widget):
+        canvas = widget.canvas
+        rect = canvas.panels()[0][2]
+        rock = widget.data().surfaces[0].vertices
+        xy, _ = project(canvas.camera(), rock, rect.width(), rect.height())
+        return bool(((xy[:, 0] < -0.5) | (xy[:, 0] > rect.width() + 0.5) | (xy[:, 1] < -0.5)
+                     | (xy[:, 1] > rect.height() + 0.5)).any())
+
+    with _no_vtk():
+        widget = _widget(options=View3DOptions(view="front"))
+        actions = widget.actions()
+        assert ("zoom_fit", "zoom_fit_all") == next(g for g in MENU_GROUPS if "zoom_fit" in g)[:2]
+        assert actions["zoom_fit_all"] in widget.context_menu().actions()
+        got = _record(widget)
+        assert rock_out(widget)
+        actions["zoom_fit_all"].trigger()
+        assert not rock_out(widget) and widget.options().frame == "all" and got["options"][-1].frame == "all"
+        actions["zoom_fit"].trigger()
+        assert rock_out(widget) and widget.options().frame == "blocks" and got["options"][-1].frame == "blocks"
+        # grey with the reason: the surroundings hidden, or none in the view (B6)
+        assert actions["zoom_fit_all"].isEnabled()
+        widget.set_options(replace_options(widget.options(), show_context=False))
+        assert not actions["zoom_fit_all"].isEnabled() and actions["zoom_fit_all"].statusTip()
+        widget = _widget(_data(layers=False))
+        assert not widget.actions()["zoom_fit_all"].isEnabled() and widget.actions()["zoom_fit_all"].statusTip()
+        # its text in the language chosen
+        previous = i18n.current_language()
+        try:
+            i18n.set_language("es")
+            assert widget.actions()["zoom_fit_all"].text() == "Encuadrar todo"
+            assert widget.actions()["zoom_fit"].text() == "Encuadrar"
+        finally:
+            i18n.set_language(previous)
+
+
+def replace_options(options, **changes):
+    from dataclasses import replace
+
+    return replace(options, **changes)

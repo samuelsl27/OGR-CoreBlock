@@ -475,3 +475,39 @@ C `test_ui_view3d_canvas.py`.
 
 Publicado en la `v0.1.11` (2026-12-15, PR #59). Respondido en los prompts de OGR InfraBlock y OGR SupraBlock
 del 2026-12-15.
+
+## Cambio del 2026-12-16: qué encuadra la vista y el encuadre al cambiar de tamaño
+
+- [x] **T42** Test primero: la opción del objetivo de encuadre, «el bloque» por defecto, validada, por el
+  diccionario y desde uno guardado sin ella. — RF-39, RF-22
+  - Hecho cuando: el test falla sin la opción.
+- [x] **T43** Test primero y código: con un contexto mucho mayor que los bloques, sus vértices caen dentro del
+  panel con «todo» y fuera con «el bloque», tras `set_data`, una vista y una cara del cubo; «todo» encuadra
+  también los segmentos que se dibujan y, sin contexto mostrado, solo los bloques. — RF-39, RF-6
+  - Hecho cuando: el test falla sin el cambio y pasa con él.
+- [x] **T44** Test primero y código: «Encuadrar» y «Encuadrar todo» en las acciones y en el menú contextual,
+  traducidas; cada una encuadra su objetivo, lo deja en la opción y emite las opciones; «Encuadrar todo»
+  deshabilitada con su motivo sin contexto y con el contexto oculto. — RF-19, RF-39
+  - Hecho cuando: el test falla sin la orden y pasa con ella; los textos tienen su traducción.
+- [x] **T45** Test primero y código: al cambiar de tamaño (de 1400 × 900 a 700 × 1000), una cámara tal como la
+  dejó un encuadre se encuadra otra vez (ningún vértice fuera de su panel, en una vista y en las cuatro); una
+  girada, desplazada, acercada o fijada por el programa conserva su punto mirado y lo que cabe en el lado corto
+  (las dos proyecciones; en un panel que sigue apaisado la perspectiva no cambia); el historial no cambia; un
+  tamaño cambiado sin atender se adapta antes de encuadrar y de pintar. — RF-40
+  - Hecho cuando: el test falla sin el cambio (algún vértice fuera) y pasa con él; la suite entera en verde.
+
+### Validación del cambio del 2026-12-16
+
+M `test_ui_view3d_model.py`, K `test_ui_view3d_camera.py`, C `test_ui_view3d_canvas.py`, W `test_ui_view3d_widget.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-39, RF-22 | M `test_what_the_view_frames_is_the_block_by_default_and_goes_round_as_a_dictionary` | verde |
+| RF-39, RF-6, RF-5, RF-4 | C `test_all_frames_the_blocks_with_the_surroundings_shown_and_the_block_only_the_blocks` (un entorno de 40 × 30 × 20 m: dentro con «todo» y fuera con «el bloque» tras `set_data`, una vista y una cara del cubo; el entorno oculto; los segmentos dibujados y ocultos), `test_changing_the_target_alone_moves_no_camera_and_each_fit_says_its_target` | verde |
+| RF-19, RF-39 | W `test_zoom_to_fit_frames_the_block_and_zoom_to_fit_all_the_surroundings_too` (en el menú y en el contextual, cada una deja y emite su objetivo, deshabilitada con su motivo sin entorno y con él oculto, «Encuadrar todo» en español) | verde |
+| RF-40 | K `test_a_camera_kept_through_a_new_size_keeps_what_fits_in_the_short_side` (la semialtura del lado corto en paralela; en perspectiva, la razón de distancias de `fit` para la misma esfera; apaisado a apaisado, sin cambio); C `test_a_new_size_frames_again_a_camera_as_the_framing_left_it` (de 1400 × 900 a 700 × 1000, una vista y cuatro, los dos objetivos: ningún vértice fuera, historial igual y sin `view_changed`), `test_a_new_size_keeps_the_focal_point_and_the_short_side_of_a_camera_moved_by_hand` (girada a mano y fijada por el programa, paralela y perspectiva), `test_a_size_changed_while_hidden_is_taken_before_a_fit_and_before_painting` | verde |
+
+Los tres tests de RF-40 del lienzo fallan con la adaptación al tamaño anulada; los demás, sin la opción o sin la
+orden. Suite (2026-12-16), en paralelo con los tests de tiempos: `Passed: 1242  Failed: 0  Skipped: 0`.
+
+Fuera de este cambio, como dice la spec: órdenes del programa en el menú contextual (el punto 3 de la petición).

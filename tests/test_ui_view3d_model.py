@@ -325,3 +325,15 @@ def test_the_axes_of_the_rulers_are_none_by_default_and_checked():
                 (("X", (1, 0, 0)), ("Y", (0, 0, 1)), ("Z", (0, -1))),                # not a vector of three
                 (("X", (1, 0, 0)), ("Y", (0, 0, 1)))[:1] * 3):                       # the same three times
         _raises(lambda: View3DData(ruler_axes=bad), "ruler_axes")
+
+
+def test_what_the_view_frames_is_the_block_by_default_and_goes_round_as_a_dictionary():
+    # change of 2026-12-16 (RF-39): the target of the framing, an option of the view (RF-22)
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    assert View3DOptions().frame == "blocks"
+    options = View3DOptions(frame="all")
+    assert options.frame == "all" and View3DOptions.from_dict(options.to_dict()) == options
+    older = {k: v for k, v in View3DOptions(opacity=0.4).to_dict().items() if k != "frame"}
+    assert View3DOptions.from_dict(older) == View3DOptions(opacity=0.4)
+    _raises(lambda: View3DOptions(frame="slope"), "frame")
