@@ -1009,3 +1009,44 @@ def test_a_size_changed_while_hidden_is_taken_before_a_fit_and_before_painting()
         QApplication.processEvents()
         assert _outside(canvas, blocks) == 0
         canvas.close()
+
+
+def test_a_program_that_brings_its_cameras_to_the_new_size_itself_is_not_brought_twice():
+    # change of 2026-12-16 (RF-40): a program that still adapts the cameras in a filter of the canvas's resize
+    # (before the canvas, as OGR SupraBlock did before this change) sees them as they were and sets them for
+    # the new size; the canvas leaves those alone
+    from PySide6.QtCore import QObject
+
+    from ogr_coreblock.ui.view3d import View3DOptions
+    from ogr_coreblock.ui.view3d.camera import kept
+
+    class Program(QObject):
+        def __init__(self, canvas):
+            super().__init__()
+            self.canvas, self.size, self.seen = canvas, (canvas.width(), canvas.height()), {}
+            canvas.installEventFilter(self)
+
+        def eventFilter(self, watched, event):  # noqa: N802 (Qt API)
+            if watched is self.canvas and event.type() == QEvent.Resize and event.oldSize().isValid():
+                new = (event.size().width(), event.size().height())
+                for key in ("single",):
+                    camera = self.canvas.camera(key).copy()
+                    self.seen[key] = camera
+                    self.canvas.set_camera(key, kept(camera, *self.size, *new), remember=False)
+                self.size = new
+            return False
+
+    with _no_vtk():
+        canvas = _canvas(data=_context_data(), options=View3DOptions(view="perspective"), size=(1400, 900))
+        canvas.show()
+        QApplication.processEvents()
+        mouse(canvas, "press", (20, 880))
+        mouse(canvas, "move", (60, 870))
+        mouse(canvas, "release", (60, 870))
+        before = canvas.camera().copy()
+        program = Program(canvas)
+        canvas.resize(700, 1000)
+        QApplication.processEvents()
+        assert program.seen["single"].same(before)  # as it was, not already brought to the new size
+        assert canvas.camera().same(kept(before, 1400, 900, 700, 1000))  # once, not twice
+        canvas.close()

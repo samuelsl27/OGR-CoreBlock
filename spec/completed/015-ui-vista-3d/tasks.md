@@ -495,6 +495,11 @@ del 2026-12-15.
   (las dos proyecciones; en un panel que sigue apaisado la perspectiva no cambia); el historial no cambia; un
   tamaño cambiado sin atender se adapta antes de encuadrar y de pintar. — RF-40
   - Hecho cuando: el test falla sin el cambio (algún vértice fuera) y pasa con él; la suite entera en verde.
+- [x] **T46** Test primero y código: un programa que adapta él mismo las cámaras en un filtro del cambio de
+  tamaño las lee como estaban y la vista no las adapta otra vez; cada cámara recuerda su tamaño y leerla no la
+  adapta. — RF-40
+  - Hecho cuando: el test falla con la primera versión (adaptar al leer) y pasa con el cambio; la suite de OGR
+    SupraBlock, con su compensación de R01-09, en verde contra él.
 
 ### Validación del cambio del 2026-12-16
 
@@ -505,7 +510,7 @@ M `test_ui_view3d_model.py`, K `test_ui_view3d_camera.py`, C `test_ui_view3d_can
 | RF-39, RF-22 | M `test_what_the_view_frames_is_the_block_by_default_and_goes_round_as_a_dictionary` | verde |
 | RF-39, RF-6, RF-5, RF-4 | C `test_all_frames_the_blocks_with_the_surroundings_shown_and_the_block_only_the_blocks` (un entorno de 40 × 30 × 20 m: dentro con «todo» y fuera con «el bloque» tras `set_data`, una vista y una cara del cubo; el entorno oculto; los segmentos dibujados y ocultos), `test_changing_the_target_alone_moves_no_camera_and_each_fit_says_its_target` | verde |
 | RF-19, RF-39 | W `test_zoom_to_fit_frames_the_block_and_zoom_to_fit_all_the_surroundings_too` (en el menú y en el contextual, cada una deja y emite su objetivo, deshabilitada con su motivo sin entorno y con él oculto, «Encuadrar todo» en español) | verde |
-| RF-40 | K `test_a_camera_kept_through_a_new_size_keeps_what_fits_in_the_short_side` (la semialtura del lado corto en paralela; en perspectiva, la razón de distancias de `fit` para la misma esfera; apaisado a apaisado, sin cambio); C `test_a_new_size_frames_again_a_camera_as_the_framing_left_it` (de 1400 × 900 a 700 × 1000, una vista y cuatro, los dos objetivos: ningún vértice fuera, historial igual y sin `view_changed`), `test_a_new_size_keeps_the_focal_point_and_the_short_side_of_a_camera_moved_by_hand` (girada a mano y fijada por el programa, paralela y perspectiva), `test_a_size_changed_while_hidden_is_taken_before_a_fit_and_before_painting` | verde |
+| RF-40 | K `test_a_camera_kept_through_a_new_size_keeps_what_fits_in_the_short_side` (la semialtura del lado corto en paralela; en perspectiva, la razón de distancias de `fit` para la misma esfera; apaisado a apaisado, sin cambio); C `test_a_new_size_frames_again_a_camera_as_the_framing_left_it` (de 1400 × 900 a 700 × 1000, una vista y cuatro, los dos objetivos: ningún vértice fuera, historial igual y sin `view_changed`), `test_a_new_size_keeps_the_focal_point_and_the_short_side_of_a_camera_moved_by_hand` (girada a mano y fijada por el programa, paralela y perspectiva), `test_a_size_changed_while_hidden_is_taken_before_a_fit_and_before_painting`, `test_a_program_that_brings_its_cameras_to_the_new_size_itself_is_not_brought_twice` (T46) | verde |
 
 Los tres tests de RF-40 del lienzo fallan con la adaptación al tamaño anulada; los demás, sin la opción o sin la
 orden. Suite (2026-12-16), en paralelo con los tests de tiempos: `Passed: 1242  Failed: 0  Skipped: 0`.
