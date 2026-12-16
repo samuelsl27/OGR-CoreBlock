@@ -16,6 +16,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 import numpy as np
+from ogr_ui.columns import fit_columns, fitter_of, widget_need
 from ogr_ui.disabled_reasons import gate
 from ogr_ui.i18n import tr
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt, QTimer, Signal
@@ -26,7 +27,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QSpinBox,
     QStyle,
@@ -211,7 +211,7 @@ class _Delegate(QStyledItemDelegate):
 
     def createEditor(self, parent, option, index):  # noqa: N802 (Qt API)
         tabbed, self._tabbed = self._tabbed, False
-        editor = self._editor(parent, index, tabbed)
+        editor = self._editor(parent, self._table.model.column(index.column()), tabbed)
         if editor is not None:
             self._editing = QPersistentModelIndex(index)
         return editor
@@ -235,8 +235,38 @@ class _Delegate(QStyledItemDelegate):
         style = widget.style() if widget is not None else QApplication.style()
         style.drawPrimitive(QStyle.PE_PanelItemViewItem, option, painter, widget)
 
-    def _editor(self, parent, index, tabbed: bool):
-        column = self._table.model.column(index.column())
+    def updateEditorGeometry(self, editor, option, index) -> None:  # noqa: N802 (Qt API)
+        if isinstance(editor, QComboBox):
+            # the whole cell: the drop-down shows its own square, and Qt's rect of the text left room for the
+            # square of the cell, which is not seen under it (RF-32; the «Joi…y 1» of OGR SupraBlock's R01-14)
+            editor.setGeometry(option.rect)
+            return
+        super().updateEditorGeometry(editor, option, index)
+
+    def editor_need(self, column_index: int) -> int:
+        """The width the editor of a cell of the column needs to show its value whole (RF-32): a drop-down, its
+        longest entry with its square; a number box, the value of the row with the longest text, with its unit.
+        0 for a column without editor. The table's column fitter takes it as the floor of the column: it
+        measures the cells, not the editor the delegate opens."""
+
+        model = self._table.model
+        column = model.column(column_index)
+        if column.kind == "distribution":
+            return 0
+        fitter = fitter_of(self._table.view)
+        rows = fitter.rows(model) if fitter is not None else range(model.rowCount())
+        longest = max(rows, key=lambda r: len(str(model.data(model.index(r, column_index)) or "")), default=None)
+        editor = self._editor(None, column, tabbed=True)
+        try:
+            editor.setFont(self._table.view.viewport().font())
+            if longest is not None:
+                self.setEditorData(editor, model.index(longest, column_index))
+            editor.ensurePolished()  # the padding of the theme's style sheet is there only once polished
+            return widget_need(editor)
+        finally:
+            editor.deleteLater()
+
+    def _editor(self, parent, column, tabbed: bool):
         if column.kind in ("property", "choice"):
             combo = QComboBox(parent)
             combo.setAutoFillBackground(True)  # its own background over the cell
@@ -318,12 +348,11 @@ class JointOrientationTable(QWidget):
         self.view.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
                                   | QAbstractItemView.AnyKeyPressed)
-        header = self.view.horizontalHeader()
-        # each column as wide as its title and its cells, measured on the first rows only: a table of a
-        # thousand rows is not measured cell by cell at each edit (spec 016, «Rendimiento»)
-        header.setSectionResizeMode(QHeaderView.ResizeToContents)
-        header.setResizeContentsPrecision(50)
-        header.setStretchLastSection(True)
+        # each column as wide as its title, its cells and the editor of its cells, what is left over shared
+        # and a scroll instead of a cut (RF-32); the fitter measures a sample of a large table (spec 016,
+        # «Rendimiento»)
+        fit_columns(self.view)
+        self._editor_floors()
         self.view.verticalHeader().setDefaultSectionSize(24)
         self.view.pressed.connect(self._pressed)
         self.view.activated.connect(self._activated)
@@ -380,6 +409,7 @@ class JointOrientationTable(QWidget):
         layout.addWidget(self.report_label)
         self.view.selectionModel().selectionChanged.connect(self._gate)
         self.model.modelReset.connect(self._gate)
+        self.model.modelReset.connect(self._editor_floors)
         self._columns()
         self._show_statistics()
         live(self)
@@ -415,6 +445,17 @@ class JointOrientationTable(QWidget):
                                         self.model.index(self.model.rowCount() - 1, self.model.columnCount() - 1))
         self._report()
         self._gate()
+
+    def _editor_floors(self) -> None:
+        """Each column with an editor no narrower than that editor needs (RF-32), whatever columns there are."""
+
+        fitter = fitter_of(self.view)
+        delegate = self.view.itemDelegate()
+        if fitter is None or not isinstance(delegate, _Delegate):
+            return
+        fitter.floors = {c: (lambda c=c: delegate.editor_need(c)) for c in range(self.model.columnCount())
+                         if self.model.column(c).kind != "distribution"}
+        fitter.changed()
 
     def header(self, column: _Column) -> str:
         """The title of a column in the active language, with its unit (B12)."""

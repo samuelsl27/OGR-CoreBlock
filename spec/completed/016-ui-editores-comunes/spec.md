@@ -454,6 +454,57 @@ el arreglo falla. La celda en edición, dibujando la vista sin sus hijos: el col
 la celda editada y sí en otra con la misma propiedad. RF-31 en inglés y en español: cada nombre cabe en la
 lista del diálogo a su tamaño mínimo, su ayuda es el nombre y el diálogo cabe en 1366 px.
 
+## Cambio 2026-12-17: columnas y listas que se leen enteras (RF-32, RF-33)
+
+[PEDIDO 2026-12-17 por la propietaria: «Sí, ponlo ahora», sobre el punto 4 del aviso de OGR-GUI de la `v0.2.3`
+(`../../Promps/_completados/coreblock/2026_12_16_ogr_gui_avisa_coreblock_columnas_que_caben.md`), que nace de la
+R01-14 de OGR SupraBlock.] Dependencia dura: `ogr-gui` `v0.2.3` (`ogr_ui.columns`), fijada en el `[gui]` desde
+la `v0.1.13`.
+
+Medido aquí el 2026-12-17 con la letra de Windows (Segoe UI, 9 pt) y `ogr_ui.testing.columns.cuts`, en inglés y
+en español, con y sin el tema:
+
+- A su tamaño, las celdas de las tres tablas (orientaciones, bulón de usuario, coeficientes de una norma) no se
+  cortan: `ResizeToContents` las mide bien aquí.
+- **Lo que se corta son los editores de las celdas.** El desplegable de la propiedad mide 88 px en una celda de
+  109 px y necesita 132 px para «Joint Property 1» con su cuadrado y su flecha. Es el «Joi…y 1» de la revisión de
+  OGR SupraBlock. Recibe el rectángulo del texto de la celda, que deja sitio al cuadrado de la celda, y la
+  columna se mide por el texto, no por el desplegable. Una casilla numérica de una columna del programa mide 83
+  px y necesita 95 px para «123456.75 kPa»: la celda enseña el número sin unidad, y la casilla le añade el sufijo.
+- Las listas de propiedades (juntas, bulones, gunita) tienen 160 px de mínimo y cortan un nombre largo («A
+  rather long name of a property of the user»: 237 px para 238).
+
+- **RF-32** (ubicuo): EL SISTEMA dará a cada columna de las tablas de los editores (orientaciones, bulón de
+  usuario, coeficientes de una norma) el ancho de su cabecera, de sus celdas y de lo que necesita el editor de
+  sus celdas para enseñar su valor entero. Repartirá lo que sobre entre las columnas y, si falta sitio,
+  desplazará la tabla sin cortar nada.
+- **RF-33** (ubicuo): EL SISTEMA mostrará las listas de propiedades de los editores tan anchas como su nombre más
+  largo, nunca menos de 160 px, con cada nombre entero en su ayuda, como la de normas (RF-31).
+
+Decisiones del cambio:
+
+- **`fit_columns` de `ogr_ui.columns`** en las tres tablas, y fuera lo que lo contradice: `ResizeToContents`,
+  `Stretch`, `setStretchLastSection`, `resizeColumnsToContents` y los anchos a mano. Lo que sobra va a todas las
+  columnas (el valor por defecto). La tabla de coeficientes sigue pidiendo como mínimo el ancho de sus
+  columnas, para que el diálogo se abra sin barra, con el ancho que mide el ajuste.
+- **El editor de una celda, como mínimo de su columna** (`floors` de `fit_columns`): el ajuste común mide las
+  celdas y las casillas puestas en ellas, pero no el editor que el delegado abre al editar. Para cada columna
+  con editor, el delegado crea su editor fuera de la tabla, con el valor de la fila de texto más largo entre las
+  que mide el ajuste, y da lo que necesita (`widget_need`). Descartado: medir el editor solo al abrirlo: la
+  columna cambiaría de ancho al editar, y toda la tabla bailaría.
+- **El desplegable ocupa la celda entera**, no el rectángulo del texto: enseña su propio cuadrado, y el de la
+  celda no se ve debajo (cambio del 2026-12-16).
+- **`fit_list` de `ogr_ui.columns`** en las listas de propiedades y en la de normas. Sustituye al ajuste propio
+  de RF-31, que hace lo mismo. `LIST_WIDTH` se mantiene como mínimo inicial.
+- Compatible: no cambia ningún nombre ni lo que devuelve un editor. La cabecera de las tablas pasa a ser la de
+  `ogr_ui.columns` (`FittedHeader`), que puede partir un título en dos líneas.
+
+Validación: con `cuts` de `ogr_ui.testing.columns` y la letra de Windows, en inglés y en español. Las tres tablas
+no cortan nada a su tamaño, ni estrechas (se desplazan). El desplegable de la propiedad y la casilla de la columna
+del programa, abiertos, miden lo que necesitan. Un nombre largo cabe en la lista de propiedades y está en su
+ayuda. Sin el cambio, fallan el desplegable, la casilla y la lista. Y pegar 1000 filas sigue tardando menos de
+1 s.
+
 ## Dudas abiertas
 
 Ninguna.

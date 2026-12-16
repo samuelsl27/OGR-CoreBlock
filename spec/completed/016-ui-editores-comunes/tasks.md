@@ -279,3 +279,32 @@ Serie después del PR #65 (`1b64fa9`), con los tests de tiempos: `Passed: 1246  
 
 Publicado en la `v0.1.13` (2026-12-16, PR #64, #65 y #67). Respondido a OGR SupraBlock y OGR InfraBlock en
 la petición del 2026-12-16 y en el aviso de la `v0.1.13`.
+
+## Cambio del 2026-12-17: columnas y listas que se leen enteras
+
+- [x] **T26** Test primero (`tests/test_ui_editors_columns.py`), con `ogr_ui.testing.columns` y la letra de
+  Windows, en inglés y en español y con el tema: las tres tablas sin cortes a su tamaño mínimo; el desplegable de
+  la propiedad y cada casilla numérica abiertos, tan anchos como necesitan; la tabla de coeficientes sin barra; un
+  nombre largo entero en las tres listas de propiedades y en su ayuda. — RF-32, RF-33
+  - Hecho cuando: falla sin el cambio (el desplegable, 88 px de 132; la tabla de coeficientes, con barra; la
+    ayuda de la lista) y pasa con él.
+- [x] **T27** `fit_columns` en `JointOrientationTable`, `UserBoltTable` y `FactorsTable`, sin `ResizeToContents`,
+  `Stretch` ni `resizeColumnsToContents`. El delegado de orientaciones da el mínimo de cada columna con
+  `editor_need` (`floors`, rehechos al cambiar las columnas) y pone el desplegable en la celda entera. La tabla de
+  coeficientes pide como mínimo el ancho que mide el ajuste, también al mostrarse con el tema. — RF-32
+  - Hecho cuando: los tests de T26 de las tablas en verde y pegar 1000 filas por debajo de 1 s.
+- [x] **T28** `fit_list` en la lista de `PropertyEditor` (juntas, bulones, gunita) y en la de normas, en lugar del
+  ajuste propio de RF-31. — RF-31, RF-33
+  - Hecho cuando: el test de las listas de T26 y el de RF-31 en verde.
+
+### Validación del cambio del 2026-12-17
+
+C `test_ui_editors_columns.py`, N `test_ui_editors_standards.py`, T `test_ui_editors_timing.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-32 | C `test_the_table_of_orientations_cuts_nothing_and_the_editors_of_its_cells_show_their_value_whole` (falla sin el cambio: el desplegable de la propiedad, 88 px de 132), `test_the_table_of_a_user_bolt_and_that_of_the_factors_cut_nothing` (falla sin el cambio: la tabla de coeficientes con barra); T `test_pasting_a_thousand_rows_takes_less_than_a_second` | verde |
+| RF-33 | C `test_the_lists_of_properties_give_each_name_whole` (falla sin el cambio: la ayuda) | verde |
+| RF-31 | N `test_the_list_of_standards_gives_each_name_whole`, ahora con `fit_list` | verde |
+
+Suite (2026-12-17), en paralelo con los tests de tiempos: `Passed: 1250  Failed: 0  Skipped: 0`.

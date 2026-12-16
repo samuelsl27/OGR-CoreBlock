@@ -10,6 +10,22 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: no cambia ningún nombre ni lo que devuelve un editor.
+
+- Spec 016, cambio del 2026-12-17 (punto 4 del aviso de OGR-GUI de la `v0.2.3`, que nace de la R01-14 de OGR
+  SupraBlock):
+  - Las tablas de orientaciones, del bulón de usuario y de los coeficientes de una norma usan `fit_columns` de
+    `ogr_ui.columns`: cada columna tan ancha como su cabecera y sus celdas; lo que sobra, para todas; si falta
+    sitio, la tabla se desplaza y no corta. La cabecera es la de `ogr_ui.columns` y puede partir un título en
+    dos líneas (RF-32).
+  - **Los editores de las celdas caben.** El desplegable de la propiedad ocupa la celda entera y su columna es
+    tan ancha como su nombre más largo con el cuadrado: era el «Joi…y 1» de la revisión de SupraBlock (88 px de
+    132). Una casilla numérica cabe con su unidad («123456.75 kPa»: 83 px de 95) (RF-32).
+  - La tabla de coeficientes pide el ancho que mide el ajuste, con el relleno del tema: el diálogo se abre sin
+    barra horizontal (antes, a su tamaño mínimo, la tenía).
+  - Las listas de propiedades (juntas, bulones, gunita) y la de normas usan `fit_list`: tan anchas como su
+    nombre más largo y cada nombre entero en su ayuda (RF-31, RF-33).
+
 ## v0.1.13 — 2026-12-16 — compatible
 
 Probada contra el commit `47dc172` (el de esta versión, con `ogr-gui` `v0.2.3`), con copias limpias del último

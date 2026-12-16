@@ -16,6 +16,7 @@ import math
 from collections.abc import Sequence
 from typing import NamedTuple
 
+from ogr_ui.columns import fit_columns, fit_list, fitter_of
 from ogr_ui.disabled_reasons import gate
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
@@ -27,7 +28,6 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -113,9 +113,8 @@ class FactorsTable(QTableWidget):
         self.setRowCount(len(self._rows))
         self.verticalHeader().setVisible(False)
         self.setSelectionMode(QAbstractItemView.SingleSelection)
-        header = self.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.ResizeToContents)
-        header.setStretchLastSection(True)
+        # each column as wide as its title and its cells, what is left over shared (RF-32)
+        fit_columns(self)
         self.itemChanged.connect(self._changed)
         self.retranslate()
 
@@ -155,11 +154,29 @@ class FactorsTable(QTableWidget):
                                     else tr("Multiplies the value it acts on"))
                     item.setTextAlignment(Qt.AlignCenter)
         self._filling = False
-        # as wide as its columns: in a narrow dialog the name of a factor would be cut
-        self.resizeColumnsToContents()
-        width = sum(self.horizontalHeader().sectionSize(c) for c in range(self.columnCount()))
-        # (and a little more: the theme pads the cells after they are measured)
-        self.setMinimumWidth(width + self.verticalScrollBar().sizeHint().width() + 2 * self.frameWidth() + 24)
+        self._hold_width()
+
+    def _hold_width(self) -> None:
+        """No narrower than its columns, as the fitter measures them: the dialog opens with every factor whole
+        and without a scroll bar (RF-32)."""
+
+        fitter = fitter_of(self)
+        if fitter is None:
+            return
+        fitter.changed()
+        width = fitter.content_width()
+        self.setMinimumWidth(width + self.verticalScrollBar().sizeHint().width() + 2 * self.frameWidth())
+
+    def showEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        # once polished, with the padding of the theme: the fitter has measured again by now (its filter runs
+        # first), and the dialog takes its size after its children are shown
+        self._hold_width()
+        super().showEvent(event)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        super().changeEvent(event)
+        if event.type() in (QEvent.FontChange, QEvent.StyleChange):
+            self._hold_width()
 
     def _changed(self, item) -> None:
         if not self._filling and item.column() == 4:
@@ -223,7 +240,6 @@ class DesignStandardEditor(QWidget):
         self._loading = False
         self.list = QListWidget()
         self.list.setMinimumWidth(LIST_WIDTH)
-        self.list.installEventFilter(self)  # its letter or its style changed: measured again (RF-31)
         self.base_combo = QComboBox()
         self._base_label = QLabel()
         self.name = QLineEdit()
@@ -270,6 +286,9 @@ class DesignStandardEditor(QWidget):
         self.name.textChanged.connect(self._edited)
         self.factors.edited.connect(self._edited)
         self._fill()
+        # as wide as its longest name (never less than LIST_WIDTH) and each whole in its tooltip, measured
+        # again as the names, the language, the letter or the style change (RF-31, RF-33)
+        fit_list(self.list)
         names = [s.name for s in self._all()]
         self.list.setCurrentRow(names.index(selected) if selected in names else 0)
         live(self)
@@ -300,29 +319,11 @@ class DesignStandardEditor(QWidget):
             self.list.addItem(QListWidgetItem(standard_name(standard)))
         self.list.setCurrentRow(max(row, 0))
         self.list.blockSignals(blocked)
-        self._fit_list()
         base = self.base_combo.currentIndex()
         self.base_combo.clear()
         for standard in self._all():
             self.base_combo.addItem(standard_name(standard))
         self.base_combo.setCurrentIndex(max(base, 0))
-
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt API)
-        if watched is self.list and event.type() in (QEvent.FontChange, QEvent.StyleChange):
-            self._fit_list()
-        return super().eventFilter(watched, event)
-
-    def _fit_list(self) -> None:
-        """The list as wide as its longest name (never less than :data:`LIST_WIDTH`) and each name whole in its
-        tooltip (RF-31): «Eurocode 7, Design Approach 1, Combination 1» and «... 2» were cut before the number."""
-
-        for row in range(self.list.count()):
-            item = self.list.item(row)
-            item.setToolTip(item.text())
-        bar = self.list.verticalScrollBar().sizeHint().width()
-        # (and a little more: the theme pads the entries after they are measured, as in FactorsTable)
-        width = self.list.sizeHintForColumn(0) + 2 * self.list.frameWidth() + bar + 8
-        self.list.setMinimumWidth(max(LIST_WIDTH, width))
 
     def current(self) -> DesignStandard:
         return self._all()[max(self.list.currentRow(), 0)]
@@ -366,7 +367,6 @@ class DesignStandardEditor(QWidget):
             else:
                 self._user[index] = standard
                 self.list.item(self.list.currentRow()).setText(standard.name)
-                self._fit_list()
         self.changed.emit()
 
     def _name_problem(self, index: int) -> str:

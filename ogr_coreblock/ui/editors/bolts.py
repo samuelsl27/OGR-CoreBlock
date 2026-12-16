@@ -16,6 +16,7 @@ import math
 from collections.abc import Iterable, Sequence
 
 import numpy as np
+from ogr_ui.columns import fit_columns
 from ogr_ui.disabled_reasons import gate
 from ogr_ui.i18n import tr
 from ogr_ui.numbers import read_number
@@ -29,7 +30,6 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QTableWidget,
     QTableWidgetItem,
@@ -188,7 +188,7 @@ class UserBoltTable(QWidget):
         self._filling = False
         self.table = QTableWidget(0, 2)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        fit_columns(self.table)  # each column whole, what is left over shared (RF-32)
         self.table.itemChanged.connect(self._edited)
         self.table.itemSelectionChanged.connect(self._gate)
         self.chart = Chart()
