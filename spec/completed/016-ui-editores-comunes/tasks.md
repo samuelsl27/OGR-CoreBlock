@@ -251,7 +251,9 @@ del 2026-12-15.
 - [x] **T24** El delegado anota el aviso de cierre «editar el siguiente / el anterior» y el editor que nace después
   no despliega su lista; la celda en edición pinta solo su fondo y el desplegable rellena el suyo. — RF-8, UX
   - Hecho cuando: el test de T23 y el de la celda en edición (la vista dibujada sin sus hijos: un solo color en
-    la celda editada, su cuadrado y su nombre en otra de la misma propiedad) en verde; sin el arreglo, fallan.
+    la celda editada, su cuadrado y su nombre en otra de la misma propiedad, en los dos temas) en verde; sin el
+    arreglo, fallan. Con el tema, el desplegable pinta su fondo por la regla de `QComboBox` de la hoja de estilo
+    (que apaga `autoFillBackground`); sin tema, porque lo rellena.
 - [x] **T25** `DesignStandardEditor`: la lista tan ancha como su nombre más largo (mínimo `LIST_WIDTH`, 220 px) y
   cada nombre en su ayuda, al llenarla, al renombrar y al cambiar la letra o el estilo. — RF-31
   - Hecho cuando: en inglés y en español, con la letra de Windows, cada nombre cabe en el mínimo propio de la
@@ -265,7 +267,7 @@ O `test_ui_editors_orientations.py`, N `test_ui_editors_standards.py`.
 | RF | Tests | Resultado |
 |---|---|---|
 | RF-8 (precisado) | O `test_the_property_reached_with_tab_opens_with_its_list_closed` (falla sin el arreglo: la lista abierta tras el Tab); O `test_the_property_drop_down_opens_with_one_click` (sin cambios) | verde |
-| UX: la celda bajo su editor | O `test_the_cell_being_edited_does_not_paint_itself_under_its_editor` (falla sin el arreglo: el cuadrado y el nombre debajo) | verde |
+| UX: la celda bajo su editor | O `test_the_cell_being_edited_does_not_paint_itself_under_its_editor` (en los temas claro y oscuro de OGR-GUI; falla sin el arreglo: el cuadrado y el nombre debajo) | verde |
 | RF-31 | N `test_the_list_of_standards_gives_each_name_whole` (inglés y español con Segoe UI 9 pt; mínimo del diálogo 807 px en inglés y 805 px en español; falla sin el arreglo) | verde |
 
 Suite (2026-12-16), en paralelo con los tests de tiempos: `Passed: 1238  Failed: 8`; los 8 son tests de tiempos
