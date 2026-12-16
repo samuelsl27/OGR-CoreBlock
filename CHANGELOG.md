@@ -12,18 +12,22 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## v0.1.13 — 2026-12-16 — compatible
 
-Probada contra el commit `25c2483` (el paquete de `main` en `dcd99db` es el mismo: lo que vino después solo
-toca tests, specs, documentos y la integración continua), con copias limpias del último commit de cada programa,
-sus `Referencias` al lado y un entorno nuevo para cada una, sin tocar sus `.venv`:
+Probada contra el commit `47dc172` (el de esta versión, con `ogr-gui` `v0.2.3`), con copias limpias del último
+commit de cada programa, sus `Referencias` al lado y un entorno nuevo para cada una, sin tocar sus `.venv`. Las
+de los dos programas, a la vez y con la máquina cargada por suites de otras sesiones (la propietaria pidió no
+esperar):
 
-- **OGR SupraBlock** en `9fd9dea` (su `main` local, con la `v0.1.12` fijada, instalada aquí desde el commit):
-  1353 pasados, 8 fallos, 1 omitido, con OGR InfraBlock corriendo a la vez y el procesador cargado por otros
-  trabajos. Repetidos solos con el mismo núcleo, pasan los 8: los 6 que no son de tiempos (`test_columns.py`,
-  `test_report_r01_10.py` y `test_windows_r01_15.py`, enteros) y los 2 de tiempos (arranque y servidor MCP).
-- **OGR InfraBlock** en `20a0d57` (fija la `v0.1.8`, con `--dev-core` y la `ogr-gui` `v0.2.2` que pide el
-  núcleo): 1060 pasados, 3 fallos, 0 omitidos; los 3 de tiempos. Repetidos solos pasan los tres; el del
-  redibujo de la vista 3D falló una vez más y después pasó dos veces con este núcleo y dos con la `v0.1.12`.
-- **Este repositorio:** 1246 pasados, 0 fallos, en serie, con los tests de tiempos (`1b64fa9`).
+- **Este repositorio:** 1247 pasados, 0 fallos, en serie, con los 33 tests de tiempos. En verde los ocho de
+  tiempos que el aviso de OGR-GUI de la `v0.2.3` no pudo repetir con la máquina libre.
+- **OGR InfraBlock** en `20a0d57` (fija la `v0.1.8`, con `--dev-core`): 1063 pasados, 0 fallos, 0 omitidos.
+- **OGR SupraBlock** en `9fd9dea` (su `main` local, con la `v0.1.12` fijada, `--dev-core`): 1354 pasados, 8
+  fallos, y el proceso se cayó al salir, después de los totales. Ninguno viene de esta versión:
+  - `test_report_api.py::test_the_filter_the_mode_filter_and_the_scaling_used_are_written` comprueba el texto
+    «OGR-CoreBlock 0.1.12» en el informe: cambia al fijar la `v0.1.13`.
+  - `test_columns.py`, `test_report_r01_10.py` y 4 de `test_windows_r01_15.py` (su trabajo de R01-10, R01-14 y
+    R01-15, sin subir): fallan solo en su corrida entera, también con el núcleo `25c2483` y la `ogr-gui` `v0.2.2`;
+    corridos solos, sus 44 tests pasan con esta versión. Dependen del orden de sus propios tests.
+  - `test_mcp_timing.py` (tiempos): pasa solo.
 
 Compatible: no cambia ningún nombre ni lo que devuelve un editor.
 
