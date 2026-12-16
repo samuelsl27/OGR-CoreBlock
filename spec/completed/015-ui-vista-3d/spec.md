@@ -775,6 +775,11 @@ Decisiones del cambio:
 - **El cambio de tamaño compara cada cámara con la que dejó el último encuadre** de su panel: si es la
   misma, se encuadra otra vez; si no, se conserva. Si el tamaño ha cambiado sin que el lienzo lo atienda
   todavía (por ejemplo, oculto), se adapta antes de cualquier orden que encuadre y antes de pintar.
+  **Cada cámara recuerda el tamaño para el que está**, y leerla no la adapta: un programa que todavía adapta
+  las cámaras él mismo en un filtro del cambio de tamaño (como OGR SupraBlock antes de este cambio) las lee
+  como estaban y las fija para el tamaño nuevo, y la vista no las adapta otra vez. Encontrado al probar la
+  `v0.1.12` contra OGR SupraBlock: con la primera versión, que adaptaba al leer, sus cámaras se adaptaban dos
+  veces (2 fallos de su suite).
   Descartado: encuadrar siempre al cambiar de tamaño: deshacía el giro o el acercamiento del usuario.
 - **Fuera de este cambio: órdenes del programa en el menú contextual** (el punto 3 de la petición, «si se
   ve útil»). Con RF-39 y la orden nueva de RF-19, las dos órdenes de encuadre de SupraBlock son las de la
