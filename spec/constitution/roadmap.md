@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-15): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.11`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-16): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.12`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -68,6 +68,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.11`** (2026-12-15) — los pedidos abiertos de los dos programas: editores de bulones sin
   aplicación, lista de gunitas, color, aviso y número de las filas, paleta sin Qt, la caja que no redondea
   y editores ligeros (016); el color por defecto de un asa y las cámaras con otro frente (015).
+- **`v0.1.12`** (2026-12-16) — la vista 3D encuadra el bloque o todo, con «Encuadrar todo», y encuadra otra
+  vez al cambiar de tamaño (015).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -250,9 +252,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-15 (2) **implementado** (T40–T41, dos cabos de la respuesta de OGR InfraBlock a la
   `v0.1.3`): un asa sin color se dibuja con la tinta del tema, y unos datos con otro rumbo del frente ponen
   cada panel en su vista para él; compatible, publicado en la `v0.1.11` (PR #59).
-  Cambio del 2026-12-16 **implementado** (T42–T45, petición de OGR SupraBlock, su R01-09; copia a OGR
+  Cambio del 2026-12-16 **implementado** (T42–T46, petición de OGR SupraBlock, su R01-09; copia a OGR
   InfraBlock): qué encuadra la vista (el bloque o todo, RF-39), «Encuadrar todo» (RF-19) y el encuadre al
-  cambiar de tamaño (RF-40); compatible, irá en la `v0.1.12`.
+  cambiar de tamaño (RF-40); compatible, publicado en la `v0.1.12` (PR #61 y #62).
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de

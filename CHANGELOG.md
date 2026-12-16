@@ -10,6 +10,22 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.12 — 2026-12-16 — compatible
+
+Probada contra `main` tras el PR #62 (`b8e7fb1`, el mismo árbol que `288824c`), con copias limpias del último
+commit de cada programa, sus `Referencias` al lado y un entorno nuevo para cada una, sin tocar sus `.venv`:
+
+- **OGR SupraBlock** en `05e2506` (su `main` local, con la fijación de la `v0.1.11` y su compensación de
+  R01-09): 1207 pasados, 0 fallos, 1 omitido. La primera prueba, contra `47f2b37` (PR #61), dio 2 fallos de esa
+  compensación: la vista adaptaba al leer la cámara, y las cámaras se adaptaban dos veces. Lo arregla el PR #62
+  (T46).
+- **OGR InfraBlock** en `20a0d57` (fija la `v0.1.8`, con `--dev-core`): 1061 pasados, 0 fallos, 2 omitidos (los
+  dos de su runner que no se corren con `--dev-core`).
+- **Este repositorio:** 1242 pasados, 0 fallos, en serie (PR #61); 1243 en paralelo con el PR #62.
+
+Compatible: solo añade nombres y argumentos por nombre. Lo que cambia sin pedirlo es que la vista encuadra otra
+vez al cambiar de tamaño (RF-40).
+
 - Spec 015, cambio del 2026-12-16 (petición de OGR SupraBlock, su R01-09; copia a OGR InfraBlock):
   - `View3DOptions.frame`: lo que encuadra la vista, `"blocks"` (por defecto, como antes) o `"all"` (los
     bloques visibles más el entorno mostrado y los segmentos dibujados). Lo usan los datos nuevos, las vistas,
@@ -20,7 +36,9 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
   - Al cambiar de tamaño, una cámara como la dejó un encuadre se encuadra otra vez, y una movida a mano o
     fijada por el programa conserva su punto mirado y lo que cabe en el lado corto del panel
     (`camera.kept`); también un tamaño cambiado con la vista oculta. Sin historial ni `view_changed` (RF-40).
-    Un programa que reencuadraba al cambiar de tamaño puede dejar de hacerlo.
+    Un programa que reencuadraba al cambiar de tamaño puede dejar de hacerlo; si lo sigue haciendo en un filtro
+    del cambio de tamaño, la vista no adapta otra vez las cámaras que él fija: cada cámara recuerda su tamaño y
+    `camera()` la devuelve tal cual (T46).
 
 ## v0.1.11 — 2026-12-15 — compatible
 

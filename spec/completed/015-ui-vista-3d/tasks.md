@@ -516,3 +516,5 @@ Los tres tests de RF-40 del lienzo fallan con la adaptación al tamaño anulada;
 orden. Suite (2026-12-16), en paralelo con los tests de tiempos: `Passed: 1242  Failed: 0  Skipped: 0`.
 
 Fuera de este cambio, como dice la spec: órdenes del programa en el menú contextual (el punto 3 de la petición).
+
+Publicado en la `v0.1.12` (2026-12-16, PR #61 y #62).
