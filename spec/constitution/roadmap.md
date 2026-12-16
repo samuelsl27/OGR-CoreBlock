@@ -250,6 +250,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-15 (2) **implementado** (T40–T41, dos cabos de la respuesta de OGR InfraBlock a la
   `v0.1.3`): un asa sin color se dibuja con la tinta del tema, y unos datos con otro rumbo del frente ponen
   cada panel en su vista para él; compatible, publicado en la `v0.1.11` (PR #59).
+  Cambio del 2026-12-16 **implementado** (T42–T45, petición de OGR SupraBlock, su R01-09; copia a OGR
+  InfraBlock): qué encuadra la vista (el bloque o todo, RF-39), «Encuadrar todo» (RF-19) y el encuadre al
+  cambiar de tamaño (RF-40); compatible, irá en la `v0.1.12`.
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de

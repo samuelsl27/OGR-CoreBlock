@@ -196,6 +196,31 @@ def fit(camera: Camera, points, width: float, height: float, margin: float = MAR
     return out
 
 
+def kept(camera: Camera, width: float, height: float, new_width: float, new_height: float) -> Camera:
+    """The camera of a panel that goes from ``width`` × ``height`` to ``new_width`` × ``new_height`` px
+    keeping its focal point and what fits in the short side of the panel (change of 2026-12-16, RF-40).
+
+    With a = width / height: in parallel projection the half height goes from s₀ to
+    s₀·min(1, a₀) / min(1, a₁) (the half of the short side, in metres, stays); in perspective the distance
+    goes from d₀ to d₀·sin(min(θv, θh₀)) / sin(min(θv, θh₁)), θv half the vertical view angle and
+    θh = atan(tan θv · a), so the sphere :func:`fit` puts inside the smaller of the two angles is still
+    inside it with the same margin. A panel that stays landscape keeps the camera as it was."""
+
+    out = camera.copy()
+    a0 = max(width, 1.0) / max(height, 1.0)
+    a1 = max(new_width, 1.0) / max(new_height, 1.0)
+    if out.parallel:
+        out.scale = camera.scale * min(1.0, a0) / min(1.0, a1)
+    else:
+        half_v = math.radians(out.angle) / 2.0
+
+        def smaller(aspect):
+            return min(half_v, math.atan(math.tan(half_v) * aspect))
+
+        out.distance = camera.distance * math.sin(smaller(a0)) / math.sin(smaller(a1))
+    return out
+
+
 def standard(view: str, front_trend: float, points, width: float, height: float) -> Camera:
     """The camera of a view (RF-5) fitted to ``points``: parallel for the three elevations, perspective
     for the perspective."""

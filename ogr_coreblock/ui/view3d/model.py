@@ -21,6 +21,8 @@ from ogr_ui.contours import ContourSettings
 
 LAYOUTS = ("single", "quad")
 VIEWS = ("perspective", "plan", "front", "side")
+#: what a framing frames (change of 2026-12-16, RF-39): the visible blocks, or with the surroundings shown
+FRAMES = ("blocks", "all")
 FIELD_AT = ("face", "vertex")
 #: the ends of a segment a handle moves, and what a handle moves along (change of 2026-12-11, RF-26, RF-27)
 SEGMENT_ENDS = ("start", "end")
@@ -467,7 +469,9 @@ class View3DData:
 class View3DOptions:
     """The options of the view (RF-22): the layout of one view or four (RF-5), the view of the single
     layout, the opacity of the context (RF-1), the separation of the blocks in [−1, 1] of the diagonal
-    of their box (RF-8), the layers shown and the blocks hidden (RF-12)."""
+    of their box (RF-8), the layers shown and the blocks hidden (RF-12); ``frame``, what a framing frames
+    (change of 2026-12-16, RF-39): ``"blocks"``, the visible blocks, or ``"all"``, with the surroundings
+    shown and the segments drawn."""
 
     layout: str = "single"
     view: str = "perspective"
@@ -481,12 +485,15 @@ class View3DOptions:
     show_fields: bool = True
     hidden: tuple = field(default=())
     show_rulers: bool = False  # change of 2026-12-11 (RF-33): off, the view is as before
+    frame: str = "blocks"  # change of 2026-12-16 (RF-39): the block, as before
 
     def __post_init__(self):
         if self.layout not in LAYOUTS:
             raise ValueError(f"layout must be one of {LAYOUTS}, not {self.layout!r}")
         if self.view not in VIEWS:
             raise ValueError(f"view must be one of {VIEWS}, not {self.view!r}")
+        if self.frame not in FRAMES:
+            raise ValueError(f"frame must be one of {FRAMES}, not {self.frame!r}")
         object.__setattr__(self, "opacity", _finite("opacity", self.opacity, 0.0, 1.0))
         object.__setattr__(self, "separation", _finite("separation", self.separation, -1.0, 1.0))
         for f in fields(self):

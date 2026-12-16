@@ -712,6 +712,90 @@ Validación: un asa sin color se pinta con la tinta del tema y no con la selecci
 alzado mira hacia el nuevo rumbo (su dirección de mirada es la de `view_direction`), la cámara vieja queda en
 el historial, y con el mismo rumbo o con `keep_cameras` no cambia la dirección.
 
+## Cambio 2026-12-16: qué encuadra la vista y el encuadre al cambiar de tamaño (RF-6, RF-19, RF-39, RF-40)
+
+[APROBADO 2026-12-16 por la propietaria: «Sí, adelante»; **implementado** el mismo día, T42 a T45.] Petición de OGR SupraBlock en
+`../../Promps/2026_12_16_suprablock_pide_coreblock_encuadre.md` (su R01-09, «el talud se ve desde atrás y
+cortado», prioridad alta), con copia a OGR InfraBlock (un túnel tiene el mismo caso). Blanda: SupraBlock lo
+compensa en su lado y quitará la compensación cuando llegue en una etiqueta.
+
+La parte «desde atrás» ya la resolvió la `v0.1.11`. Quedan dos defectos, medidos por SupraBlock con la
+`v0.1.11` en su ventana a 1400 × 900 con el talud de su tutorial 1: en la primera imagen caen fuera del panel
+4 de los 8 vértices del sólido del talud (cuña) y 3 de 8 (plana); al pasar la ventana a 700 × 1000, 8 de 8 en
+las dos. En los 82 modelos instalados del programa de referencia (118 vistas), 52 tenían el talud cortado.
+
+1. **Se encuadra solo el bloque.** RF-6 encuadra los bloques visibles y el contexto solo si no hay bloques;
+   «Encuadrar» hace lo mismo. Un programa no puede pedir que la vista enseñe también el talud o el túnel.
+2. **No se encuadra al cambiar de tamaño.** Las cámaras se hacen al primer `set_data`, con el tamaño que
+   tiene entonces el lienzo (antes de que la ventana lo coloque), y el lienzo no atiende a su cambio de
+   tamaño: al pasar de apaisado a vertical se corta lo que entraba por los lados, y maximizar la ventana o
+   cambiar de tema (cambian los márgenes) lo deja descentrado o cortado.
+
+Requisitos:
+
+- **RF-6** (evento), ampliado: lo que se encuadra lo dice RF-39; con el objetivo por defecto, como hasta
+  ahora.
+- **RF-39** (ubicuo), nuevo: EL SISTEMA tendrá dos objetivos de encuadre, **el bloque** (los bloques
+  visibles en su posición separada; si no hay ninguno, el contexto, como hasta ahora) y **todo** (los
+  bloques visibles más las superficies de contexto si se muestran y los segmentos que se dibujan; sin
+  nada de eso, el contexto). El objetivo es una opción de la vista (RF-22), «el bloque» por defecto, que
+  el programa puede fijar y guardar con las demás; los datos nuevos (RF-6), las vistas (RF-5) y las caras
+  del cubo (RF-4) encuadran el objetivo de la opción.
+- **RF-19** (ubicuo), ampliado: junto a «Zoom to fit» / «Encuadrar», que encuadra el bloque, habrá «Zoom to
+  fit all» / «Encuadrar todo», que encuadra todo, en las acciones y en el menú contextual. Cada una deja su
+  objetivo como el de la opción (y emite las opciones, RF-22), para que el encuadre siguiente siga la
+  última elección del usuario. «Encuadrar todo» estará deshabilitada, diciendo por qué (B6), si no hay
+  contexto en la vista («There are no surroundings in this view», el texto que ya existe) o si está oculto
+  («The surroundings are hidden»).
+- **RF-40** (evento), nuevo: CUANDO cambie el tamaño de la vista, EL SISTEMA adaptará la cámara de cada
+  panel al tamaño nuevo de su panel:
+  - una cámara **tal como la dejó un encuadre** (datos nuevos, «Encuadrar», «Encuadrar todo», una vista,
+    una cara del cubo) se encuadra otra vez, con el mismo objetivo, para el tamaño nuevo;
+  - una que el usuario ha girado, desplazado o acercado, o que ha fijado el programa (RF-35) o que vuelve
+    con «Previous view», conserva su punto mirado y lo que cabe en el lado corto del panel: en proyección
+    paralela, la semialtura pasa de s₀ a s₀·min(1, a₀) / min(1, a₁); en perspectiva, la distancia de d₀ a
+    d₀·sen(min(θv, θh₀)) / sen(min(θv, θh₁)), con a = ancho / alto, θv la mitad del ángulo de visión
+    vertical y θh = atan(tan θv · a). Es la regla con la que el encuadre de RF-6 mete la esfera de lo
+    encuadrado en el menor de los dos ángulos: lo que cabía en el lado corto sigue cabiendo, y en un panel
+    que sigue apaisado nada cambia.
+
+  No cambia el historial de «Previous view» ni se avisa de un cambio de vista: es la misma vista en otro
+  tamaño.
+
+Decisiones del cambio:
+
+- **El objetivo es una opción, y las dos órdenes la cambian.** Así un programa elige el de partida (SupraBlock
+  pedirá «todo») y el usuario lo cambia con la orden que use; la opción se guarda con las demás.
+  Cambiar la opción con `set_options` no mueve ninguna cámara (como el resto de opciones): la usan el
+  encuadre siguiente y el cambio de tamaño. Descartado: un argumento de `set_data`: el encuadre de las
+  vistas, de las caras del cubo y del cambio de tamaño no lo veía.
+- **«Todo» incluye los segmentos que se dibujan**, además del contexto: un bulón que sale del talud no se
+  corta. No incluye las flechas ni los valores escalares (van sobre los bloques y las superficies).
+  [SIN FUENTE]: la petición dice «el contexto mostrado»; los segmentos son propuesta de este cambio.
+- **El cambio de tamaño compara cada cámara con la que dejó el último encuadre** de su panel: si es la
+  misma, se encuadra otra vez; si no, se conserva. Si el tamaño ha cambiado sin que el lienzo lo atienda
+  todavía (por ejemplo, oculto), se adapta antes de cualquier orden que encuadre y antes de pintar.
+  Descartado: encuadrar siempre al cambiar de tamaño: deshacía el giro o el acercamiento del usuario.
+- **Fuera de este cambio: órdenes del programa en el menú contextual** (el punto 3 de la petición, «si se
+  ve útil»). Con RF-39 y la orden nueva de RF-19, las dos órdenes de encuadre de SupraBlock son las de la
+  vista y ya están en su menú contextual; no hay otro caso que lo pida. Se especificará cuando un programa
+  necesite una orden suya en ese menú.
+- Compatible para los programas: no cambia ningún nombre; la opción nueva toma «el bloque» por defecto y unas
+  opciones guardadas sin ella la toman también (RF-22). Irá en la `v0.1.12`.
+
+Validación:
+
+- RF-39: con un talud de contexto mucho mayor que el bloque, los vértices del contexto caen dentro del panel
+  con «todo» y fuera con «el bloque», tras `set_data`, una vista, una cara del cubo y las dos órdenes; la
+  opción va y vuelve por el diccionario; una guardada sin ella da «el bloque».
+- RF-19: las dos órdenes están en las acciones y en el menú contextual en el idioma activo, cada una cambia
+  el objetivo y emite las opciones; «Encuadrar todo» deshabilitada con su motivo sin contexto y con el
+  contexto oculto.
+- RF-40: el caso medido por SupraBlock (de 1400 × 900 a 700 × 1000): ningún vértice de lo encuadrado fuera de
+  su panel tras el cambio, en una vista y en las cuatro; con el cambio deshecho, alguno fuera. Una cámara
+  girada, desplazada o acercada conserva su punto mirado y la fórmula de arriba en las dos proyecciones (en
+  un panel que sigue apaisado, la perspectiva no cambia); el historial no cambia.
+
 ## Dudas abiertas
 
 Ninguna.

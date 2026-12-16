@@ -866,3 +866,146 @@ def test_new_data_with_another_front_put_each_panel_in_its_view_for_it():
         # keeping the cameras (RF-37), another front changes nothing
         canvas.set_data(_data(front_trend=120.0), keep_cameras=True)
         assert looks(canvas, "front", "front", 60.0)
+
+
+# ------------------------------------------------------------ change of 2026-12-16: what is framed and the size
+
+#: a slope far larger than the blocks, as the context of a slope or a tunnel (RF-39)
+SLOPE = CUBE * [40.0, 30.0, 20.0] - [18.0, 14.0, 9.0]
+
+
+def _context_data(**kwargs):
+    from ogr_coreblock.ui.view3d import Surface3D
+
+    return _data(surfaces=(Surface3D("slope", "Slope", SLOPE, CUBE_FACES, "#d8c8a8"),), **kwargs)
+
+
+def _outside(canvas, points, key="single") -> int:
+    """How many of ``points`` fall out of the panel ``key`` (by more than half a pixel)."""
+
+    from ogr_coreblock.ui.view3d.camera import project
+
+    rect = [r for k, _v, r in canvas.panels() if k == key][0]
+    xy, _depth = project(canvas.camera(key), np.asarray(points, float), rect.width(), rect.height())
+    out = (xy[:, 0] < -0.5) | (xy[:, 0] > rect.width() + 0.5) | (xy[:, 1] < -0.5) | (xy[:, 1] > rect.height() + 0.5)
+    return int(out.sum())
+
+
+def test_all_frames_the_blocks_with_the_surroundings_shown_and_the_block_only_the_blocks():
+    from ogr_coreblock.ui.view3d import Segments3D, View3DOptions
+
+    with _no_vtk():
+        for frame, outside in (("blocks", True), ("all", False)):
+            canvas = _canvas(data=_context_data(), options=View3DOptions(view="front", frame=frame))
+            assert bool(_outside(canvas, SLOPE)) == outside, frame  # new data (RF-6)
+            canvas.show_view("plan")
+            assert bool(_outside(canvas, SLOPE)) == outside, frame  # a view (RF-5)
+            canvas.look_at_cube_face("single", "east")
+            assert bool(_outside(canvas, SLOPE)) == outside, frame  # a face of the cube (RF-4)
+            assert _outside(canvas, CUBE) == 0 and _outside(canvas, CUBE + [3.0, 0.0, 0.0]) == 0
+        # the surroundings hidden: all is the blocks
+        canvas = _canvas(data=_context_data(), options=View3DOptions(view="front", frame="all", show_context=False))
+        assert _outside(canvas, SLOPE)
+        # the segments drawn are in all, and not those hidden
+        bolt = Segments3D("bolts", "Bolts", [[0.5, 0.0, 0.5]], [[0.5, -25.0, 30.0]], "#00aa00")
+        tip = [[0.5, -25.0, 30.0]]
+        canvas = _canvas(data=_data(segments=(bolt,)), options=View3DOptions(view="side", frame="all"))
+        assert _outside(canvas, tip) == 0
+        canvas.set_options(View3DOptions(view="side", frame="blocks"))
+        canvas.zoom_fit()
+        assert _outside(canvas, tip) == 1
+        canvas.set_options(View3DOptions(view="side", frame="all", show_segments=False))
+        canvas.zoom_fit()
+        assert _outside(canvas, tip) == 1
+
+
+def test_changing_the_target_alone_moves_no_camera_and_each_fit_says_its_target():
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    with _no_vtk():
+        canvas = _canvas(data=_context_data(), options=View3DOptions(view="front"))
+        before = canvas.camera().copy()
+        canvas.set_options(View3DOptions(view="front", frame="all"))
+        assert canvas.camera().same(before)
+        heard = []
+        canvas.options_changed.connect(heard.append)
+        canvas.zoom_fit("all")
+        assert _outside(canvas, SLOPE) == 0 and heard == []  # already its target: no new options
+        canvas.zoom_fit("blocks")
+        assert _outside(canvas, SLOPE) and canvas.options().frame == "blocks"
+        assert [o.frame for o in heard] == ["blocks"]
+        canvas.zoom_fit()  # the target of the option
+        assert _outside(canvas, SLOPE) and len(heard) == 1
+
+
+def _all_out(canvas, points) -> int:
+    return sum(_outside(canvas, points, key) for key, _v, _r in canvas.panels())
+
+
+def test_a_new_size_frames_again_a_camera_as_the_framing_left_it():
+    # the case measured by OGR SupraBlock: 1400 × 900, then 700 × 1000
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    blocks = np.vstack([CUBE, CUBE + [3.0, 0.0, 0.0]])
+    with _no_vtk():
+        for layout in ("single", "quad"):
+            for frame, points in (("blocks", blocks), ("all", SLOPE)):
+                canvas = _canvas(data=_context_data(), options=View3DOptions(layout=layout, view="front", frame=frame),
+                                 size=(1400, 900))
+                canvas.show()
+                QApplication.processEvents()
+                assert _all_out(canvas, points) == 0
+                histories = {k: len(canvas.history(k)) for k in canvas._cameras}
+                heard = []
+                canvas.view_changed.connect(lambda: heard.append("view"))
+                canvas.resize(700, 1000)
+                QApplication.processEvents()
+                assert _all_out(canvas, points) == 0, (layout, frame)
+                assert {k: len(canvas.history(k)) for k in canvas._cameras} == histories and heard == []
+                canvas.close()
+
+
+def test_a_new_size_keeps_the_focal_point_and_the_short_side_of_a_camera_moved_by_hand():
+    from ogr_coreblock.ui.view3d import View3DOptions
+    from ogr_coreblock.ui.view3d.camera import kept
+
+    with _no_vtk():
+        for view in ("front", "perspective"):
+            canvas = _canvas(data=_context_data(), options=View3DOptions(view=view), size=(1400, 900))
+            canvas.show()
+            QApplication.processEvents()
+            # turned by hand
+            mouse(canvas, "press", (20, 880))
+            mouse(canvas, "move", (60, 870))
+            mouse(canvas, "release", (60, 870))
+            moved = canvas.camera().copy()
+            canvas.resize(700, 1000)
+            QApplication.processEvents()
+            assert canvas.camera().same(kept(moved, 1400, 900, 700, 1000)), view
+            assert np.allclose(canvas.camera().focal, moved.focal)
+            # set by the program (RF-35)
+            fixed = canvas.camera().copy()
+            fixed.focal = fixed.focal + [1.0, 2.0, 0.5]
+            canvas.set_camera("single", fixed, remember=False)
+            fixed = canvas.camera().copy()
+            canvas.resize(1200, 800)
+            QApplication.processEvents()
+            assert canvas.camera().same(kept(fixed, 700, 1000, 1200, 800)), view
+            canvas.close()
+
+
+def test_a_size_changed_while_hidden_is_taken_before_a_fit_and_before_painting():
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    blocks = np.vstack([CUBE, CUBE + [3.0, 0.0, 0.0]])
+    with _no_vtk():
+        canvas = _canvas(options=View3DOptions(layout="quad"), size=(1400, 900))
+        canvas.resize(700, 1000)  # hidden: Qt says nothing until it is shown
+        canvas.look_at_cube_face("plan", "top")  # one panel framed: the others take the new size too
+        assert _all_out(canvas, blocks) == 0
+        canvas = _canvas(options=View3DOptions(view="front"), size=(1400, 900))
+        canvas.resize(700, 1000)
+        canvas.show()
+        QApplication.processEvents()
+        assert _outside(canvas, blocks) == 0
+        canvas.close()
