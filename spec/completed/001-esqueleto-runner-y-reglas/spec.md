@@ -171,8 +171,9 @@ Runner de tests:
 Integración continua:
 
 - **RF-18** (evento): CUANDO se empuje a `main` o se abra una petición de cambios, EL SISTEMA correrá
-  la suite entera con el extra `[gui]` en Linux y Windows con Python 3.11, 3.12 y 3.13, y en macOS
-  con 3.12, como OGR-GUI, con los tests de tiempos omitidos (RF-46; cambio del 2026-12-07).
+  la suite entera con el extra `[gui]` en Linux y Windows con Python 3.11, 3.12 y 3.13, con los tests
+  de tiempos omitidos (RF-46; cambio del 2026-12-07). macOS, solo a mano (RF-53; cambio del
+  2026-12-16).
 - **RF-19** (evento): CUANDO corra la integración continua, EL SISTEMA correrá además los tests del
   núcleo en un entorno sin el extra `[gui]`, para demostrar RF-2.
 
@@ -603,6 +604,29 @@ en dos mitades en su `tests/test_rules.py`.
     guardar (lo que RF-15 evita desde el principio).
   - Dejar que cada programa lo resuelva en sus `hooks`: es lo que hizo OGR SupraBlock, pero el fallo
     está en el runner común y OGR InfraBlock, o cualquier test con una barra que no cabe, lo hereda.
+
+## Cambio 2026-12-16: macOS, solo a mano (RF-18, RF-53)
+
+[DECIDIDO 2026-12-16, propietaria: «como la corrida del CI de Mac tarda mucho lo vamos a quitar y solo
+lanzaremos el CI de Mac para aquellas versiones que lleven un instalador de programa, es decir que sea necesario
+testear. En esa versión corregimos».]
+
+- **Lo que pasa.** El trabajo de macOS de RF-18 es el más lento (de 4 a 15 min, frente a 2–6 min los de
+  Linux y Windows) y a menudo GitHub no le da máquina: se queda esperando y se cancela a los 15 min sin
+  ningún paso (PR #50, #60, #61, #62 y #65). No dice nada del código y retrasa cada fusión.
+- **RF-18** pierde macOS: Linux y Windows con 3.11, 3.12 y 3.13, en cada empuje a `main`, petición de
+  cambios y etiqueta.
+- **RF-53** (evento): CUANDO se lance la integración continua a mano pidiendo macOS, EL SISTEMA correrá
+  además la suite entera con el extra `[gui]` (y `[mcp]`) en macOS con Python 3.12, con los tests de
+  tiempos omitidos (RF-46).
+- **Cuándo se pide.** Al preparar una versión de un programa que lleve instalador (cuando haya que probar
+  en macOS lo que se entrega). OGR-CoreBlock es una biblioteca sin instalador: su macOS se pide cuando un
+  programa lo necesite. Lo que falle entonces se corrige en esa versión.
+- **Alternativas descartadas:**
+  - Dejarlo en cada PR sin que bloquee (lo que se hacía desde el 2026-12-16): cada PR seguía esperando
+    hasta 15 min a un trabajo que no dice nada, y un fallo de verdad se confundía con uno sin máquina.
+  - macOS solo en las etiquetas `v*`: una etiqueta del núcleo no es una versión con instalador, y un fallo
+    allí llegaría con la versión ya publicada.
 
 ## Dudas abiertas
 

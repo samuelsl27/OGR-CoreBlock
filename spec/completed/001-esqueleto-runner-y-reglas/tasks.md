@@ -642,3 +642,19 @@ Criterios y «Hecho cuando»: T44 a T47 hechos.
 
 Veredicto: **completa** (2026-12-14). Queda publicar la `v0.1.8` (`docs/publicar.md`, con las
 suites de los dos programas), cuando lo pida la propietaria.
+
+## Cambio del 2026-12-16: macOS, solo a mano (RF-18, RF-53)
+
+- [x] **T48** `tests/test_ci.py` primero: el trabajo `suite` solo en Linux y Windows con las tres versiones;
+  un trabajo `macos` que corre solo lanzado a mano con la casilla `macos`, con 3.12, el extra `[gui,mcp]` y
+  la suite sin tiempos; `workflow_dispatch` con esa casilla. Después, `.github/workflows/tests.yml`. — RF-18,
+  RF-53
+  - Hecho cuando: los tests fallan con el flujo de antes y pasan con el nuevo; la suite entera en verde.
+
+### Validación del cambio (2026-12-16, T48)
+
+| RF | Test que lo cubre | Resultado |
+|---|---|---|
+| RF-18 (texto nuevo) | `tests/test_ci.py::test_the_suite_job_covers_linux_and_windows_with_three_pythons` | verde |
+| RF-53 | `tests/test_ci.py::test_macos_runs_only_when_asked_by_hand`, `::test_it_runs_on_push_to_main_on_pull_requests_and_on_version_tags` (la casilla de `workflow_dispatch`) | verde |
+

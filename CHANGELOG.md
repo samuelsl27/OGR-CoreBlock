@@ -10,6 +10,11 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 001, cambio del 2026-12-16 (decisión de la propietaria): la integración continua ya no corre en macOS en
+  cada empuje, PR y etiqueta (RF-18). macOS queda como un trabajo que solo corre lanzado a mano con la casilla
+  «Run the suite on macOS too» (RF-53), para las versiones de un programa que lleven instalador. No cambia nada
+  del paquete.
+
 Compatible: no cambia ningún nombre ni lo que devuelve un editor.
 
 - Spec 016, cambio del 2026-12-16 (petición de OGR SupraBlock, su R01-14; copia a OGR InfraBlock):
