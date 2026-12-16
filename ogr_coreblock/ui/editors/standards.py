@@ -19,7 +19,7 @@ from typing import NamedTuple
 from ogr_ui.disabled_reasons import gate
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -199,6 +199,10 @@ class FactorsTable(QTableWidget):
 # ------------------------------------------------------------ the editor of standards (RF-20, RF-21)
 
 
+#: the narrowest the list of standards is, whatever its names (RF-31)
+LIST_WIDTH = 220
+
+
 class StandardChoice(NamedTuple):
     """What the editor of standards gives (RF-4): the ``standards`` of the user and the one ``selected``."""
 
@@ -218,7 +222,8 @@ class DesignStandardEditor(QWidget):
         self._draft_reason = ""
         self._loading = False
         self.list = QListWidget()
-        self.list.setMinimumWidth(220)
+        self.list.setMinimumWidth(LIST_WIDTH)
+        self.list.installEventFilter(self)  # its letter or its style changed: measured again (RF-31)
         self.base_combo = QComboBox()
         self._base_label = QLabel()
         self.name = QLineEdit()
@@ -295,11 +300,29 @@ class DesignStandardEditor(QWidget):
             self.list.addItem(QListWidgetItem(standard_name(standard)))
         self.list.setCurrentRow(max(row, 0))
         self.list.blockSignals(blocked)
+        self._fit_list()
         base = self.base_combo.currentIndex()
         self.base_combo.clear()
         for standard in self._all():
             self.base_combo.addItem(standard_name(standard))
         self.base_combo.setCurrentIndex(max(base, 0))
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt API)
+        if watched is self.list and event.type() in (QEvent.FontChange, QEvent.StyleChange):
+            self._fit_list()
+        return super().eventFilter(watched, event)
+
+    def _fit_list(self) -> None:
+        """The list as wide as its longest name (never less than :data:`LIST_WIDTH`) and each name whole in its
+        tooltip (RF-31): «Eurocode 7, Design Approach 1, Combination 1» and «... 2» were cut before the number."""
+
+        for row in range(self.list.count()):
+            item = self.list.item(row)
+            item.setToolTip(item.text())
+        bar = self.list.verticalScrollBar().sizeHint().width()
+        # (and a little more: the theme pads the entries after they are measured, as in FactorsTable)
+        width = self.list.sizeHintForColumn(0) + 2 * self.list.frameWidth() + bar + 8
+        self.list.setMinimumWidth(max(LIST_WIDTH, width))
 
     def current(self) -> DesignStandard:
         return self._all()[max(self.list.currentRow(), 0)]
@@ -343,6 +366,7 @@ class DesignStandardEditor(QWidget):
             else:
                 self._user[index] = standard
                 self.list.item(self.list.currentRow()).setText(standard.name)
+                self._fit_list()
         self.changed.emit()
 
     def _name_problem(self, index: int) -> str:

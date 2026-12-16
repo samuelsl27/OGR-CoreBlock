@@ -257,6 +257,105 @@ def test_a_cell_opened_by_a_key_keeps_that_key_and_one_opened_otherwise_selects_
         table.close()
 
 
+def test_the_property_reached_with_tab_opens_with_its_list_closed():
+    """RF-8 as changed on 2026-12-16 (OGR SupraBlock, R01-14): with real events, a double click on the dip direction
+    of row 1 and Tab: the property is being edited with its list closed (it opened and ate the keys); Alt+Down
+    opens it, and a click on a property cell still opens it at once."""
+
+    from PySide6.QtTest import QTest
+
+    table = _table()
+    table.show()
+    try:
+        QTest.qWaitForWindowExposed(table)
+        view = table.view
+        centre = view.visualRect(_cell(table, 0, 1)).center()
+        QTest.mouseClick(view.viewport(), Qt.LeftButton, Qt.NoModifier, centre)
+        QTest.qWait(20)
+        QTest.mouseDClick(view.viewport(), Qt.LeftButton, Qt.NoModifier, centre)
+        QTest.qWait(20)
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+        QTest.qWait(50)
+        assert view.currentIndex() == _cell(table, 0, 2) and view.state() == view.State.EditingState
+        combo = QApplication.focusWidget()
+        assert isinstance(combo, QComboBox) and not combo.view().isVisible()  # closed: the keys stay in the cell
+        QTest.keyClick(combo, Qt.Key_Down, Qt.AltModifier)
+        QTest.qWait(50)
+        assert combo.view().isVisible()
+        combo.hidePopup()
+        QTest.keyClick(combo, Qt.Key_Escape)
+        QTest.qWait(20)
+        # a click on the property of row 2, Shift+Tab back to its dip direction and Tab again: closed again
+        QTest.mouseClick(view.viewport(), Qt.LeftButton, Qt.NoModifier, view.visualRect(_cell(table, 1, 2)).center())
+        QTest.qWait(50)
+        combo = view.viewport().findChildren(QComboBox)[-1]  # (the focus is in its open list)
+        assert view.currentIndex() == _cell(table, 1, 2)
+        assert combo.view().isVisible()  # a click opens it, as before (RF-8)
+        combo.hidePopup()
+        combo.setFocus()  # (on macOS the closed list does not give the focus back to the drop-down)
+        QTest.qWait(20)
+        QTest.keyClick(combo, Qt.Key_Backtab)
+        QTest.qWait(50)
+        assert view.currentIndex() == _cell(table, 1, 1) and view.state() == view.State.EditingState
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+        QTest.qWait(50)
+        combo = QApplication.focusWidget()
+        assert view.currentIndex() == _cell(table, 1, 2)
+        assert isinstance(combo, QComboBox) and not combo.view().isVisible()
+    finally:
+        table.close()
+
+
+def _colours_in(image, rect) -> int:
+    """How many colours the inside of ``rect`` has in ``image`` (one: only the background of the cell)."""
+
+    inside = rect.adjusted(1, 1, -2, -2)  # without the grid
+    return len({image.pixel(x, y) for x in range(inside.left(), inside.right() + 1)
+                for y in range(inside.top(), inside.bottom() + 1)})
+
+
+def test_the_cell_being_edited_does_not_paint_itself_under_its_editor():
+    """Spec 016, change of 2026-12-16: under the drop-down, the cell painted its name and its colour again (seen
+    twice). The view is drawn without its children (without the editor): the cell being edited is only its
+    background, and another cell of the same property still shows its colour and its name; the drop-down fills its
+    own background."""
+
+    from PySide6.QtGui import QImage
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QWidget
+
+    table = _table()
+    table.show()
+    try:
+        QTest.qWaitForWindowExposed(table)
+        view = table.view
+        viewport = view.viewport()
+
+        def drawn():
+            image = QImage(viewport.size(), QImage.Format_ARGB32)
+            image.fill(0)
+            viewport.render(image, renderFlags=QWidget.RenderFlag.DrawWindowBackground)
+            return image
+
+        edited, other = view.visualRect(_cell(table, 0, 2)), view.visualRect(_cell(table, 2, 2))  # both «Strong»
+        before = drawn()
+        assert _colours_in(before, edited) > 1 and _colours_in(before, other) > 1
+        QTest.mouseClick(viewport, Qt.LeftButton, Qt.NoModifier, edited.center())
+        QTest.qWait(50)
+        assert view.state() == view.State.EditingState
+        after = drawn()
+        assert _colours_in(after, edited) == 1  # it painted its square and its name under the editor
+        assert _colours_in(after, other) > 1
+        combo = viewport.findChildren(QComboBox)[-1]
+        assert combo.autoFillBackground()
+        combo.hidePopup()
+        QTest.keyClick(combo, Qt.Key_Escape)
+        QTest.qWait(20)
+        assert view.state() != view.State.EditingState and _colours_in(drawn(), edited) > 1  # back as it was
+    finally:
+        table.close()
+
+
 def test_a_row_whose_property_is_gone_makes_the_table_invalid():
     table = _table()
     assert table.invalid_reason() == ""

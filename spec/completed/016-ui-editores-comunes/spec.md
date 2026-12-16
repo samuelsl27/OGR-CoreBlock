@@ -123,7 +123,8 @@ Tabla de orientaciones de junta:
   propiedad a las seleccionadas.
 - **RF-7** (evento): CUANDO se pegue texto con filas inválidas, EL SISTEMA pegará las válidas y dirá
   cuáles no (su número de línea) y por qué.
-- **RF-8** (ubicuo): EL SISTEMA abrirá el desplegable de propiedad con un solo clic.
+- **RF-8** (ubicuo): EL SISTEMA abrirá el desplegable de propiedad con un solo clic. (Precisado el
+  2026-12-16: con el tabulador se abre el editor con la lista cerrada; ver «Cambio 2026-12-16».)
 - **RF-9** (opcional): DONDE el análisis sea probabilístico, EL SISTEMA mostrará por fila las
   columnas del método elegido: distribución de buzamiento y de dirección (cada una con el editor de
   distribución), o Fisher con la desviación (°) o la K de Fisher.
@@ -408,6 +409,50 @@ Decisiones del cambio:
 Validación: cada RF con su test que mueve el número (regla 7). RF-30 con los dos casos de OGR SupraBlock
 (15 m en pies y 3 kPa en ksf vuelven idénticos). La importación ligera, con `sys.modules` en un proceso
 nuevo.
+
+## Cambio 2026-12-16: la lista de la propiedad con el tabulador y los nombres de las normas (RF-8, RF-31)
+
+[PEDIDO 2026-12-16 por la propietaria, con la petición de OGR SupraBlock
+`2026_12_16_suprablock_pide_coreblock_orientaciones_y_normas.md` en `../../Promps/` (su R01-14, prioridad media;
+copia a OGR InfraBlock, que usa los dos editores).]
+
+1. **La lista de la propiedad se abría sola al llegar con el tabulador.** Medido aquí con eventos reales en la
+   `v0.1.12`: doble clic en la dirección de buzamiento de la fila 1, Tab, y la celda de la propiedad abría su editor
+   con la lista desplegada, que se come las teclas del que tabula. RF-8 pedía abrirla «con un solo clic» y el
+   editor la abría siempre que nacía, también con el tabulador. Además, la celda en edición seguía pintando su
+   texto y su color bajo el editor, y se veían dos veces.
+   - **RF-8** se precisa (evento): CUANDO se haga clic en una celda de propiedad o de lista, o se pulse en ella
+     una tecla que la abra, EL SISTEMA abrirá su editor con la lista desplegada. CUANDO se llegue a ella con el
+     tabulador (Tab o Mayús+Tab desde otra celda en edición), EL SISTEMA abrirá el editor con la lista cerrada;
+     Alt+↓ o un clic la despliegan.
+   - B4/UX: la celda que se está editando no pinta su texto ni su color bajo el editor; solo su fondo.
+2. **Los nombres de las normas no cabían en su lista.** La lista tenía 220 px de mínimo y nada más: «Eurocode 7,
+   Design Approach 1, Combination 1» y «… Combination 2» salían cortadas antes del número, iguales; en español,
+   «Eurocódigo 7, enfoque 1, combinación 1» y «… 2».
+   - **RF-31** (ubicuo): EL SISTEMA mostrará la lista de normas tan ancha como su nombre más largo en el idioma
+     y la letra activos (nunca menos de 220 px) y cada nombre entero en su ayuda, también al añadir, importar o
+     renombrar una norma y al cambiar de idioma.
+
+Decisiones del cambio:
+
+- **El editor sabe cómo nació por el aviso de cierre del anterior.** El tabulador cierra el editor activo con
+  «editar el siguiente» o «el anterior», y Qt abre a continuación el de la celda nueva; el delegado anota ese
+  aviso y el editor que nace justo después no despliega su lista (la nota se borra en ese mismo giro del bucle
+  de eventos, aunque la celda nueva no tenga editor). Descartado: una vista propia que mire el disparador de
+  cada edición: cambia la clase de la vista de una tabla publicada y la llamada de RF-8 (`edit` desde el clic)
+  llega sin disparador, igual que la del tabulador.
+- **La celda en edición pinta solo su fondo**, y el desplegable rellena el suyo. Descartado: solo rellenar el
+  fondo del editor: depende del estilo, y en la revisión se vio el texto debajo con el estilo del programa.
+- **El ancho de la lista se mide en el editor**, al llenarla (idioma incluido), al renombrar una norma y al
+  cambiar la letra o el estilo, con el ancho de su entrada más larga más el marco y la barra. Descartado:
+  esperar al ajuste de columnas común que se pide a OGR-GUI: es para tablas, y esta es una lista.
+- Compatible: no cambia ningún nombre ni lo que devuelve un editor. Irá en la `v0.1.13`.
+
+Validación: el tabulador con eventos reales (doble clic en la dirección de buzamiento, Tab: la propiedad en
+edición con la lista cerrada; Alt+↓ la abre), como proponía OGR SupraBlock, y el clic de RF-8 como antes; sin
+el arreglo falla. La celda en edición, dibujando la vista sin sus hijos: el color de la propiedad no aparece en
+la celda editada y sí en otra con la misma propiedad. RF-31 en inglés y en español: cada nombre cabe en la
+lista del diálogo a su tamaño mínimo, su ayuda es el nombre y el diálogo cabe en 1366 px.
 
 ## Dudas abiertas
 

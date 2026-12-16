@@ -241,3 +241,36 @@ F `test_ui_editors_fields.py`, C `test_colours.py` y `test_ui_colours.py`.
 
 Publicado en la `v0.1.11` (2026-12-15, PR #58). Respondido en los prompts de OGR InfraBlock y OGR SupraBlock
 del 2026-12-15.
+
+## Cambio del 2026-12-16: la lista de la propiedad con el tabulador y los nombres de las normas
+
+- [x] **T23** Test primero, con eventos reales: doble clic en la dirección de buzamiento de la fila 1 y Tab: la
+  propiedad en edición con la lista cerrada; Alt+↓ la abre; un clic en otra propiedad la abre como antes; Mayús+Tab
+  y Tab otra vez: cerrada. — RF-8 (precisado)
+  - Hecho cuando: falla sin el arreglo (la lista abierta tras el Tab) y pasa con él.
+- [x] **T24** El delegado anota el aviso de cierre «editar el siguiente / el anterior» y el editor que nace después
+  no despliega su lista; la celda en edición pinta solo su fondo y el desplegable rellena el suyo. — RF-8, UX
+  - Hecho cuando: el test de T23 y el de la celda en edición (la vista dibujada sin sus hijos: un solo color en
+    la celda editada, su cuadrado y su nombre en otra de la misma propiedad) en verde; sin el arreglo, fallan.
+- [x] **T25** `DesignStandardEditor`: la lista tan ancha como su nombre más largo (mínimo `LIST_WIDTH`, 220 px) y
+  cada nombre en su ayuda, al llenarla, al renombrar y al cambiar la letra o el estilo. — RF-31
+  - Hecho cuando: en inglés y en español, con la letra de Windows, cada nombre cabe en el mínimo propio de la
+    lista y en la lista del diálogo a su tamaño mínimo, su ayuda es el nombre, el diálogo cabe en 1366 px y un
+    nombre de usuario más largo ensancha la lista.
+
+### Validación del cambio del 2026-12-16
+
+O `test_ui_editors_orientations.py`, N `test_ui_editors_standards.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-8 (precisado) | O `test_the_property_reached_with_tab_opens_with_its_list_closed` (falla sin el arreglo: la lista abierta tras el Tab); O `test_the_property_drop_down_opens_with_one_click` (sin cambios) | verde |
+| UX: la celda bajo su editor | O `test_the_cell_being_edited_does_not_paint_itself_under_its_editor` (falla sin el arreglo: el cuadrado y el nombre debajo) | verde |
+| RF-31 | N `test_the_list_of_standards_gives_each_name_whole` (inglés y español con Segoe UI 9 pt; mínimo del diálogo 807 px en inglés y 805 px en español; falla sin el arreglo) | verde |
+
+Suite (2026-12-16), en paralelo con los tests de tiempos: `Passed: 1238  Failed: 8`; los 8 son tests de tiempos
+(geometría, regla 9, estereográfica, resistencia, sostenimiento, el redibujo del bulón y el arrastre de la
+estereográfica), con el procesador ocupado al 94 % por otros trabajos; ninguno toca lo cambiado. Sin los de
+tiempos, `--skip-timed`: todos los demás en verde.
+
+Sin publicar: irá en la `v0.1.13`.
