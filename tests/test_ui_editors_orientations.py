@@ -316,10 +316,24 @@ def _colours_in(image, rect) -> int:
 
 def test_the_cell_being_edited_does_not_paint_itself_under_its_editor():
     """Spec 016, change of 2026-12-16: under the drop-down, the cell painted its name and its colour again (seen
-    twice). The view is drawn without its children (without the editor): the cell being edited is only its
-    background, and another cell of the same property still shows its colour and its name; the drop-down fills its
-    own background."""
+    twice). In both themes of the suite, the view is drawn without its children (without the editor): the cell
+    being edited is only its background, and another cell of the same property still shows its colour and its
+    name. (The drop-down paints its own background: by the rule of the theme for ``QComboBox``, and without a
+    theme because it fills it.)"""
 
+    from ogr_ui.themes import apply_theme, current_theme
+
+    app = _app()
+    previous = current_theme(app)
+    try:
+        for theme in ("light", "dark"):
+            apply_theme(app, theme)
+            _check_the_cell_being_edited(theme)
+    finally:
+        apply_theme(app, previous)
+
+
+def _check_the_cell_being_edited(theme):
     from PySide6.QtGui import QImage
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QWidget
@@ -339,19 +353,18 @@ def test_the_cell_being_edited_does_not_paint_itself_under_its_editor():
 
         edited, other = view.visualRect(_cell(table, 0, 2)), view.visualRect(_cell(table, 2, 2))  # both «Strong»
         before = drawn()
-        assert _colours_in(before, edited) > 1 and _colours_in(before, other) > 1
+        assert _colours_in(before, edited) > 1 and _colours_in(before, other) > 1, theme
         QTest.mouseClick(viewport, Qt.LeftButton, Qt.NoModifier, edited.center())
         QTest.qWait(50)
-        assert view.state() == view.State.EditingState
+        assert view.state() == view.State.EditingState, theme
         after = drawn()
-        assert _colours_in(after, edited) == 1  # it painted its square and its name under the editor
-        assert _colours_in(after, other) > 1
+        assert _colours_in(after, edited) == 1, theme  # it painted its square and its name under the editor
+        assert _colours_in(after, other) > 1, theme
         combo = viewport.findChildren(QComboBox)[-1]
-        assert combo.autoFillBackground()
         combo.hidePopup()
         QTest.keyClick(combo, Qt.Key_Escape)
         QTest.qWait(20)
-        assert view.state() != view.State.EditingState and _colours_in(drawn(), edited) > 1  # back as it was
+        assert view.state() != view.State.EditingState and _colours_in(drawn(), edited) > 1, theme  # as it was
     finally:
         table.close()
 
