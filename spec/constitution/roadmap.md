@@ -70,6 +70,9 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   y editores ligeros (016); el color por defecto de un asa y las cámaras con otro frente (015).
 - **`v0.1.12`** (2026-12-16) — la vista 3D encuadra el bloque o todo, con «Encuadrar todo», y encuadra otra
   vez al cambiar de tamaño (015).
+- **`v0.1.13`** (2026-12-16) — con el tabulador, la lista de la propiedad se abre cerrada y la celda en
+  edición no se pinta bajo su editor; los nombres de las normas caben en su lista (016). La integración
+  continua, sin macOS salvo a mano (001). El extra `[gui]` con `ogr-gui` `v0.2.3`.
 
 Qué fija cada programa está en `docs/consumidores.md`.
 

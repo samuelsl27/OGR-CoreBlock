@@ -10,13 +10,29 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
-- Spec 001, cambio del 2026-12-16 (decisión de la propietaria): la integración continua ya no corre en macOS en
-  cada empuje, PR y etiqueta (RF-18). macOS queda como un trabajo que solo corre lanzado a mano con la casilla
-  «Run the suite on macOS too» (RF-53), para las versiones de un programa que lleven instalador. No cambia nada
-  del paquete.
+## v0.1.13 — 2026-12-16 — compatible
+
+Probada contra el commit `25c2483` (el paquete de `main` en `dcd99db` es el mismo: lo que vino después solo
+toca tests, specs, documentos y la integración continua), con copias limpias del último commit de cada programa,
+sus `Referencias` al lado y un entorno nuevo para cada una, sin tocar sus `.venv`:
+
+- **OGR SupraBlock** en `9fd9dea` (su `main` local, con la `v0.1.12` fijada, instalada aquí desde el commit):
+  1353 pasados, 8 fallos, 1 omitido, con OGR InfraBlock corriendo a la vez y el procesador cargado por otros
+  trabajos. Repetidos solos con el mismo núcleo, pasan los 8: los 6 que no son de tiempos (`test_columns.py`,
+  `test_report_r01_10.py` y `test_windows_r01_15.py`, enteros) y los 2 de tiempos (arranque y servidor MCP).
+- **OGR InfraBlock** en `20a0d57` (fija la `v0.1.8`, con `--dev-core` y la `ogr-gui` `v0.2.2` que pide el
+  núcleo): 1060 pasados, 3 fallos, 0 omitidos; los 3 de tiempos. Repetidos solos pasan los tres; el del
+  redibujo de la vista 3D falló una vez más y después pasó dos veces con este núcleo y dos con la `v0.1.12`.
+- **Este repositorio:** 1246 pasados, 0 fallos, en serie, con los tests de tiempos (`1b64fa9`).
 
 Compatible: no cambia ningún nombre ni lo que devuelve un editor.
 
+- El extra `[gui]` fija `ogr-gui` `v0.2.3` (antes `v0.2.2`), por el aviso de OGR-GUI del 2026-12-16 (su spec 009,
+  columnas de tabla que se leen enteras, a petición de OGR SupraBlock, su R01-14). Compatible: trae
+  `ogr_ui.columns` (`fit_columns`, `fit_list`, `open_at_table_size`) y `ogr_ui.testing.columns` (`cuts`,
+  `interface_fonts`), y no cambia nada de lo que usa el núcleo. Los programas la reciben con esta etiqueta: OGR
+  SupraBlock puede cambiar su copia `ogr_suprablock.gui.columns` por `ogr_ui.columns`, y OGR InfraBlock poner
+  el ajuste en sus tablas. Las tablas de los editores del núcleo todavía no lo usan.
 - Spec 016, cambio del 2026-12-16 (petición de OGR SupraBlock, su R01-14; copia a OGR InfraBlock):
   - `JointOrientationTable`: la celda de la propiedad (o de una lista del programa) a la que se llega con Tab o
     Mayús+Tab abre su editor con la lista cerrada; un clic o una tecla en ella la abren como antes, y Alt+↓ la
@@ -26,6 +42,11 @@ Compatible: no cambia ningún nombre ni lo que devuelve un editor.
     `LIST_WIDTH`) y cada nombre está entero en su ayuda, también al añadir, importar, renombrar y cambiar de
     idioma o de letra (RF-31). Un programa que la ensanchaba por fuera (OGR SupraBlock, `fit_list`) puede dejar
     de hacerlo.
+
+- Spec 001, cambio del 2026-12-16 (decisión de la propietaria): la integración continua ya no corre en macOS en
+  cada empuje, PR y etiqueta (RF-18). macOS queda como un trabajo que solo corre lanzado a mano con la casilla
+  «Run the suite on macOS too» (RF-53), para las versiones de un programa que lleven instalador. No cambia nada
+  del paquete.
 
 ## v0.1.12 — 2026-12-16 — compatible
 

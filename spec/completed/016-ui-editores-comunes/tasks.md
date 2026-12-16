@@ -275,4 +275,7 @@ Suite (2026-12-16), en paralelo con los tests de tiempos: `Passed: 1238  Failed:
 estereográfica), con el procesador ocupado al 94 % por otros trabajos; ninguno toca lo cambiado. Sin los de
 tiempos, `--skip-timed`: todos los demás en verde.
 
-Sin publicar: irá en la `v0.1.13`.
+Serie después del PR #65 (`1b64fa9`), con los tests de tiempos: `Passed: 1246  Failed: 0`.
+
+Publicado en la `v0.1.13` (2026-12-16, PR #64, #65 y #67). Respondido a OGR SupraBlock y OGR InfraBlock en
+la petición del 2026-12-16 y en el aviso de la `v0.1.13`.
