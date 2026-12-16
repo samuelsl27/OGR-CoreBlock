@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import os
 import tempfile
+from contextlib import contextmanager
+from pathlib import Path
 
 from PySide6.QtWidgets import QApplication, QDialogButtonBox, QMainWindow
 
@@ -157,5 +159,84 @@ def test_the_dialog_applies_the_standards_and_the_one_chosen():
         dialog.buttons.button(QDialogButtonBox.Ok).click()
         assert got[-1].selected == _mine() and got[-1].standards == (_mine(),)
         assert isinstance(got[-1].selected, DesignStandard)
+    finally:
+        dialog.close()
+
+
+@contextmanager
+def _real_fonts():
+    """Qt with the interface font of Windows (Segoe UI, 9 pt), and as it was after (rule 5). Off screen on Windows
+    Qt has no font and measures every character as a box of one em: no width would be a measure of the dialog."""
+
+    from PySide6.QtGui import QFont, QFontDatabase
+
+    application = _app()
+    added, font = [], application.font()
+    if not QFontDatabase.families():
+        folder = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+        added = [QFontDatabase.addApplicationFont(str(folder / name)) for name in ("segoeui.ttf", "segoeuib.ttf")
+                 if (folder / name).exists()]
+        application.setFont(QFont("Segoe UI", 9))
+    try:
+        assert QFontDatabase.families(), "no font to measure the dialog with"
+        yield
+    finally:
+        if added:
+            application.setFont(font)
+        for index in added:
+            if index >= 0:
+                QFontDatabase.removeApplicationFont(index)
+
+
+def test_the_list_of_standards_gives_each_name_whole():
+    """RF-31 (change of 2026-12-16, OGR SupraBlock R01-14): in English and in Spanish, in the dialog at its smallest,
+    every name fits the list («... Combination 1» and «... 2» were cut before the number, the same), its tooltip is
+    the name, and the dialog still fits a screen of 1366 px; a longer name of the user widens the list."""
+
+    from ogr_ui import i18n
+
+    previous = i18n.current_language()
+    try:
+        with _real_fonts():
+            for language in ("en", "es"):
+                i18n.set_language(language)
+                _check_the_names_fit(language)
+    finally:
+        i18n.set_language(previous)
+
+
+def _check_the_names_fit(language):
+    from PySide6.QtTest import QTest
+
+    from ogr_coreblock.ui.editors.standards import DesignStandardDialog
+
+    dialog = DesignStandardDialog((_mine(),))
+    dialog.show()
+    try:
+        QTest.qWaitForWindowExposed(dialog)
+        dialog.resize(dialog.minimumSizeHint())
+        QTest.qWait(20)
+        listing = dialog.editor.list
+        names = _names(dialog.editor)
+        assert sum("combina" in n.lower() for n in names) == 2, names
+        room = listing.viewport().width()
+        # the list holds its names by its own minimum, not by the width its neighbours lend it («Start from»
+        # is as wide as its longest name here, and a program may narrow it): the room left by the frame and
+        # the scroll bar at the list's minimum
+        own = listing.minimumWidth() - 2 * listing.frameWidth() - listing.verticalScrollBar().sizeHint().width()
+        for row, name in enumerate(names):
+            assert listing.fontMetrics().horizontalAdvance(name) + 8 <= own, (language, name, own)
+            assert listing.fontMetrics().horizontalAdvance(name) + 8 <= room, (language, name, room)
+            assert listing.item(row).toolTip() == name
+        assert dialog.minimumSizeHint().width() <= 1366, (language, dialog.minimumSizeHint().width())
+        # a name of the user longer than all: the list grows to it
+        _choose(dialog.editor, "Mine")
+        long = "A standard of the user with a much longer name than any of Eurocode 7"
+        dialog.editor.name.setText(long)
+        QTest.qWait(20)
+        dialog.resize(dialog.minimumSizeHint())
+        QTest.qWait(20)
+        assert listing.fontMetrics().horizontalAdvance(long) + 8 <= listing.viewport().width(), language
+        assert listing.item(listing.currentRow()).toolTip() == long
     finally:
         dialog.close()

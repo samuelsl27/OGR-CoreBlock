@@ -18,16 +18,20 @@ from typing import NamedTuple
 import numpy as np
 from ogr_ui.disabled_reasons import gate
 from ogr_ui.i18n import tr
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QIcon, QKeySequence
 from PySide6.QtWidgets import (
+    QAbstractItemDelegate,
     QAbstractItemView,
+    QApplication,
     QComboBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QSpinBox,
+    QStyle,
     QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTableView,
     QToolButton,
     QVBoxLayout,
@@ -184,23 +188,68 @@ class _RowsModel(QAbstractTableModel):
 
 class _Delegate(QStyledItemDelegate):
     """The editors of the cells: a number box with its unit and range, or a drop-down that opens at
-    once (RF-8)."""
+    once with a click or a key, and closed when reached with Tab (RF-8). The cell being edited paints
+    only its background under its editor (spec 016, change of 2026-12-16)."""
 
     def __init__(self, table) -> None:
         super().__init__(table)
         self._table = table
+        self._tabbed = False
+        self._editing: QPersistentModelIndex | None = None
+        # Tab closes the editor with «edit the next (previous) item» and the view opens the next one at once:
+        # connected here, before the view connects its own, the note is taken before that editor is born
+        self.closeEditor.connect(self._closing)
+
+    def _closing(self, _editor, hint) -> None:
+        if hint in (QAbstractItemDelegate.EditNextItem, QAbstractItemDelegate.EditPreviousItem):
+            self._tabbed = True
+            # forgotten in this same turn of the loop, also when the cell reached has no editor
+            QTimer.singleShot(0, self._forget_tab)
+
+    def _forget_tab(self) -> None:
+        self._tabbed = False
 
     def createEditor(self, parent, option, index):  # noqa: N802 (Qt API)
+        tabbed, self._tabbed = self._tabbed, False
+        editor = self._editor(parent, index, tabbed)
+        if editor is not None:
+            self._editing = QPersistentModelIndex(index)
+        return editor
+
+    def destroyEditor(self, editor, index) -> None:  # noqa: N802 (Qt API)
+        self._editing = None
+        super().destroyEditor(editor, index)
+
+    def paint(self, painter, option, index) -> None:
+        editing = self._editing
+        if editing is None or not editing.isValid() or (editing.row(), editing.column()) != (index.row(),
+                                                                                              index.column()):
+            super().paint(painter, option, index)
+            return
+        # the cell under its editor: only its background, or its name and colour are seen twice
+        option = QStyleOptionViewItem(option)
+        self.initStyleOption(option, index)
+        option.text = ""
+        option.icon = QIcon()
+        widget = option.widget
+        style = widget.style() if widget is not None else QApplication.style()
+        style.drawPrimitive(QStyle.PE_PanelItemViewItem, option, painter, widget)
+
+    def _editor(self, parent, index, tabbed: bool):
         column = self._table.model.column(index.column())
         if column.kind in ("property", "choice"):
             combo = QComboBox(parent)
+            combo.setAutoFillBackground(True)  # its own background over the cell
             for value, text, colour in self._table.choices(column):
                 if colour:
                     combo.addItem(swatch(colour), text, value)
                 else:
                     combo.addItem(text, value)
             combo.activated.connect(lambda _i, c=combo: self._done(c))
-            QTimer.singleShot(0, combo, combo.showPopup)  # RF-8: open with the click that started it
+            if not tabbed:
+                # RF-8: open with the click (or the key) that started it; reached with Tab it stays closed, or
+                # its list would eat the keys of the one going from cell to cell (Alt+Down or a click open it)
+                QTimer.singleShot(0, combo, combo.showPopup)
             return combo
         if column.kind == "distribution":
             return None

@@ -10,6 +10,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: no cambia ningún nombre ni lo que devuelve un editor.
+
+- Spec 016, cambio del 2026-12-16 (petición de OGR SupraBlock, su R01-14; copia a OGR InfraBlock):
+  - `JointOrientationTable`: la celda de la propiedad (o de una lista del programa) a la que se llega con Tab o
+    Mayús+Tab abre su editor con la lista cerrada; un clic o una tecla en ella la abren como antes, y Alt+↓ la
+    despliega (RF-8 precisado). La celda que se edita pinta solo su fondo bajo el editor: su nombre y su color ya
+    no se ven dos veces.
+  - `DesignStandardEditor`: la lista de normas es tan ancha como su nombre más largo (nunca menos de 220 px,
+    `LIST_WIDTH`) y cada nombre está entero en su ayuda, también al añadir, importar, renombrar y cambiar de
+    idioma o de letra (RF-31). Un programa que la ensanchaba por fuera (OGR SupraBlock, `fit_list`) puede dejar
+    de hacerlo.
+
 ## v0.1.12 — 2026-12-16 — compatible
 
 Probada contra `main` tras el PR #62 (`b8e7fb1`, el mismo árbol que `288824c`), con copias limpias del último
