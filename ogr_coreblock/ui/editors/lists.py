@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
+from ogr_ui.columns import fit_list
 from ogr_ui.disabled_reasons import gate
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
@@ -54,6 +55,8 @@ class PropertyEditor(QWidget):
         self._loading = False
         self.list = QListWidget()
         self.list.setMinimumWidth(160)
+        # as wide as its longest name, each whole in its tooltip (RF-33)
+        fit_list(self.list)
         self.list.setMaximumWidth(260)
         self.name = QLineEdit()
         self.colour = ColourButton()
