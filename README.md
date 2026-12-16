@@ -451,8 +451,8 @@ cases, every visible text translated, the SPDX header on every file, and
 the reference programs never named.
 
 **Continuous integration** runs the whole suite with `[gui,mcp]` on Ubuntu
-and Windows with Python 3.11, 3.12 and 3.13 and on macOS with 3.12, and the
-calculation core again without extras, to show it installs and runs with no
+and Windows with Python 3.11, 3.12 and 3.13 (on macOS with 3.12 only when
+started by hand asking for it), and the calculation core again without extras, to show it installs and runs with no
 Qt and no VTK.
 
 At this commit: **1202 tests** in 100 files. Without the 33 timing tests,

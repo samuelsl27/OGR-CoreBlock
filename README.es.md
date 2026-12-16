@@ -473,8 +473,8 @@ cabecera SPDX en cada archivo y que nunca se nombren los programas de
 referencia.
 
 La **integración continua** corre la suite entera con `[gui,mcp]` en Ubuntu y
-Windows con Python 3.11, 3.12 y 3.13 y en macOS con 3.12, y otra vez el núcleo
-de cálculo sin extras, para demostrar que se instala y corre sin Qt ni VTK.
+Windows con Python 3.11, 3.12 y 3.13 (en macOS con 3.12 solo si se lanza a mano
+pidiéndolo), y otra vez el núcleo de cálculo sin extras, para demostrar que se instala y corre sin Qt ni VTK.
 
 En este commit: **1202 tests** en 100 archivos. Sin los 33 de tiempos pasan
 1169 y fallan 0 en unos 50 segundos (7 procesos en el PC de desarrollo). El

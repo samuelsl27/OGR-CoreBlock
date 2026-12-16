@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 #
-# Spec 001: the whole suite with the [gui] extra (and [mcp], spec 017) on the platforms the programs
-# ship on (RF-18), and the suite of the core without the extra, to show the core
-# installs and runs with no Qt and no VTK (RF-19). tests/test_ci.py reads this
+# Spec 001: the whole suite with the [gui] extra (and [mcp], spec 017) on Linux and Windows (RF-18),
+# on macOS only when asked by hand (RF-53), and the suite of the core without the extra, to show the
+# core installs and runs with no Qt and no VTK (RF-19). tests/test_ci.py reads this
 # file: change both together.
 name: tests
 
@@ -13,6 +13,12 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      macos:
+        # RF-53 (change of 2026-12-16): for a version of a program that ships an installer
+        description: "Run the suite on macOS too"
+        type: boolean
+        default: false
 
 jobs:
   suite:
@@ -21,14 +27,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.11 is the floor of pyproject.toml, 3.13 the ceiling the suite tests;
-        # macOS with one Python only, as OGR-GUI (its runners are scarce, and
-        # they cost the most minutes on a private repository).
+        # 3.11 is the floor of pyproject.toml, 3.13 the ceiling the suite tests.
+        # macOS is the job below, by hand only (RF-53).
         os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.12", "3.13"]
-        include:
-          - os: macos-15
-            python: "3.12"
     steps:
       - uses: actions/checkout@v7
 
@@ -59,6 +61,33 @@ jobs:
         # (its record lives in a local clone, and here every clone is new).
         # And no timing tests: their times are the development PC's, and on
         # these shared machines they failed in turns (spec 001, RF-46).
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONFAULTHANDLER: "1"
+          PYTHONUNBUFFERED: "1"
+        run: python tests/_runner.py --parallel --skip-timed
+
+  macos:
+    # RF-53 (change of 2026-12-16): the slowest job, and often left without a machine (cancelled after
+    # 15 min with no step), so only when started by hand with the box ticked: for a version of a
+    # program that ships an installer. One Python, as OGR-GUI.
+    name: Suite (macos-15, Python 3.12)
+    if: github.event_name == 'workflow_dispatch' && inputs.macos
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the package with the [gui] and [mcp] extras
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[gui,mcp]"
+
+      - name: Run the test suite
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONFAULTHANDLER: "1"
