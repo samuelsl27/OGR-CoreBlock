@@ -361,17 +361,20 @@ def _deformation(b, n, s, moving):
     return mode.astype(np.int64), c
 
 
-def _efficiency(method, mode, b, s, c, moving):
+def _efficiency(method, mode, b, s, c, moving, z):
     """The orientation efficiency (RF-12), in [0, 1]: «Cosine» c = −b̂ · ŝ; «Linear» f / (f + g) with
-    f = c and g = |(b̂ × ẑ) · ŝ| as the help of the reference programs writes it; the binary one of
-    the first program for tunnels, 1; 0 in E and F (all three); 1 when not used or the block does
-    not move."""
+    f = c and g = |(b̂ × ẑ) · ŝ| as the help of the reference programs writes it, ẑ the unit axis
+    ``z`` (R, 3) of the excavation; the binary one of the first program for tunnels, 1; 0 in E and F
+    and for a bolt that gets shorter (RF-23), all three; 1 when not used or the block does not
+    move."""
 
-    g = np.abs(np.einsum("rk,rk->r", np.cross(b, [0.0, 0.0, 1.0]), s))
+    g = np.abs(np.einsum("rk,rk->r", np.cross(b, z), s))
     with np.errstate(invalid="ignore", divide="ignore"):
         linear = np.where(c + g > 0.0, c / (c + g), 0.0)
     e = np.select([method == EfficiencyMethod.COSINE, method == EfficiencyMethod.LINEAR], [c, linear], 1.0)
-    e = np.where(np.isin(mode, [DeformationMode.E, DeformationMode.F]), 0.0, e)
+    # spec 008, change of 2026-12-17 (RF-23): the block pushes a bolt that gets shorter into the rock,
+    # whatever joint it leaves by; the binary method gave it 1 on a joint that opens
+    e = np.where(np.isin(mode, [DeformationMode.E, DeformationMode.F]) | (c < -_TOL), 0.0, e)
     e = np.where((method == EfficiencyMethod.NONE) | ~moving, 1.0, e)
     return np.clip(e, 0.0, 1.0)
 
@@ -388,7 +391,7 @@ def _applied(kind, mode, use_eff, shear, moving):
 
 
 def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, movement, table=None, *,
-                efficiency=EfficiencyMethod.COSINE, shear=False, active=False) -> BoltForceResult:
+                efficiency=EfficiencyMethod.COSINE, shear=False, active=False, axis=None) -> BoltForceResult:
     """The forces of M bolts on their block (spec 008, RF-10–RF-15): how each deforms where it
     crosses its joint, its efficiency, the force it applies and the sums of the active and of the
     passive bolts, for spec 006.
@@ -401,7 +404,9 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
     force, table 1 of the help: in A–C the tensile capacity of the diagram (:func:`bolt_capacity`),
     times the efficiency if it is used; in D the shear capacity if it is used, else as A–C; in E and
     F the shear capacity if it is used, else the tension if the efficiency is not used, else
-    nothing. The tension goes along b̂, the shear against ŝ, never both. A simple bolt gives its
+    nothing; a bolt that gets shorter (c < 0) whose efficiency is used gets nothing in any mode, and
+    fails by compression (spec 008, change of 2026-12-17, RF-23). The tension goes along b̂, the
+    shear against ŝ, never both. A simple bolt gives its
     force along b̂ in any mode; a block that does not move (ŝ NaN) gets the whole tension. Without
     anchored length a bolt applies nothing (RF-2).
 
@@ -412,7 +417,9 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
     each block (:func:`~ogr_coreblock.mechanics.sliding_direction`, with the active forces without
     the active bolts; NaN when stable); by name, per bolt (N, M) or (M,): ``efficiency``
     (:class:`EfficiencyMethod`), ``shear`` (use the shear capacity) and ``active`` (its force goes
-    to the active sum, Method A; else to the passive one, Method B).
+    to the active sum, Method A; else to the passive one, Method B); and ``axis``, (3,) or (N, 3), the
+    axis ẑ of the «Linear» efficiency in global axes, that of the excavation (of a tunnel, its axis;
+    not unit necessarily), None for the vertical (0, 0, 1).
 
     Units: capacities, ``magnitude``, ``force`` and the sums ``active`` and ``passive`` in kN; lengths in m;
     the parameters as :func:`bolt_capacity`; ``directions``, ``normals``, ``movement`` and the efficiency
@@ -421,10 +428,12 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
     m = _bolts_count(params)
     table, k = _table(table, m)
     efficiency, shear, active = (_per_bolt(v, m) for v in (efficiency, shear, active))
-    (kind, params, inside, anchored, lengths, directions, normals, movement, table, efficiency, shear, active), n = (
+    axis = (0.0, 0.0, 1.0) if axis is None else axis
+    (kind, params, inside, anchored, lengths, directions, normals, movement, table, efficiency, shear, active,
+     axis), n = (
         _batch.to_batch((kind, (m,)), (params, (m, 6)), (inside, (m,)), (anchored, (m,)), (lengths, (m,)),
                         (directions, (m, 3)), (normals, (m, 3)), (movement, 1), (table, (m, k, 2)),
-                        (efficiency, (m,)), (shear, (m,)), (active, (m,))))
+                        (efficiency, (m,)), (shear, (m,)), (active, (m,)), (axis, 1)))
     shear, active = shear.astype(bool), active.astype(bool)
     codes = _batch.Codes(n)
     _check_property(codes, kind, params, shear)
@@ -436,6 +445,9 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
         still = np.isnan(movement).all(axis=1)
         codes.flag(~still & ~np.isfinite(movement).all(axis=1), Code.VECTOR_NOT_FINITE)
         codes.flag(~still & (np.linalg.norm(movement, axis=1) == 0.0), Code.VECTOR_ZERO)
+    codes.not_finite(axis, Code.VECTOR_NOT_FINITE)
+    with np.errstate(invalid="ignore"):
+        codes.flag(np.linalg.norm(axis, axis=1) == 0.0, Code.VECTOR_ZERO)
     codes.flag(bad_table(kind, table).any(axis=1), Code.BOLT_TABLE_INVALID)
     codes.flag(~known_method(efficiency).all(axis=1), Code.EFFICIENCY_METHOD_UNKNOWN)
     ok = codes.valid
@@ -461,7 +473,8 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
         moving = ~np.isnan(s).all(axis=1)
         s = np.where(moving[:, None], s / np.where(moving, np.linalg.norm(s, axis=1), 1.0)[:, None], 0.0)
         mode, c = _deformation(b, nrm, s, moving)
-        e = _efficiency(method, mode, b, s, c, moving)
+        z = np.repeat(axis[rows] / np.linalg.norm(axis[rows], axis=1, keepdims=True), m, axis=0)
+        e = _efficiency(method, mode, b, s, c, moving, z)
         simple = kd == BoltType.SIMPLE
         e = np.where(simple, 1.0, e)
         use_eff = (method != EfficiencyMethod.NONE) & ~simple
@@ -470,7 +483,8 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
         size = np.select([what == _TENSION, what == _SHEAR], [tension, flat(params)[:, SHEAR]], 0.0)
         force = np.where((what == _SHEAR)[:, None], -s, b) * size[:, None]
         failure = np.where(~simple & (what == _SHEAR), BoltFailure.SHEAR, failure)
-        compression = ~simple & (mode == DeformationMode.F) & use_eff & ~sh
+        shorter = (c < -_TOL) & moving & ~np.isin(mode, [DeformationMode.D, DeformationMode.E, DeformationMode.F])
+        compression = ~simple & use_eff & (((mode == DeformationMode.F) & ~sh) | shorter)
         failure = np.where(compression, BoltFailure.COMPRESSION, failure)
         mode = np.where(act, mode, DeformationMode.NONE)
         e = np.where(act, e, np.nan)

@@ -10,6 +10,47 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.15 — 2026-12-17 — compatible
+
+Compatible: ningún nombre cambia ni desaparece; `bolt_forces` gana un argumento por nombre que, si no se da, deja
+todo como antes. Cambia un número, del lado inseguro antes: el bulón que se acorta con la eficiencia binaria.
+
+Probada contra este árbol (`5c4c8b2`, con `ogr-gui` `v0.2.4` en el entorno del núcleo):
+
+- **Este repositorio:** 1252 pasados y 1 fallo, en serie, con los 33 tests de tiempos (4 min 22 s). El fallo era
+  `test_package.py::test_the_version_is_written_once_and_matches_the_metadata`: el editable instalado seguía en
+  0.1.14; reinstalado, pasa.
+- **OGR InfraBlock** en `5d9aa71` (fija la `v0.1.14`; con `--dev-core`, en su `.venv`, con `ogr-gui` 0.2.3): 1081
+  pasados, 0 fallos, 1 omitido (el que exige el núcleo fijado), en paralelo con sus 20 de tiempos.
+- **OGR SupraBlock** en `2ddebc4` (fija la `v0.1.14`; igual): 1361 pasados, 2 fallos, en paralelo con sus 25 de
+  tiempos. `test_report_api.py` comprueba el texto «OGR-CoreBlock 0.1.14»; `test_slope_dialogs.py::
+  test_the_window_and_the_api_make_the_same_slope` es el intermitente que OGR SupraBlock apuntó con la `v0.1.14`:
+  solo, pasa cuatro veces de cuatro.
+
+- **El extra `[gui]` fija `ogr-gui` `v0.2.4`** (aviso de OGR-GUI del 2026-12-17): palabras de búsqueda en las
+  acciones (`search_words`), la lupa del buscador que sigue al tema, `file_folders` y `window_places`. Compatible con
+  la `v0.2.3`: sin cambios en `ogr_coreblock`. Lo que pide a cada programa está en el §4 de
+  `CHANGELOG_v0.2.4.md` de OGR-GUI (OGR SupraBlock: `search_words`, `file_folders`, `window_places`; OGR InfraBlock:
+  quitar la línea de `MainWindow.follow_theme` que rehace la lupa). Para reinstalar el entorno:
+  `python -m pip install --force-reinstall "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.15"`.
+- Spec 008, cambio del 2026-12-17 (petición de OGR InfraBlock, su R01-18; responde también a la anomalía de la
+  fórmula lineal del aviso de sostenimiento a OGR SupraBlock):
+  - **`bolt_forces(..., axis=None)`**: el eje ẑ de la eficiencia «Linear», g = |(b̂ × ẑ) · ŝ|, en ejes globales,
+    (3,) o (N, 3), no hace falta unitario. Es el eje de la excavación: en un túnel, su eje; en un pozo, la vertical.
+    Sin él, la vertical, como antes (OGR SupraBlock no cambia). Un eje nulo o no finito da `VECTOR_ZERO` o
+    `VECTOR_NOT_FINITE` (RF-12). Con el eje del túnel, la malla del tutorial 03 del programa de referencia de
+    túneles da sus FS (2,012, 0,473 y 0,620 frente a 2,484, 0,790 y 0,736 con la vertical); lo comprueba OGR
+    InfraBlock con su `W08`.
+  - **Un bulón que se acorta** (−b̂ · ŝ < 0) y cuya eficiencia se usa no da fuerza y falla por compresión con los
+    tres métodos, salga por la junta que salga (RF-23). Antes, en una junta que se abre (modos A y C), «Cosine» y
+    «Linear» ya le daban fuerza nula pero su modo de fallo era el del diagrama, y la binaria le daba toda su
+    capacidad (en el `W11` de OGR InfraBlock, FS 0,253 frente a 0,210 de la referencia). Sin eficiencia, como
+    antes.
+- Spec 009: se conserva el criterio del núcleo en la ondulación y la tracción de la junta, el peso de la gunita y
+  los tres coeficientes de anclajes, frente al programa de referencia de túneles (decisión de la propietaria del
+  2026-12-17, por el R01-24 de OGR InfraBlock). Sin cambio de código.
+- `docs/consumidores.md`: los dos programas fijan la `v0.1.14`.
+
 ## v0.1.14 — 2026-12-17 — compatible
 
 Probada contra el commit `299faf6` (el `main` de esta versión, que solo cambia el número), con las mismas copias
