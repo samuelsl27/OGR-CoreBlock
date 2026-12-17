@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-16): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.12`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-17): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.15`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -75,6 +75,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   continua, sin macOS salvo a mano (001). El extra `[gui]` con `ogr-gui` `v0.2.3`.
 - **`v0.1.14`** (2026-12-17) — las tablas y listas de los editores con `ogr_ui.columns`, y los editores de
   las celdas que caben enteros (016).
+- **`v0.1.15`** (2026-12-17) — el eje de la eficiencia «Linear» y la fuerza nula del bulón que se acorta
+  (008). El extra `[gui]` con `ogr-gui` `v0.2.4`.
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -153,6 +155,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   de la tabla 2.1.5 del manual de verificación de cuñas en taludes, el §7 del manual de teoría de
   túneles, la cuenta de la gunita de las ayudas y la presión necesaria de la 006. Desbloquea, con
   C-016b, S-009 e I-009; los programas la reciben con la `v0.1.0`.
+  Cambio del 2026-12-17 **implementado** (T10–T12, petición de OGR InfraBlock, su R01-18): `axis` en
+  `bolt_forces`, el eje ẑ de «Linear» (el de la excavación; la vertical por defecto), y eficiencia y fuerza
+  nulas con compresión para el bulón que se acorta con los tres métodos; publicado en la `v0.1.15`.
 - **009** Normas de diseño y coeficientes parciales — 2026-12-07
   (`spec/completed/009-normas-de-diseno/`): `ogr_coreblock.design` (los quince coeficientes con su
   símbolo, grupo y sentido; «none» y el Eurocódigo 7 DA1-C1, DA1-C2, DA2 y DA3 del anejo A de
