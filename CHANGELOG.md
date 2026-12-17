@@ -20,8 +20,9 @@ Compatible: solo se añade un nombre público; ningún cálculo cambia.
   los lotes en `error.code`) y da `tau(σn)`, `shear(N, A)` (cara en contacto; 0 con A = 0),
   `beyond_angle_limit(σn)` y `beyond_jcs(σn)`, con los mismos valores que `shear_strength` y `shear_force`: las
   fórmulas escalares están junto a las de lotes en `strength/_criteria.py`, con las mismas operaciones en el mismo
-  orden, y `tests/test_strength_scalar.py` compara las dos formas punto a punto (en el PC de desarrollo, los mismos
-  bits; el test admite 4 ulp por si NumPy usa sus rutinas vectoriales en otra máquina). Un σn o una N NaN o
+  orden, y `tests/test_strength_scalar.py` compara las dos formas punto a punto. En Windows dan los mismos bits; en
+  Linux NumPy usa sus propias rutinas de tan y log₁₀ y, con Barton-Bandis cerca de 90°, tan amplifica esa ulp a unos
+  cientos (5·10⁻¹⁴ relativo): el test admite 4 ulp por el condicionamiento de tan en θ. Un σn o una N NaN o
   infinitos, o un área negativa o no finita, es `ValueError` con su código. ~0,9 µs por τ de Barton-Bandis y
   ~0,4 µs con la curva potencial, frente a 0,1–0,2 ms de `shear_force` con un caso. No divide por el coeficiente
   de la norma: quien lo usa divide, como con `shear_force`. La regla 3 de `AGENTS.md` lo dice como excepción a

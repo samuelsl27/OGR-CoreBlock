@@ -275,8 +275,11 @@ SupraBlock del 2026-12-17 (`../../Promps/2026_12_17_suprablock_pide_coreblock_re
   operaciones son las mismas y en el mismo orden que en el cálculo por lotes. Las constantes de cada propiedad
   (tan φ, tan i) se calculan con la misma función de NumPy que los lotes; lo que depende de σn (log₁₀, tan,
   la potencia) se evalúa con `math` y con la potencia de Python. En el PC de desarrollo (Windows, NumPy
-  2.5.5) dan los mismos bits que NumPy en 10⁶ valores de cada una. Donde NumPy usa sus propias rutinas
-  vectoriales (algunas máquinas Linux), pueden diferir en una o dos ulp: el test admite 4 ulp.
+  2.5.5) dan los mismos bits que NumPy en 10⁶ valores de cada una, y τ sale idéntica. En Linux (la
+  integración continua, Ubuntu) NumPy usa sus propias rutinas y tan o log₁₀ difieren en alguna ulp; con
+  Barton-Bandis, tan la amplifica en θ · (1 + tan²θ) / tan θ, que cerca de 90° vale unos cientos: se han
+  visto 227 ulp de τ (5·10⁻¹⁴ relativo) a 89,7°. El test admite 4 ulp por ese factor; para el FS a 1e-9
+  de OGR SupraBlock no se nota.
 - **Una sola fuente.** Las fórmulas escalares están en el mismo módulo privado que las de los lotes, una al
   lado de la otra, y un test compara las dos formas punto a punto en el dominio entero (σn = 0, σn < 0, σn ≥
   JCS, alrededor de 70° y de 90°, σn + d = 0 con b < 1, JRC = 0, a = 0, con ángulo máximo y sin él, con

@@ -3,10 +3,11 @@
 """Spec 005, change of 2026-12-17: one joint property evaluated value by value (RF-20, RF-21,
 «Rendimiento del evaluador»).
 
-The value by value form must give what the batch form gives (RF-20), point by point, at most four ulp
-apart: the spec says why not always the same bits (on the development PC they are). This is the
-check that the formulas have one source; the formulas themselves are validated against external
-cases in ``test_strength_validation.py`` (rule 1), through the batch form.
+The value by value form must give what the batch form gives (RF-20), point by point: the same bits
+where NumPy and Python call the same libm (Windows), and elsewhere four ulp of the angle, magnified
+by how much tan magnifies it (the spec, «Mismo valor»). This is the check that the formulas have one
+source; the formulas themselves are validated against external cases in
+``test_strength_validation.py`` (rule 1), through the batch form.
 """
 
 from __future__ import annotations
@@ -27,20 +28,40 @@ TIMED = (
 
 MC, BB, PC = StrengthModel.MOHR_COULOMB, StrengthModel.BARTON_BANDIS, StrengthModel.POWER_CURVE
 
-#: how far apart the two forms may be, in units in the last place (spec, «Mismo valor»)
+#: how far apart the two forms may be, in units in the last place, before the magnification of tan
+#: (spec, «Mismo valor»)
 ULP = 4
 
 #: the area of the faces of the force checks: not 1, so that σn = N / A rounds
 AREA = 2.7
 
 
-def _apart(a, b) -> np.ndarray:
-    """Where ``a`` and ``b`` differ by more than ULP units in the last place (NaN and ∞ must match)."""
+def _magnification(model, params, max_angle, stresses) -> np.ndarray:
+    """How much τ magnifies a rounding of its angle: 1 + θ · (1 + tan²θ) / tan θ, the relative
+    condition number of tan at the angle θ (radians) of Barton-Bandis; 1 with the other models.
+    Near 90° it is a few hundred: an ulp of log₁₀ or of tan becomes a few hundred ulp of τ. Only a
+    tolerance: the angle is the formula of spec 005, RF-2 and RF-9, written again here for it."""
+
+    if model != BB:
+        return np.ones(len(stresses))
+    jrc, jcs, phi_r = params[:3]
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        decades = np.maximum(np.where(stresses > 0.0, np.log10(jcs / stresses), np.inf), 0.0)
+        raw = phi_r + (jrc * decades if jrc > 0.0 else 0.0)
+        limit = (np.where(raw >= 90.0, 70.0, np.inf) if max_angle is None else max_angle)
+        theta = np.radians(np.minimum(raw, limit))
+        t = np.tan(theta)
+        return 1.0 + np.where(t > 0.0, theta * (1.0 + t * t) / t, 0.0)
+
+
+def _apart(a, b, magnification) -> np.ndarray:
+    """Where ``a`` and ``b`` differ by more than ULP units in the last place times ``magnification``
+    (NaN and ∞ must match)."""
 
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     same = (a == b) | (np.isnan(a) & np.isnan(b))
     with np.errstate(invalid="ignore"):
-        near = np.abs(a - b) <= ULP * np.spacing(np.maximum(np.abs(a), np.abs(b)))
+        near = np.abs(a - b) <= ULP * magnification * np.spacing(np.maximum(np.abs(a), np.abs(b)))
     return ~(same | near)
 
 
@@ -65,7 +86,8 @@ def _check(model, params, waviness, stresses, max_angle=None) -> list[str]:
 
     values = stresses.tolist()  # Python floats, as a program passes them
     tau = [joint.tau(s) for s in values]
-    for k in np.flatnonzero(_apart(tau, batch.tau)):
+    magnified = _magnification(model, params, max_angle, stresses)
+    for k in np.flatnonzero(_apart(tau, batch.tau, magnified)):
         problems.append(f"{label}: τ({stresses[k]!r}) = {tau[k]!r}, by batches {batch.tau[k]!r}")
     for name in ("beyond_angle_limit", "beyond_jcs"):
         marks = [getattr(joint, name)(s) for s in values]
@@ -73,10 +95,10 @@ def _check(model, params, waviness, stresses, max_angle=None) -> list[str]:
             problems.append(f"{label}: {name}({stresses[k]!r}) = {marks[k]}, by batches the other")
 
     shear = [joint.shear(f, AREA) for f in forces.tolist()]
-    for k in np.flatnonzero(_apart(shear, by_batch.shear)):
+    for k in np.flatnonzero(_apart(shear, by_batch.shear, _magnification(model, params, max_angle, forces / AREA))):
         problems.append(f"{label}: S({forces[k]!r}, {AREA}) = {shear[k]!r}, by batches {by_batch.shear[k]!r}")
     shear = [joint.shear(f, 0.0) for f in forces.tolist()]
-    for k in np.flatnonzero(_apart(shear, no_area)):
+    for k in np.flatnonzero(_apart(shear, no_area, 1.0)):
         problems.append(f"{label}: S({forces[k]!r}, 0) = {shear[k]!r}, by batches {no_area[k]!r}")
     return problems
 
