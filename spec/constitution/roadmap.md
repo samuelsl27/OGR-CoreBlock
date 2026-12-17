@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-17): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.15`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-18): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.17`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -79,6 +79,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   (008). El extra `[gui]` con `ogr-gui` `v0.2.4`.
 - **`v0.1.16`** (2026-12-17) — `JointStrength`: una propiedad de junta evaluada valor a valor, para el vuelco de
   OGR SupraBlock (005).
+- **`v0.1.17`** (2026-12-18) — BS 8006-1:2010, sección 7, como norma predefinida (009) y el texto «a qué se
+  aplica» de cada coeficiente en los editores de normas y de bulones (016), petición de OGR SupraBlock (su R01-20).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -172,6 +174,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Eurocódigo 7 del de cuñas en taludes (seis FS con y sin norma a ±0,0001). BS 8006 y el formato de
   normas del programa de referencia quedaron fuera. Desbloquea C-016c (con C-010) y, como blanda,
   S-001, S-004, S-008, S-009, I-001, I-003 e I-009; los programas la reciben con la `v0.1.0`.
+  Cambio del 2026-12-17 **implementado y validado** (T11–T12, 2026-12-18; RF-4 vuelve; petición de OGR
+  SupraBlock, su R01-20, parte B): BS 8006-1:2010, sección 7 (taludes reforzados), como norma predefinida, con
+  los coeficientes de su tabla 21, validada con la rotura plana a mano; compatible, publicado en la `v0.1.17`.
 - **010** Distribuciones, muestreo y resultados probabilísticos — 2026-12-07
   (`spec/completed/010-distribuciones-y-muestreo/`): `ogr_coreblock.statistics` (las ocho
   distribuciones de los programas de referencia con media, desviación y relativos, truncadas, con sus
@@ -285,6 +290,10 @@ Qué fija cada programa está en `docs/consumidores.md`.
   sin activo ni pasivo (RF-25), la lista de gunitas (RF-26), `ColourButton` público, color por fila,
   filas borradas y numeración de la tabla (RF-27 a RF-29), la paleta sin Qt, la caja que no redondea
   (RF-30) y los editores ligeros de importar; compatible, publicado en la `v0.1.11` (PR #58).
+  Cambio del 2026-12-17 (2) **implementado y validado** (T29–T31, 2026-12-18; RF-34 a RF-36; petición de OGR
+  SupraBlock, su R01-20, parte A): `factor_uses`, el texto «a qué se aplica» de cada coeficiente, que da el
+  programa, en la ayuda de su fila y en una línea bajo la tabla de normas y la de bulones, y la tabla de bulones
+  que sigue al idioma; compatible, publicado en la `v0.1.17`.
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;

@@ -139,3 +139,54 @@ programa de referencia; cada coeficiente con su test de la regla 7 (RF-11, RF-12
 Veredicto: **completa**. Queda para la propietaria revisar las decisiones marcadas **[SIN FUENTE]**
 en la spec (carga neutra, ondulación y tracción de la junta, agua, gunita y anclajes de DA3); ninguna
 cambia un número de la validación.
+
+## Cambio del 2026-12-17: BS 8006-1:2010, sección 7 (RF-4)
+
+Comprobación (regla 10): C-006 sigue hecha; spec y plan del cambio aprobados por la propietaria el 2026-12-17.
+
+- [x] **T11** Test primero: en `tests/test_design_standards.py`, la lista de predefinidas con la clave nueva al
+  final; en `tests/test_design_validation.py`, los quince valores contra la tabla 21 (cada uno con su cláusula
+  en el test) y la rotura plana a mano (FS 0,975101413222629 con la norma y 1,0908751045693506 sin ella, a 1e-12
+  relativo, por `design_joint`, `design_weight` y `block_equilibrium` con una cara), y una carga permanente
+  × 1,2 y una variable × 1,3 en sus dos efectos y la adherencia del bulón / 1,3 por `design_load` y
+  `design_bolts`. Luego `STANDARDS["bs_8006_1_2010_section_7"]` con sus comentarios y los docstrings al día;
+  su nombre en `standard_name` y su español en `ui/i18n/es_editors.py`; la lista del editor en
+  `tests/test_ui_editors_standards.py`. — RF-4, RF-5, RF-15
+  - Hecho cuando: los tests nuevos fallan sin la norma y pasan con ella; el de RF-31 (cada nombre entero en
+    la lista, en inglés y en español) y `test_ui_texts.py` en verde; la suite entera en verde.
+  - Hecho el 2026-12-17. Los tres tests nuevos de `test_design_validation.py` fallaban sin la norma
+    (`KeyError`) y pasan con ella; el FS de la rotura plana sale 0,9751014132226296 (7e-16 de la cuenta a
+    mano). `test_design_batches.py` contaba cinco normas predefinidas a mano: ahora cuenta las que hay (sin
+    cambiar lo que comprueba). Nota: 1,2 / 0,8 es 1,5 menos una ulp en binario; el peso sale × 1,4999999999999998,
+    dentro de la tolerancia de la validación. Suite entera (en paralelo, con el procesador al 100 % por otros
+    trabajos: un proceso, 24 min): `Passed: 1267  Failed: 2`, el test de las cinco normas (arreglado y en
+    verde después) y el de tiempos de la regla 9 (3,17 s para 319 archivos, < 3 s pedido), que falla igual sin
+    este cambio (3,10–3,55 s en el árbol limpio): no es de esta tarea. Los siete archivos de diseño, de normas
+    de la interfaz y de textos, otra vez después del arreglo: 0 fallos.
+- [x] **T12** Validación del cambio — RF-4
+  - Hecho cuando: la tabla RF → test → resultado de este cambio está en este archivo, la suite entera
+    pasa, el roadmap y el `CHANGELOG.md` lo dicen, y el aviso a OGR SupraBlock (con copia a OGR InfraBlock)
+    está en la carpeta de prompts de Block con la versión, si la propietaria pide la etiqueta.
+
+### Validación del cambio del 2026-12-17 (2026-12-18)
+
+Dependencias (regla 10): C-006 sigue hecha. N `tests/test_design_standards.py`, V `tests/test_design_validation.py`,
+L `tests/test_design_batches.py`, U `tests/test_ui_editors_standards.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-4 | V `test_bs_8006_section_7_is_table_21_of_the_standard` (los quince valores, cada uno con su cláusula), `test_bs_8006_section_7_on_a_dry_plane_failure_by_hand`, `test_bs_8006_section_7_on_the_loads_and_a_bolt` | verde |
+| RF-5 | N `test_the_predefined_standards_are_none_the_four_of_eurocode_7_and_bs_8006` (la nueva, predefinida y la última), `test_the_standards_cannot_be_changed` | verde |
+| RF-15 | U `test_the_list_has_none_the_predefined_standards_and_those_of_the_user`, `test_the_name_of_bs_8006_section_7_in_spanish`, `test_the_list_of_standards_gives_each_name_whole` (cabe entero, en inglés y en español) | verde |
+| RF-16 | L `test_one_standard_for_all_the_cases_or_one_per_case` (todas las predefinidas, ahora seis) | verde |
+
+| Caso | Fuente | Tolerancia | Resultado |
+|---|---|---|---|
+| Los quince valores | BS 8006-1:2010, tabla 21, 7.2.5, 7.2.6 y 7.4.4.3 | exactos (el peso, 1,5 a 1e-15) | verde |
+| Rotura plana en seco, FS 0,975101413222629 con la norma y 1,0908751045693506 sin ella | Cuenta a mano de la spec (Hoek y Bray 1981 con la tabla 21) | 1e-12 relativo | verde (7e-16) |
+| Cargas × 1,2 y × 1,3 en sus dos efectos; adherencia / 1,3 | Tabla 21 (ff, fq, fp) | exactos | verde |
+
+Suite entera (2026-12-18, en paralelo): ver la de T31 de la spec 016, la misma corrida. Veredicto: **completa**.
+Queda la duda abierta de la spec (la modificación A1:2016 de BS 8006-1, que no está en `Referencias/`), que no
+cambia ningún número de esta validación. El aviso a OGR SupraBlock, con la versión, cuando la propietaria pida la
+etiqueta.

@@ -88,7 +88,7 @@ def test_one_standard_for_all_the_cases_or_one_per_case():
     common = design_weight(weights, STANDARDS["eurocode_7_da2"])
     assert np.array_equal(common.value, design_weight(weights, STANDARDS["eurocode_7_da2"].values).value)
     joints = design_joint(1, [10.0, 35.0, 0.0, 0.0], 0.0, np.stack([s.values for s in standards]))
-    assert joints.params.shape == (5, 4) and len(set(joints.params[:, 1])) == 2  # M1 and M2
+    assert joints.params.shape == (len(standards), 4) and len(set(joints.params[:, 1])) == 2  # M1 and M2
 
 
 def _mixed(rng, n):

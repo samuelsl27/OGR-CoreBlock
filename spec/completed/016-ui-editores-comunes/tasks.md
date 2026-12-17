@@ -311,3 +311,67 @@ Suite (2026-12-17), en paralelo con los tests de tiempos: `Passed: 1250  Failed:
 
 Publicado en la `v0.1.14` (2026-12-17, PR #68). Respondido a OGR-GUI en su aviso de la `v0.2.3` y avisado
 a OGR SupraBlock y OGR InfraBlock en el aviso de la `v0.1.14`.
+
+## Cambio del 2026-12-17 (2): a qué se aplica cada coeficiente (RF-34 a RF-36)
+
+Comprobación (regla 10): C-009, C-010 y C-012 siguen hechas; nada nuevo de OGR-GUI; spec y plan del cambio
+aprobados por la propietaria el 2026-12-17.
+
+- [x] **T29** Test primero (`tests/test_ui_editors_standards.py`): `FactorsTable` sin `factor_uses` como antes
+  (sin línea, ayuda solo en «×»/«÷»); con textos, la ayuda de cada fila es el suyo, la línea `use_note` dice el
+  de la fila elegida, una clave sin texto deja la fila sin ayuda y la línea vacía, sin fila el texto de
+  «elige»; al cambiar de idioma las funciones se vuelven a llamar. Luego `factor_uses` en `FactorsTable`, su
+  `use_note` (nota con ajuste de línea, seleccionable, sin pedir ancho, dos líneas de mínimo) y su
+  traducción en `ui/i18n/es_editors.py`. — RF-34, RF-35, RF-36
+  - Hecho cuando: los tests nuevos fallan sin el cambio y pasan con él; `test_ui_texts.py` en verde.
+  - Hecho el 2026-12-18. Cuatro tests nuevos en `test_ui_editors_standards.py` (sin textos, con textos y una
+    clave sin texto, otro idioma, las filas de anclajes), en rojo sin el cambio (`use_note` y `factor_uses` no
+    existían). La línea se comprueba puesta en un widget con la tabla, como la pondrá el editor (T30): sin
+    padre, Qt la da por oculta. Suite entera: `Passed: 1273  Failed: 0  Skipped: 0` (5 min 17 s).
+- [x] **T30** Test primero: `DesignStandardEditor` y `DesignStandardDialog` con `factor_uses` enseñan la línea
+  bajo la tabla y la pasan a la tabla; el diálogo con los textos más largos del borrador de OGR SupraBlock,
+  en los dos idiomas y con la letra de Windows, no es más ancho que sin ellos y cabe en 1366 × 768;
+  `BoltPropertiesEditor` y `BoltPropertiesDialog` igual en su pestaña de coeficientes (`test_ui_editors_bolts.py`,
+  las tres filas de anclajes). Luego el argumento en los cuatro y la línea en su disposición. — RF-34, RF-36
+  - Hecho cuando: esos tests en verde, los de antes de los dos editores sin tocar y en verde, y la suite
+    entera en verde.
+  - Hecho el 2026-12-18. Tres tests nuevos en `test_ui_editors_standards.py` (la línea bajo la tabla del
+    editor, el idioma por el diálogo vivo, el ancho con el texto más largo del borrador de OGR SupraBlock en los
+    dos idiomas: igual que sin textos y dentro de 1366 × 768) y uno en `test_ui_editors_bolts.py`, en rojo sin
+    el cambio. **Anomalía previa (regla 6), arreglada porque RF-35 la cubre**: al cambiar de idioma, la tabla de
+    la pestaña de coeficientes del editor de bulones se quedaba en el idioma en que se creó («Group»,
+    «Anchorage» con la pestaña ya en español): `BoltPropertiesEditor.retranslate` no la retraducía; ahora sí, y el
+    test lo comprueba. Suite entera: `Passed: 1277  Failed: 0  Skipped: 0` (1 min 28 s).
+- [x] **T31** Validación del cambio — RF-34 a RF-36 y la lista UX (guía de interfaz)
+  - Hecho cuando: la tabla RF → test → resultado de este cambio está en este archivo; capturas del diálogo de
+    normas y del de bulones con textos, en inglés y en español, temas claro y oscuro, a 1366 × 768, en el
+    scratchpad para la propietaria; la suite entera pasa; el roadmap y el `CHANGELOG.md` lo dicen.
+
+### Validación del cambio del 2026-12-17 (2) (2026-12-18)
+
+Dependencias (regla 10): C-009, C-010 y C-012 siguen hechas; nada nuevo de OGR-GUI. U
+`tests/test_ui_editors_standards.py`, B `tests/test_ui_editors_bolts.py`, X `tests/test_ui_texts.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-34 | U `test_the_table_tells_what_each_factor_acts_on_in_its_tooltip_and_in_the_line_of_the_chosen_row`, `test_the_rows_of_the_anchorage_tell_what_they_act_on`, `test_the_editor_of_standards_puts_what_each_factor_acts_on_under_its_table`, `test_what_each_factor_acts_on_does_not_widen_the_dialog_of_standards`; B `test_the_design_factors_tab_tells_what_each_anchorage_factor_acts_on` | verde |
+| RF-35 | U `test_the_texts_of_what_each_factor_acts_on_are_asked_again_in_another_language`, `test_the_editor_and_the_dialog_of_standards_ask_for_the_texts_again_when_the_language_changes`; B `test_the_design_factors_tab_tells_what_each_anchorage_factor_acts_on` (también la tabla traducida) | verde |
+| RF-36 | U `test_without_what_each_factor_acts_on_the_table_is_as_before`, `test_the_table_tells_what_each_factor_acts_on_in_its_tooltip_and_in_the_line_of_the_chosen_row` (clave sin texto), `test_the_editor_of_standards_puts_what_each_factor_acts_on_under_its_table`; B el mismo de arriba (sin `factor_uses`); los tests de antes de los dos editores sin tocar | verde |
+| Textos (regla 2) | X el censo de textos sin traducción, vacío | verde |
+
+Lista UX (guía de interfaz), mirando las capturas (ocho: los dos diálogos, en inglés y en español, temas claro y
+oscuro, con la letra de Windows, en el scratchpad de la sesión, `capturas/`):
+
+- [x] Se lee entero en español e inglés a 1366×768, en tema claro y oscuro: el diálogo de normas mide 823 × 468
+  (inglés) y 847 × 468 (español) a su tamaño mínimo, igual de ancho que sin textos (test); el de bulones, 976 y
+  1068 de ancho. La línea del texto más largo (la gunita) se lee entera en dos líneas.
+- [x] Ningún nombre del programa de referencia (regla 9): los textos los da el programa; los del núcleo, no.
+- [x] Lo deshabilitado dice por qué; colores y estados: sin cambio (la línea es una nota, del color de las demás).
+- No aplican: no hay acción nueva de menú, ni número, ni entrada nueva (la línea es de solo lectura,
+  seleccionable).
+
+Suite entera (2026-12-18, en paralelo, 11 procesos): `Passed: 1277  Failed: 0  Skipped: 0` (1 min 28 s). La
+corrida final, tras escribir el `CHANGELOG.md` y el roadmap (7 procesos, procesador al 56 % por otros trabajos):
+`Passed: 1276  Failed: 1`, el de tiempos de la regla 9 (3,25 s para 319 archivos, < 3 s pedido). Ese test va justo
+en el límite en este equipo (3,10–3,55 s también en el árbol sin estos cambios, el 2026-12-17; repetido ahora:
+3,30, 3,10 y 2,9x s) y no toca nada de este cambio. Veredicto: **completa**.

@@ -59,7 +59,7 @@ from .model import (
     write_table_csv,
 )
 from .reasons import code_text, paste_text, table_file_text, table_text
-from .standards import ANCHORAGE, FactorsTable, standard_name
+from .standards import ANCHORAGE, FactorsTable, FactorUses, standard_name
 
 #: the length of the bolt of the diagram by default, in m: the default bolt length of the dialogue of
 #: bolt patterns of the slope reference program (analysis of its interface, `03`)
@@ -418,11 +418,12 @@ class BoltPropertiesEditor(PropertyEditor):
     """The bolt properties (RF-13–RF-16): ``bolts`` are :class:`~.model.BoltProperty`; ``used`` the keys of
     those the patterns use; ``standard`` the active design standard. :meth:`values` gives the properties as
     edited (RF-4). With ``application=False`` the row of the force application is not shown and every
-    property is passive (RF-25: in a tunnel bolts are always passive)."""
+    property is passive (RF-25: in a tunnel bolts are always passive). ``factor_uses``: what the program says
+    each anchorage factor acts on, under the table of the tab of design factors (RF-34 to RF-36)."""
 
     def __init__(self, bolts: Sequence[BoltProperty] = (), parent=None, *, units: Units | None = None,
                  used: Iterable[str] | None = None, standard: DesignStandard = NONE,
-                 application: bool = True) -> None:
+                 application: bool = True, factor_uses: FactorUses | None = None) -> None:
         self._application = bool(application)
         if not self._application:  # RF-25: the editor gives what the program can use
             bolts = [bolt.replace(active=False) for bolt in bolts]
@@ -492,11 +493,12 @@ class BoltPropertiesEditor(PropertyEditor):
         columns.addLayout(left, 1)
         columns.addLayout(right, 1)
         self.factors_page = QWidget()
-        self.factors = FactorsTable(ANCHORAGE)
+        self.factors = FactorsTable(ANCHORAGE, factor_uses=factor_uses)
         self._factors_note = note_label()
         factors = QVBoxLayout(self.factors_page)
         factors.addWidget(self._factors_note)
         factors.addWidget(self.factors, 1)
+        factors.addWidget(self.factors.use_note)  # hidden without factor_uses (RF-36)
         self.tabs = QTabWidget()
         self.tabs.addTab(general, "")
         self.tabs.addTab(self.factors_page, "")
@@ -542,6 +544,8 @@ class BoltPropertiesEditor(PropertyEditor):
                                      "only raises the factor of safety."))
         self._factors_note.setText(tr("The anchorage factors of the active design standard divide the capacities of "
                                       "the bolt. The standard is chosen in the settings of the project."))
+        # its headers, names and what each factor acts on in the new language (RF-23, RF-35)
+        self.factors.retranslate()
         self.tabs.setTabText(0, tr("General"))
         self._show_standard()
         self._show_kind()
@@ -734,12 +738,14 @@ class BoltPropertiesEditor(PropertyEditor):
 
 
 class BoltPropertiesDialog(EditorDialog):
-    """The bolt properties in a dialog that is not modal: ``applied`` gives the properties (RF-3, RF-4)."""
+    """The bolt properties in a dialog that is not modal: ``applied`` gives the properties (RF-3, RF-4);
+    ``factor_uses`` as :class:`BoltPropertiesEditor`."""
 
     def __init__(self, bolts: Sequence[BoltProperty] = (), parent=None, *, units: Units | None = None,
                  used: Iterable[str] | None = None, standard: DesignStandard = NONE,
-                 application: bool = True) -> None:
-        editor = BoltPropertiesEditor(bolts, units=units, used=used, standard=standard, application=application)
+                 application: bool = True, factor_uses: FactorUses | None = None) -> None:
+        editor = BoltPropertiesEditor(bolts, units=units, used=used, standard=standard, application=application,
+                                      factor_uses=factor_uses)
         super().__init__(editor, lambda: tr("Bolt properties"), parent)
 
 

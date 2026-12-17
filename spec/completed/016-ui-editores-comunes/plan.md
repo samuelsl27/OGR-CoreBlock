@@ -132,3 +132,42 @@ No hay fórmulas nuevas salvo la de la gunita; las gráficas enseñan lo que cal
 - **Desplegable al primer clic**: depende de cómo Qt entrega el clic a una vista; se prueba con eventos
   de ratón reales en la celda, no llamando a `edit`.
 - **Reglas sin fuente**: el rango de 0 a 1000 kPa de la gráfica τ–σn, marcado **[SIN FUENTE]** en la spec.
+
+## Cambio 2026-12-17 (2): a qué se aplica cada coeficiente (RF-34 a RF-36)
+
+Petición de OGR SupraBlock (su R01-20, RF-2; parte A), aprobada por la propietaria el 2026-12-17.
+Comprobación previa (regla 10): C-009, C-010 y C-012 siguen hechas; el cambio no necesita nada nuevo de
+OGR-GUI. Reevaluada el 2026-12-17 contra `ui/editors/standards.py` y `ui/editors/bolts.py` (`v0.1.16`) y contra
+cómo los crean los dos programas (OGR SupraBlock: `DesignStandardEditor(users, name)`; OGR InfraBlock: ese y
+`BoltPropertiesDialog`).
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Un argumento por nombre `factor_uses`** (`Mapping[str, Callable[[], str]] \| None`, por defecto `None`) en `FactorsTable`, `DesignStandardEditor`, `DesignStandardDialog`, `BoltPropertiesEditor` y `BoltPropertiesDialog`, que los editores pasan a su tabla. La clave es la de `FACTORS`; la función devuelve el texto en el idioma activo. | `uses`, como proponía la petición: el editor de bulones ya tiene `used` (las propiedades que usan los patrones) y se confundirían. Textos ya traducidos: no cambiarían de idioma (RF-35). | RF-34, RF-35 |
+| **La tabla crea su línea, `use_note`** (`note_label` con ajuste de línea y texto seleccionable), y cada editor la pone bajo la tabla en su disposición. Sin `factor_uses` la línea no se crea en la disposición ni se enseña. | Un widget nuevo que envuelva tabla y línea: cambiaría el tipo de `editor.factors`, que usan los programas y los tests. Que la tabla se meta la línea dentro (un viewport con margen): pelea con el desplazamiento y con `fit_columns`. | RF-34, RF-36 |
+| **La línea no pide ancho**: política horizontal `Ignored` y altura por el ancho que le dan (`heightForWidth`), así que el diálogo mide lo mismo con textos que sin ellos (RF-31, RF-32). Su altura mínima, dos líneas, para que la tabla no salte al cambiar de fila. | Una columna o una línea sin ajuste: ensanchan el diálogo. | RF-34 |
+| **Qué enseña**: al cambiar la fila elegida (`currentCellChanged`), el texto de su coeficiente, o nada si el programa no da el suyo; sin fila elegida, «Choose a partial factor to see what it acts on». La ayuda de las celdas de grupo, coeficiente, símbolo y valor de cada fila es su texto; la de «×»/«÷» sigue siendo la suya. | El texto también en la celda de «×»/«÷»: taparía su ayuda, que es de la 016 y no depende del programa. | RF-34, RF-36 |
+| **En `retranslate` se vuelven a llamar las funciones** (lo hace ya `_fill`, que rellena las celdas y su ayuda) y se rehace la línea de la fila elegida. Una función que falla, falla: es un error del programa y se ve en sus tests. | Atrapar la excepción y enseñar nada: escondería el error. | RF-35 |
+| **Textos nuevos** en `ui/i18n/es_editors.py`: «Choose a partial factor to see what it acts on» → «Elige un coeficiente para ver a qué se aplica». Los textos de cada coeficiente son del programa. | — | regla 2 |
+
+Capas: solo `ui/editors/standards.py`, `ui/editors/bolts.py` y la traducción; el núcleo no cambia por esta parte.
+
+Tests (primero), en `test_ui_editors_standards.py` y `test_ui_editors_bolts.py`:
+
+- Sin `factor_uses`: la tabla, el editor y los dos diálogos como antes (no hay línea visible; las celdas sin
+  ayuda salvo «×»/«÷»), RF-36.
+- Con textos: la ayuda de cada fila es su texto; al elegir una fila la línea dice el suyo; una clave sin
+  texto deja la fila sin ayuda y la línea vacía; sin fila, el texto de «elige» (RF-34, RF-36).
+- Idioma: una función que devuelve según el idioma activo; al cambiarlo la línea y las ayudas cambian (RF-35).
+- Bulones: la pestaña de coeficientes con las tres filas de anclajes y su línea.
+- Ancho: el diálogo de normas, con textos tan largos como el más largo del borrador de OGR SupraBlock
+  (R01-20_plan.md) en los dos idiomas, mide lo mismo de ancho que sin ellos y cabe en 1366 × 768 (con la letra
+  de Windows, como el test de RF-31).
+- `test_ui_texts.py`: el censo de textos sin traducción sigue vacío.
+
+Validación: sin fórmulas; contra la propia spec (RF-34 a RF-36) y la guía de interfaz (se lee entero en los dos
+idiomas a 1366 × 768, temas claro y oscuro). Captura de los dos diálogos con textos en el scratchpad para la
+revisión de la propietaria.
+
+Versión: las dos partes (009 y 016) van juntas en la `v0.1.17`, compatible; después, el aviso a OGR SupraBlock
+(y copia a OGR InfraBlock) en `../../Promps/`.
