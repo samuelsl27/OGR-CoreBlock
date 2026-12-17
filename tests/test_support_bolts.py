@@ -441,7 +441,7 @@ SIX = (
 
 
 def _forces(kind, params, directions, movement, normals=DOWN, *, table=None, efficiency=1, shear=False,
-            active=False, anchored=5.0):
+            active=False, anchored=5.0, axis=None):
     """The forces of bolts of 10 m crossing a joint of outward normal ``normals`` 5 m from their head,
     on a block that moves along ``movement``, one bolt per row of ``directions``."""
 
@@ -452,7 +452,7 @@ def _forces(kind, params, directions, movement, normals=DOWN, *, table=None, eff
     return bolt_forces(np.full(m, int(kind)), np.broadcast_to(params, (m, 6)), np.full(m, 10.0 - anchored),
                        np.full(m, float(anchored)), np.full(m, 10.0), directions,
                        np.broadcast_to(normals, (m, 3)), movement, table, efficiency=efficiency, shear=shear,
-                       active=active)
+                       active=active, axis=axis)
 
 
 def test_the_six_deformation_modes():
@@ -529,6 +529,83 @@ def test_the_efficiency_by_each_method():
     assert shortening.deformation[0, 0] == DeformationMode.A and shortening.efficiency[0, 0] == 0.0
 
 
+def test_the_linear_efficiency_takes_the_axis_of_the_excavation():
+    """RF-12, change of 2026-12-17: ẑ of the «Linear» formula of the help, e = f / (f + g) with
+    g = |(b̂ × ẑ) · ŝ|, is the axis of the excavation (of a tunnel, its axis), given by ``axis``; None
+    is the vertical, as before. A tunnel along y, a block in its roof that falls and slides along it,
+    a bolt radial to the tunnel and leaning forward: with the axis of the tunnel g is the part of ŝ
+    along the tunnel seen across the bolt; with the vertical, another number (rule 7)."""
+
+    from ogr_coreblock.support import BoltType, EfficiencyMethod
+
+    params = _params(100.0, 100.0, 100.0)
+    tunnel = np.array([0.0, 1.0, 0.0])
+    movement, bolt = _unit(0.3, 0.5, -1.0), _unit(0.2, 0.3, 1.0)
+    roof = _unit(0.0, 0.0, 1.0)
+    f = -bolt @ movement
+    for axis, z in ((None, [0.0, 0.0, 1.0]), (tunnel, tunnel), (3.0 * tunnel, tunnel), ([0.0, 0.0, 2.0], [0.0, 0.0, 1.0])):
+        g = abs(np.cross(bolt, z) @ movement)
+        result = _forces(BoltType.MECHANICAL, params, bolt, movement, roof, efficiency=EfficiencyMethod.LINEAR,
+                         axis=axis)
+        assert result.valid[0] and abs(result.efficiency[0, 0] - f / (f + g)) < 1e-12, axis
+        assert abs(result.magnitude[0, 0] - 100.0 * f / (f + g)) < 1e-9
+    vertical = _forces(BoltType.MECHANICAL, params, bolt, movement, roof, efficiency=EfficiencyMethod.LINEAR)
+    along = _forces(BoltType.MECHANICAL, params, bolt, movement, roof, efficiency=EfficiencyMethod.LINEAR, axis=tunnel)
+    assert abs(vertical.efficiency[0, 0] - along.efficiency[0, 0]) > 0.1
+    # the other methods do not look at the axis
+    for method in (EfficiencyMethod.COSINE, EfficiencyMethod.BINARY, EfficiencyMethod.NONE):
+        one = _forces(BoltType.MECHANICAL, params, bolt, movement, roof, efficiency=method)
+        other = _forces(BoltType.MECHANICAL, params, bolt, movement, roof, efficiency=method, axis=tunnel)
+        assert one.efficiency[0, 0] == other.efficiency[0, 0], method
+
+
+def test_the_axis_is_one_for_all_the_blocks_or_one_per_block():
+    """RF-20 for ``axis``: (3,) spreads to the N blocks, (N, 3) gives each its own."""
+
+    from ogr_coreblock.support import BoltType, EfficiencyMethod, bolt_forces
+
+    params = _params(100.0, 100.0, 100.0)
+    movement, bolt = _unit(0.3, 0.5, -1.0), _unit(0.2, 0.3, 1.0)
+    axes = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]])
+    args = (np.full((3, 1), int(BoltType.MECHANICAL)), np.broadcast_to(params, (3, 1, 6)), np.full((3, 1), 5.0),
+            np.full((3, 1), 5.0), np.full((3, 1), 10.0), np.broadcast_to(bolt, (3, 1, 3)),
+            np.broadcast_to([0.0, 0.0, 1.0], (3, 1, 3)), np.broadcast_to(movement, (3, 3)))
+    each = bolt_forces(*args, efficiency=EfficiencyMethod.LINEAR, axis=axes)
+    for i, axis in enumerate(axes):
+        one = bolt_forces(*args, efficiency=EfficiencyMethod.LINEAR, axis=axis)
+        assert one.efficiency[i, 0] == each.efficiency[i, 0] and (one.efficiency[:, 0] == one.efficiency[0, 0]).all()
+    assert len(set(each.efficiency[:, 0])) == 3
+
+
+def test_a_bolt_that_gets_shorter_gives_nothing_with_any_efficiency():
+    """RF-23, change of 2026-12-17: a bolt the block pushes into the rock (c = −b̂ · ŝ < 0) leaving
+    the block by a joint that opens (A or C) gets efficiency 0, no force and fails by compression with
+    the three methods; the binary one gave it the whole capacity (the reference program for tunnels
+    gives it nothing). Without the efficiency, the tension of table 1, as before; a simple bolt, its
+    force."""
+
+    from ogr_coreblock.support import BoltFailure, BoltType, DeformationMode, EfficiencyMethod
+
+    params = _params(100.0, 100.0, 100.0, s=10.0)
+    for bolt in (_unit(1.0, 0.0, -0.2), _unit(0.8, 0.0, 0.1)):
+        assert -bolt @ OPENING < 0.0
+        for method in (EfficiencyMethod.COSINE, EfficiencyMethod.LINEAR, EfficiencyMethod.BINARY):
+            for shear in (False, True):
+                result = _forces(BoltType.MECHANICAL, params, bolt, OPENING, efficiency=method, shear=shear)
+                assert result.deformation[0, 0] in (DeformationMode.A, DeformationMode.C)
+                assert result.efficiency[0, 0] == 0.0 and result.magnitude[0, 0] == 0.0, (bolt, method)
+                assert (result.force[0, 0] == 0.0).all() and result.failure[0, 0] == BoltFailure.COMPRESSION
+        off = _forces(BoltType.MECHANICAL, params, bolt, OPENING, efficiency=EfficiencyMethod.NONE)
+        assert np.allclose(off.force[0, 0], 100.0 * bolt, atol=1e-12) and off.failure[0, 0] == BoltFailure.TENSILE
+        simple = _forces(BoltType.SIMPLE, _params(50.0, s=np.nan), bolt, OPENING, efficiency=EfficiencyMethod.BINARY)
+        assert np.allclose(simple.force[0, 0], 50.0 * bolt, atol=1e-12)
+        assert simple.failure[0, 0] == BoltFailure.SIMPLE_FORCE
+    # a bolt that gets longer on a joint that opens keeps the binary efficiency, 1
+    movement, bolt, _ = SIX[0]
+    longer = _forces(BoltType.MECHANICAL, params, bolt, movement, efficiency=EfficiencyMethod.BINARY)
+    assert longer.efficiency[0, 0] == 1.0 and longer.failure[0, 0] == BoltFailure.TENSILE
+
+
 def test_the_failure_mode_of_a_bolt():
     """RF-15: compression only in F with the efficiency and without the shear; shear where the shear
     is applied; otherwise the mode of the diagram."""
@@ -591,9 +668,9 @@ def test_each_bad_datum_of_the_forces_has_its_code():
     base = dict(kind=[int(BoltType.MECHANICAL)], params=[_params(100.0, 100.0, 100.0)], inside=[5.0],
                 anchored=[5.0], lengths=[10.0], directions=[bolt], normals=[DOWN], movement=movement)
 
-    def code(efficiency=1, shear=False, **changes):
+    def code(efficiency=1, shear=False, axis=None, **changes):
         args = {**base, **changes}
-        return bolt_forces(*args.values(), efficiency=efficiency, shear=shear).code[0]
+        return bolt_forces(*args.values(), efficiency=efficiency, shear=shear, axis=axis).code[0]
 
     assert code() == 0
     assert code(kind=[0]) == Code.BOLT_TYPE_UNKNOWN
@@ -607,3 +684,6 @@ def test_each_bad_datum_of_the_forces_has_its_code():
     assert code(movement=[0.0, 0.0, 0.0]) == Code.VECTOR_ZERO
     assert code(efficiency=7) == Code.EFFICIENCY_METHOD_UNKNOWN
     assert code(efficiency=EfficiencyMethod.BINARY) == 0
+    assert code(axis=[0.0, 0.0, 0.0]) == Code.VECTOR_ZERO
+    assert code(axis=[np.nan, 0.0, 1.0]) == Code.VECTOR_NOT_FINITE
+    assert code(axis=[0.0, 3.0, 0.0]) == 0

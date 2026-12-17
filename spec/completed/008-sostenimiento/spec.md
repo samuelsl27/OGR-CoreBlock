@@ -5,6 +5,10 @@
 > bibliografía y de la documentación, planificarla y hacer todas sus tareas). Las decisiones de la
 > reevaluación están al final, con su evidencia, para su revisión; las que no tienen fuente están
 > marcadas **[SIN FUENTE]**.
+>
+> Cambio del 2026-12-17 (RF-11, RF-12 y RF-15 cambiados, RF-23 nuevo: el eje de la eficiencia «Linear»
+> y la fuerza nula de un bulón que se acorta, a petición de OGR InfraBlock): **hecho** (2026-12-17),
+> validado con la suite (`tasks.md`, «Validación del cambio (2026-12-17, T12)»). Publicado en la `v0.1.15`.
 
 ## Dependencias
 
@@ -149,20 +153,22 @@ Fuerza aplicada:
 - **RF-11** (ubicuo): EL SISTEMA aplicará la tabla de fuerza de los programas de referencia: en los
   modos A–C, tracción (multiplicada por la eficiencia si se usa); en D, corte si se usa la
   resistencia al corte y si no tracción (por la eficiencia si se usa); en E y F, corte si se usa,
-  tracción si no se usan ni corte ni eficiencia, y cero si solo se usa la eficiencia. Un bloque
-  estable recibe la tracción entera.
+  tracción si no se usan ni corte ni eficiencia, y cero si solo se usa la eficiencia; en A y C, cero
+  si se usa la eficiencia y el bulón se acorta (−b̂ · ŝ < 0, RF-23). Un bloque estable recibe la
+  tracción entera.
 - **RF-12** (ubicuo): EL SISTEMA dará la eficiencia, con b̂ la dirección del bulón hacia la roca y ŝ
   la de movimiento: «Cosine Tension/Shear» e = −b̂ · ŝ; «Linear Tension/Shear» f = −b̂ · ŝ,
-  g = |(b̂ × ẑ) · ŝ|, e = f / (f + g), con ẑ = (0, 0, 1); la del programa antiguo de túneles, e = 1 en
-  A–D; en las tres, e = 0 en E y F, recortada a [0, 1]; e = 1 si no se usa.
+  g = |(b̂ × ẑ) · ŝ|, e = f / (f + g), con ẑ el eje que da el programa (el de la excavación; por
+  defecto la vertical (0, 0, 1)); la del programa antiguo de túneles, e = 1 en A–D; en las tres, e = 0
+  en E y F y en todo bulón que se acorta (RF-23), recortada a [0, 1]; e = 1 si no se usa.
 - **RF-13** (ubicuo): EL SISTEMA aplicará la tracción en la dirección del bulón y el corte en la
   dirección opuesta a la de movimiento, nunca los dos a la vez, y la eficiencia solo a la tracción.
 - **RF-14** (ubicuo): EL SISTEMA marcará cada bulón como activo o pasivo según su propiedad y dará la
   suma de las fuerzas de cada clase para la spec 006 (todas por el centro de gravedad).
 - **RF-15** (ubicuo): EL SISTEMA dará por bulón: Lw y La (RF-1), capacidad a tracción, eficiencia,
   modo de deformación, modo de fallo (arrancamiento, rotura, stripping, corte, compresión, definido
-  por el usuario o fuerza simple; compresión solo en F con la eficiencia y sin corte; corte cuando se
-  aplica el corte) y fuerza aplicada (vector y módulo).
+  por el usuario o fuerza simple; compresión con la eficiencia en F sin corte y en A y C cuando el
+  bulón se acorta (RF-23); corte cuando se aplica el corte) y fuerza aplicada (vector y módulo).
 
 Gunita y presión:
 
@@ -278,12 +284,14 @@ seguir. Para su revisión.]
   movimiento), C si no. Es una lectura de la figura, no de un texto.
 - **Bulón que se acorta en una junta que se abre** **[SIN FUENTE]**: la figura no lo contempla. Se
   clasifica como A o C y la eficiencia, que sería negativa, se recorta a 0 (las ayudas: «el factor va
-  de cero a uno»).
+  de cero a uno»). [Cambiado el 2026-12-17, ver «Cambio 2026-12-17»: eficiencia y
+  fuerza nulas y compresión con los tres métodos; sin eficiencia, como antes.]
 - **Fórmula lineal (anomalía, regla 6, no se corrige)**: las dos ayudas que la dan (taludes y túneles)
   definen g como «la componente de ŝ perpendicular a b̂» pero escriben g = |(b̂ × ẑ) · ŝ|, que solo lo
   es para un bulón horizontal: un bulón vertical da g = 0 y e = 1 con cualquier ŝ. Se implementa tal
   como está escrita (es lo que hacen los programas, según sus ayudas); ningún caso de verificación la
-  usa. Si la propietaria prefiere |b̂ × ŝ|, es un cambio de spec.
+  usa. Si la propietaria prefiere |b̂ × ŝ|, es un cambio de spec. [Resuelto el 2026-12-17, ver «Cambio 2026-12-17»: la
+  fórmula está bien; ẑ es el eje de la excavación, no la vertical.]
 - **Tercer método de eficiencia (era duda abierta)**: la ayuda de túneles nombra tres: «Cosine»,
   «Linear» y el del programa antiguo de túneles (versión DOS): e = 1 en A–D y 0 en E–F. Entra: es una
   línea y la ayuda actual de túneles lo sigue describiendo.
@@ -345,3 +353,45 @@ seguir. Para su revisión.]
   cerrada; la presión con una cara cerrada y el caso de partida de túneles.
 - **Requisitos nuevos**: RF-21 y RF-22 (datos malos con código, como las demás specs), y RF-20 dice la
   forma de los lotes (la propiedad por bulón o por bloque y bulón, para el probabilístico).
+
+## Cambio 2026-12-17: el eje de «Linear» y el bulón que se acorta (RF-11, RF-12, RF-15, RF-23)
+
+[DECIDIDO 2026-12-17, propietaria: el eje como argumento, con la vertical por defecto; eficiencia y fuerza
+nulas para el bulón que se acorta con los tres métodos de eficiencia, y sin eficiencia como antes, porque
+ese caso no se ha comprobado en el programa de referencia.] Petición de OGR InfraBlock del 2026-12-17
+(`../../Promps/2026_12_17_infrablock_pide_coreblock_eficiencia_lineal_y_bulon_que_se_acorta.md`), su R01-18,
+que responde también a la anomalía de la fórmula lineal del aviso de sostenimiento a OGR SupraBlock.
+
+- **El eje de «Linear».** La fórmula de la ayuda, e = f / (f + g) con g = |(b̂ × ẑ) · ŝ|, está escrita en
+  los ejes de la excavación del programa de túneles: su ẑ es el **eje del túnel**. El núcleo tomaba la
+  vertical global, que solo coincide en un pozo. Con la malla del tutorial 03 del programa de túneles
+  (variante `W08` de la revisión de OGR InfraBlock), las cuñas [3], [6] y [8] dan FS 2,484, 0,790 y 0,736
+  con la vertical y 2,012, 0,473 y 0,620 con el eje del túnel, los tres de la referencia: con la vertical,
+  del lado inseguro. La anomalía que se apuntó en «Decisiones» (g solo es la componente de ŝ normal a b̂
+  para un bulón normal a ẑ) queda explicada: en un túnel los bulones radiales son normales a su eje.
+- **El bulón que se acorta.** Con −b̂ · ŝ < 0 la cuña empuja el bulón hacia dentro. En una junta que se
+  abre (A o C), «Cosine» y «Linear» ya daban eficiencia 0 (se recorta), pero la binaria daba 1 y el
+  bulón contaba con toda su capacidad. En la variante `W11` (binaria, un bulón que se acorta y sale por una
+  cara que se abre), FS 0,253 con el núcleo y 0,210 en la referencia, que le da fuerza nula.
+- **RF-23** (ubicuo): EL SISTEMA dará eficiencia 0, fuerza 0 y modo de fallo compresión a todo bulón que
+  no sea de fuerza simple, que se acorta (−b̂ · ŝ < −10⁻⁹) y cuya eficiencia se usa, con cualquiera de
+  los tres métodos y cualquiera que sea la junta por la que sale; sin eficiencia, su fuerza sigue la
+  tabla de RF-11.
+- **El argumento.** `bolt_forces` gana `axis`, por nombre: el eje ẑ de «Linear» en ejes globales, (3,)
+  para todos los bloques o (N, 3), no hace falta unitario; `None` (por defecto) es la vertical, el
+  comportamiento de antes. Un eje nulo o no finito da su código (`VECTOR_ZERO`, `VECTOR_NOT_FINITE`).
+  OGR InfraBlock le pasa el eje del túnel (en un pozo, la vertical). En taludes la ayuda no dice otro eje
+  que la vertical: OGR SupraBlock no cambia.
+- **Compatibilidad.** Sin `axis` todo da lo mismo salvo el bulón que se acorta con la eficiencia binaria en
+  una junta que se abre, que pasa de la capacidad entera a cero (y su modo de fallo a compresión); con
+  «Cosine» y «Linear» solo cambia su modo de fallo, a compresión. Es la corrección de un número del lado
+  inseguro, sin cambio de interfaz: la versión sube Z.
+- **Validación.** Aquí, la fórmula de la ayuda con el eje dado (una cuenta cerrada) y la regla 7 para
+  `axis`; los FS de `W08` (a 1e-4) y de `W11` los comprueba OGR InfraBlock al fijar la versión, con su
+  geometría y sus capturas.
+- **Alternativas descartadas:**
+  - Cambiar la vertical por |b̂ × ŝ| (lo que se dejó abierto en «Decisiones»): no reproduce la referencia;
+    con el eje del túnel, la fórmula tal como está escrita da sus tres FS.
+  - Que el núcleo deduzca el eje: no sabe qué es un túnel; el eje es un dato de la excavación.
+  - Fuerza nula también sin eficiencia (lo que pedía OGR InfraBlock): no hay ningún caso de la referencia
+    que lo diga, y cambiaría FS de modelos sin eficiencia.

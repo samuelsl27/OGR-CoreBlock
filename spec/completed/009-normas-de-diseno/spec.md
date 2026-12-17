@@ -269,7 +269,8 @@ seguir. Para su revisión.]
   tabla A.12 (anclajes pretensados): γa = 1,1 en R1 y R2 y 1,0 en R3; de ahí DA3 = 1,0 **[sin captura
   de DA3]**. El anclaje A del anclado mecánicamente va con la adherencia (su fallo es arrancamiento,
   spec 008, RF-4; el plan de la 008 lo ponía con la tracción y placa: es de esta spec). El bulón simple
-  y la tabla del de usuario, con la tracción (el tutorial divide la fuerza simple de 1 MN por 1,1).
+  y la tabla del de usuario, con la tracción (el tutorial divide la fuerza simple de 1 MN por 1,1). [DECIDIDO 2026-12-17, propietaria: se conservan los tres coeficientes de anclajes, el agua y el peso
+  de la gunita mayorado; ver «Ondulación y tracción de la junta».]
 - **Sin coeficiente que no actúe (regla 7)**: γcu y el γa de compresión, que la spec tenía, salen: el
   núcleo no tiene resistencia sin drenaje y un bulón comprimido no da fuerza (spec 008). γγ se queda:
   divide el peso (RF-12), aunque vale 1 en todas las predefinidas (EN 1997-1, tabla A.4; captura de
@@ -278,6 +279,12 @@ seguir. Para su revisión.]
   La ondulación es rozamiento añadido (Miller 1988, spec 005): sigue al coeficiente de rozamiento de
   su modelo. La resistencia a tracción σt de Mohr-Coulomb es una ordenada en el origen como c: va con
   γc′. Las dos, como toda resistencia de la cara, entran en γRe.
+  [DECIDIDO 2026-12-17, propietaria: se conserva el criterio del núcleo, el prudente, que sigue
+  EN 1997-1 coeficiente a coeficiente. Contraste de OGR InfraBlock con el programa de referencia de túneles
+  (su R01-24, petición `../../Promps/2026_12_17_infrablock_pide_coreblock_coeficientes_parciales_en_tuneles.md`):
+  las cuatro combinaciones del Eurocódigo 7 coinciden; la referencia no reduce la ondulación (FS −2 a −7 %
+  aquí) ni la tracción de la junta (−8 a −20 %), no mayora el peso de la gunita (−2 %) y tiene un solo
+  coeficiente de anclajes. La diferencia se dice en la ayuda de cada programa; sin cambio de código.]
 - **BS 8006:1995 (RF-4 retirada)**: no hay en `Referencias/` ni en las capturas ningún valor de sus
   coeficientes ni de cómo se reparten en las filas del diálogo; es una norma de taludes reforzados con
   geosintéticos, ajena a los bloques de roca. Se puede crear como norma de usuario.
@@ -298,4 +305,5 @@ seguir. Para su revisión.]
 ## Dudas abiertas
 
 Ninguna que bloquee. Para la propietaria: las marcadas **[SIN FUENTE]** arriba (carga neutra,
-ondulación y tracción, agua, gunita y anclajes de DA3).
+agua, gunita y anclajes de DA3). Ondulación y tracción, y el criterio de agua, gunita y anclajes frente
+al programa de referencia de túneles: decididos el 2026-12-17 (se conserva el del núcleo).

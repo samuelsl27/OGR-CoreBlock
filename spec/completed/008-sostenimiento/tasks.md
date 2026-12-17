@@ -92,7 +92,39 @@ Todos los RF aparecen en alguna tarea: RF-1 (T4), RF-2 (T2, T4), RF-3 a RF-7 (T2
 
 ## Validación (2026-12-07)
 
-Cerrada el 2026-12-07: hechas T1–T9. Llega a los programas con la etiqueta `v0.2.0`.
+Cerrada el 2026-12-07: hechas T1–T9. Llega a los programas con la etiqueta `v0.2.0`. [Desfasado: no hubo
+`v0.2.0`; llegó con la `v0.1.0`.]
+
+## Cambio 2026-12-17: el eje de «Linear» y el bulón que se acorta (RF-11, RF-12, RF-15, RF-23)
+
+Petición de OGR InfraBlock (su R01-18), decidida por la propietaria el 2026-12-17 (spec, «Cambio 2026-12-17»).
+
+- [x] **T10** La spec: RF-11, RF-12 y RF-15 cambiados, RF-23 nuevo, las dos decisiones de la reevaluación
+  apuntadas como resueltas. — RF-11, RF-12, RF-15, RF-23
+- [x] **T11** Tests primero y código: `axis` por nombre en `bolt_forces` (la vertical si no se da, sus
+  códigos), ẑ en `_efficiency`, eficiencia 0 y compresión para el bulón que se acorta con los tres
+  métodos. — RF-12, RF-20, RF-21, RF-23
+  - Hecho cuando: `test_the_linear_efficiency_takes_the_axis_of_the_excavation`,
+    `test_the_axis_is_one_for_all_the_blocks_or_one_per_block`,
+    `test_a_bolt_that_gets_shorter_gives_nothing_with_any_efficiency` y los códigos de `axis` en
+    `test_each_bad_datum_of_the_forces_has_its_code` en verde, y los 18 FS de la validación sin cambios.
+- [x] **T12** Validación del cambio.
+
+### Validación del cambio (2026-12-17, T12)
+
+| RF | Test | Resultado |
+|---|---|---|
+| RF-11, RF-23 | `test_a_bolt_that_gets_shorter_gives_nothing_with_any_efficiency` (A y C, los tres métodos, con y sin corte; sin eficiencia y la fuerza simple como antes; la binaria con un bulón que se alarga, 1) | verde |
+| RF-12 | `test_the_linear_efficiency_takes_the_axis_of_the_excavation` (la fórmula de la ayuda con el eje del túnel, uno no unitario y la vertical por defecto; regla 7 para `axis`; los otros métodos no lo miran) | verde |
+| RF-15 | el mismo de RF-23 (compresión); `test_the_failure_mode_of_a_bolt` sin cambios | verde |
+| RF-20 | `test_the_axis_is_one_for_all_the_blocks_or_one_per_block` | verde |
+| RF-21 | `test_each_bad_datum_of_the_forces_has_its_code` (eje nulo y no finito) | verde |
+
+- Los 18 FS de la tabla 2.1.5 y el §7 del manual de teoría de túneles (`test_support_validation.py`), sin
+  cambios: ninguno usa «Linear» ni un bulón que se acorta.
+- **Falta por probar aquí**: los FS de la referencia de túneles (`W08` a 1e-4, `W11`), que necesitan la
+  geometría y las capturas de OGR InfraBlock; los comprueba él al fijar la `v0.1.15`.
+
 
 Suite entera: `Passed: 486  Failed: 0  Skipped: 0` (en paralelo y en serie). Archivos:
 `tests/test_support_properties.py` (P), `tests/test_support_bolts.py` (B),
