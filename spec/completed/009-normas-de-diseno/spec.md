@@ -352,8 +352,12 @@ Cómo van las quince filas (RF-1):
 
 - **RF-4** vuelve, con la tabla de arriba.
 - **RF-15** sin cambio: su nombre es una clave más, «bs_8006_1_2010_section_7», que traduce la interfaz.
-- UX (nombres fijados): «BS 8006-1:2010, Section 7 (reinforced slopes)» / «BS 8006-1:2010, sección 7
-  (taludes reforzados)».
+- UX (nombres fijados): «BS 8006-1:2010, reinforced slopes» / «BS 8006-1:2010, taludes reforzados».
+  [CAMBIADO 2026-12-18 por la propietaria («Taludes reforzados»): era «BS 8006-1:2010, Section 7 (reinforced
+  slopes)» / «… sección 7 (taludes reforzados)», y en español ensanchaba la ventana de ajustes de OGR InfraBlock,
+  que lleva el editor de normas, a 1385 px (su `test_the_dialog_fits_the_screen_in_both_languages`, 1366 px como
+  mucho), al comprobar la versión contra su suite antes de etiquetarla. La sección 7 es la de taludes
+  reforzados: el nombre corto dice lo mismo.]
 
 Decisiones del cambio:
 

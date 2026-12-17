@@ -20,7 +20,7 @@ Petición de OGR SupraBlock (su R01-20).
   último): γG 1,2 y γQ 1,3, desfavorables y favorables (7.4.4.3: un coeficiente por carga); γc′ 1,6; γφ′ 1; γγ 0,8,
   para que el peso vaya × 1,5 (ffs) con γG 1,2; γa de adherencia 1,3 (fp); el resto 1 (fm y fn dependen del
   producto y de la obra; la presión de poro va sin coeficiente, 7.2.6). Su nombre en el editor, «BS 8006-1:2010,
-  Section 7 (reinforced slopes)» / «… sección 7 (taludes reforzados)». Validada con la rotura plana a mano (FS
+  reinforced slopes» / «BS 8006-1:2010, taludes reforzados». Validada con la rotura plana a mano (FS
   0,975101413222629 con la norma, a 7e-16). 1,2 / 0,8 es 1,5 menos una ulp en binario: el peso sale
   × 1,4999999999999998. Un programa que liste las predefinidas la verá también (OGR InfraBlock incluido).
 - Spec 016, cambio del 2026-12-17 (2): **`factor_uses`**, argumento por nombre de `FactorsTable`,

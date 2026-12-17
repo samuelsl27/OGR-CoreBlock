@@ -60,7 +60,7 @@ def standard_name(standard: DesignStandard) -> str:
         "eurocode_7_da1_c2": tr("Eurocode 7, Design Approach 1, Combination 2"),
         "eurocode_7_da2": tr("Eurocode 7, Design Approach 2"),
         "eurocode_7_da3": tr("Eurocode 7, Design Approach 3"),
-        "bs_8006_1_2010_section_7": tr("BS 8006-1:2010, Section 7 (reinforced slopes)"),
+        "bs_8006_1_2010_section_7": tr("BS 8006-1:2010, reinforced slopes"),
     }
     return names.get(standard.name, standard.name)
 

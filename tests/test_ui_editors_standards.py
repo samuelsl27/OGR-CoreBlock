@@ -49,7 +49,7 @@ def test_the_list_has_none_the_predefined_standards_and_those_of_the_user():
     editor = _editor((_mine(),))
     assert _names(editor) == ["No standard", "Eurocode 7, Design Approach 1, Combination 1",
                               "Eurocode 7, Design Approach 1, Combination 2", "Eurocode 7, Design Approach 2",
-                              "Eurocode 7, Design Approach 3", "BS 8006-1:2010, Section 7 (reinforced slopes)",
+                              "Eurocode 7, Design Approach 3", "BS 8006-1:2010, reinforced slopes",
                               "Mine"]
     assert editor.values().selected == STANDARDS["none"]
 
@@ -65,7 +65,7 @@ def test_the_name_of_bs_8006_section_7_in_spanish():
     previous = i18n.current_language()
     try:
         i18n.set_language("es")
-        assert standard_name(STANDARDS["bs_8006_1_2010_section_7"]) == "BS 8006-1:2010, sección 7 (taludes reforzados)"
+        assert standard_name(STANDARDS["bs_8006_1_2010_section_7"]) == "BS 8006-1:2010, taludes reforzados"
     finally:
         i18n.set_language(previous)
 
