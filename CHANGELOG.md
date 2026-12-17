@@ -15,6 +15,18 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 Compatible: ningún nombre cambia ni desaparece; `bolt_forces` gana un argumento por nombre que, si no se da, deja
 todo como antes. Cambia un número, del lado inseguro antes: el bulón que se acorta con la eficiencia binaria.
 
+Probada contra este árbol (`5c4c8b2`, con `ogr-gui` `v0.2.4` en el entorno del núcleo):
+
+- **Este repositorio:** 1252 pasados y 1 fallo, en serie, con los 33 tests de tiempos (4 min 22 s). El fallo era
+  `test_package.py::test_the_version_is_written_once_and_matches_the_metadata`: el editable instalado seguía en
+  0.1.14; reinstalado, pasa.
+- **OGR InfraBlock** en `5d9aa71` (fija la `v0.1.14`; con `--dev-core`, en su `.venv`, con `ogr-gui` 0.2.3): 1081
+  pasados, 0 fallos, 1 omitido (el que exige el núcleo fijado), en paralelo con sus 20 de tiempos.
+- **OGR SupraBlock** en `2ddebc4` (fija la `v0.1.14`; igual): 1361 pasados, 2 fallos, en paralelo con sus 25 de
+  tiempos. `test_report_api.py` comprueba el texto «OGR-CoreBlock 0.1.14»; `test_slope_dialogs.py::
+  test_the_window_and_the_api_make_the_same_slope` es el intermitente que OGR SupraBlock apuntó con la `v0.1.14`:
+  solo, pasa cuatro veces de cuatro.
+
 - **El extra `[gui]` fija `ogr-gui` `v0.2.4`** (aviso de OGR-GUI del 2026-12-17): palabras de búsqueda en las
   acciones (`search_words`), la lupa del buscador que sigue al tema, `file_folders` y `window_places`. Compatible con
   la `v0.2.3`: sin cambios en `ogr_coreblock`. Lo que pide a cada programa está en el §4 de
