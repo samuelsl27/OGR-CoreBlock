@@ -73,6 +73,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.13`** (2026-12-16) — con el tabulador, la lista de la propiedad se abre cerrada y la celda en
   edición no se pinta bajo su editor; los nombres de las normas caben en su lista (016). La integración
   continua, sin macOS salvo a mano (001). El extra `[gui]` con `ogr-gui` `v0.2.3`.
+- **`v0.1.14`** (2026-12-17) — las tablas y listas de los editores con `ogr_ui.columns`, y los editores de
+  las celdas que caben enteros (016).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 

@@ -10,6 +10,24 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.14 — 2026-12-17 — compatible
+
+Probada contra el commit `299faf6` (el `main` de esta versión, que solo cambia el número), con las mismas copias
+limpias de cada programa que la `v0.1.13`, sus `Referencias` al lado y sin tocar sus `.venv`:
+
+- **Este repositorio:** 1249 pasados y 1 fallo, en serie, con los 33 tests de tiempos. El fallo es de tiempos
+  (`test_rule9.py::test_the_whole_repository_is_checked_in_less_than_three_seconds`): la corrida tuvo el
+  procesador ocupado por otros trabajos; repetido solo, falla una vez y pasa la siguiente.
+- **OGR InfraBlock** en `20a0d57` (fija la `v0.1.8`, con `--dev-core`): 1063 pasados, 0 fallos, 0 omitidos, en
+  paralelo (5 min 33 s). La primera corrida se quedó colgada en un proceso de `test_mcp_server.py` (un núcleo
+  al 100 % durante horas, después de 1038 tests en verde); ese archivo, solo, pasó cuatro veces de cuatro, y la
+  corrida entera repetida, entera en verde.
+- **OGR SupraBlock** en `9fd9dea` (fija la `v0.1.12`, con el núcleo instalado desde `299faf6`): 1355 pasados, 7
+  fallos, en serie (15 min 45 s), con sus 25 tests de tiempos en verde. Son los mismos 7 de la `v0.1.13`, y
+  ninguno viene de esta versión: `test_report_api.py` comprueba el texto «OGR-CoreBlock 0.1.12», y los otros 6
+  (`test_columns.py`, `test_report_r01_10.py` y 4 de `test_windows_r01_15.py`) dependen del orden de sus propios
+  tests.
+
 Compatible: no cambia ningún nombre ni lo que devuelve un editor.
 
 - Spec 016, cambio del 2026-12-17 (punto 4 del aviso de OGR-GUI de la `v0.2.3`, que nace de la R01-14 de OGR
