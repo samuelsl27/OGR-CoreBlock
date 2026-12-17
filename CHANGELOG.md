@@ -10,6 +10,8 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.16 — 2026-12-17 — compatible
+
 Compatible: solo se añade un nombre público; ningún cálculo cambia.
 
 - Spec 005, cambio del 2026-12-17 (petición de OGR SupraBlock, su R01-22): **`JointStrength(model, params,
