@@ -5,7 +5,8 @@
 > reevaluación» al final.
 >
 > Cambio del 2026-12-17 (RF-20 y RF-21 nuevos: una propiedad de junta evaluada valor a valor, con números
-> sueltos, a petición de OGR SupraBlock): **implementado** (T9–T11, `tasks.md`).
+> sueltos, a petición de OGR SupraBlock): **hecho** (2026-12-17), validado con la suite (`tasks.md`, «Validación del
+> cambio (2026-12-17, T11)»). Publicado en la `v0.1.16`.
 
 ## Dependencias
 

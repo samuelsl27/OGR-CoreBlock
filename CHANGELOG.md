@@ -14,6 +14,23 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 Compatible: solo se añade un nombre público; ningún cálculo cambia.
 
+Probada contra este árbol (`745564c`; el código de `ogr_coreblock` no cambia después, solo la tolerancia de un test y
+los textos). El equipo estuvo ocupado todo el rato por las suites de OGR FEM2D y un cálculo largo de OGR Slip2D de
+otras sesiones, y por eso fallan tests de tiempos que no tocan nada de esta versión:
+
+- **Este repositorio:** en paralelo, 1265 pasados, 0 fallos (antes de que se cargara el equipo); en serie, 1260
+  pasados y 5 fallos, los 5 de tiempos (`test_geometry_batches`, `test_rule9`, `test_strength_batches`, dos de
+  arrastre en `ui`). Tres de ellos, repetidos sobre la `v0.1.15` en una copia aparte, fallan igual (0,035–0,040 s
+  frente a 0,035; 0,21 s frente a 0,2). La integración continua, en verde (Ubuntu y Windows, Python 3.11–3.13).
+- **OGR InfraBlock** en `5d9aa71` (fija la `v0.1.14`; con `--dev-core` y este árbol por delante en `PYTHONPATH`, sin
+  tocar su `.venv`, con `ogr-gui` 0.2.3): 1081 pasados, 0 fallos, 1 omitido (el que exige el núcleo fijado), con sus
+  20 de tiempos.
+- **OGR SupraBlock** en `2ddebc4` (fija la `v0.1.14`; igual): 1350 pasados, 13 fallos. Dos son los de la `v0.1.15`:
+  `test_report_api.py` comprueba el texto «OGR-CoreBlock 0.1.14» y `test_slope_dialogs.py::
+  test_the_window_and_the_api_make_the_same_slope` es su intermitente. Los otros 11 son de tiempos, de 2 a 10 veces
+  más lentos (el servidor MCP tardó 18–33 s en arrancar). Cuatro de cálculo, repetidos alternando su núcleo fijado y
+  este árbol bajo la misma carga, se comportan igual con los dos (el vuelco falla con los dos).
+
 - Spec 005, cambio del 2026-12-17 (petición de OGR SupraBlock, su R01-22): **`JointStrength(model, params,
   waviness=0.0, *, max_angle=None)`**, una propiedad de junta evaluada valor a valor con floats, para lo que no
   puede ir por lotes (el vuelco). Comprueba la propiedad una vez (una inválida es `ValueError` con el `Code` de
