@@ -3,6 +3,9 @@
 > Estado: **completada** (2026-12-07). Aprobada el 2026-12-06, junto con su plan y sus tareas, tras
 > reevaluarla con `/sdd-clarify`; las dudas, resueltas por la propietaria: ver «Decisiones de la
 > reevaluación» al final.
+>
+> Cambio del 2026-12-17 (RF-20 y RF-21 nuevos: una propiedad de junta evaluada valor a valor, con números
+> sueltos, a petición de OGR SupraBlock): **implementado** (T9–T11, `tasks.md`).
 
 ## Dependencias
 
@@ -242,3 +245,52 @@ da identificadores, no textos (regla 2 de `AGENTS.md`).
   Brady y Brown); se cita Miller (1988), que es la fuente de las ayudas, y se valida con sus casos
   del manual de verificación. Wyllie y Mah (2004, p. 84) proponen un límite más estricto (φ + i
   ≤ 50°, JCS/σ entre 3 y 100); no se aplica, queda anotado.
+
+## Cambio 2026-12-17: una propiedad evaluada valor a valor (RF-20, RF-21)
+
+[DECIDIDO 2026-12-17, propietaria: se pide al núcleo y OGR SupraBlock no repite las fórmulas.] Petición de OGR
+SupraBlock del 2026-12-17 (`../../Promps/2026_12_17_suprablock_pide_coreblock_resistencia_escalar.md`), su R01-22.
+
+- **El problema.** El vuelco recorre los bloques de un grupo uno a uno, de arriba abajo, para cada F de la
+  búsqueda del FS, y la fuerza que no deja deslizar un bloque es la raíz de una función que evalúa la resistencia
+  de sus dos juntas. Es secuencial: no se puede pasar por lotes. Con Barton-Bandis y con la curva potencial,
+  OGR SupraBlock llama a `shear_force` con lotes de un caso, y cada llamada cuesta 0,1–0,2 ms en comprobar
+  los datos, preparar los arrays y armar el resultado; la fórmula, ~1 µs. Un modelo de 20 bloques con la
+  curva potencial: 49 465 llamadas, 10,5 s de 10,7. Con las fórmulas evaluadas con números de Python
+  (prototipo de OGR SupraBlock), los once modelos de su revisión pasan de 0,44–6,3 s a 0,010–0,060 s con
+  el mismo FS en las doce cifras.
+- **RF-20** (ubicuo): EL SISTEMA dará, para **una** propiedad de junta (modelo, parámetros, ondulación y, si se
+  quiere, ángulo máximo), un evaluador que compruebe sus datos una sola vez y dé, con números sueltos, la τ de
+  una tensión normal, la fuerza resistente al corte de una cara en contacto a partir de su fuerza normal y su
+  área, y las dos marcas de Barton-Bandis en una tensión, con los mismos valores que `shear_strength` y
+  `shear_force` (con contacto) dan para esa propiedad, en todo el dominio de RF-1 a RF-13, con los tres
+  modelos.
+- **RF-21** (no deseado): SI la propiedad o el ángulo máximo no son válidos (RF-18), ENTONCES EL SISTEMA no
+  dará el evaluador y dirá el código del primer dato malo; y SI la tensión o la fuerza normal no son finitas,
+  o el área es negativa o no finita, ENTONCES EL SISTEMA lo rechazará en esa evaluación, con el código que
+  le daría el cálculo por lotes, en vez de devolver un número.
+- **Rendimiento del evaluador** (fijado antes de medir): 10⁵ evaluaciones de τ con Barton-Bandis, y otras
+  10⁵ con la curva potencial, en menos de 0,2 s cada una (2 µs por evaluación, en CPython, sin arrays).
+- **Mismo valor.** Se pide idéntico, y a unas pocas ulp como mucho: OGR SupraBlock compara el FS a 1e-9. Las
+  operaciones son las mismas y en el mismo orden que en el cálculo por lotes. Las constantes de cada propiedad
+  (tan φ, tan i) se calculan con la misma función de NumPy que los lotes; lo que depende de σn (log₁₀, tan,
+  la potencia) se evalúa con `math` y con la potencia de Python. En el PC de desarrollo (Windows, NumPy
+  2.5.5) dan los mismos bits que NumPy en 10⁶ valores de cada una. Donde NumPy usa sus propias rutinas
+  vectoriales (algunas máquinas Linux), pueden diferir en una o dos ulp: el test admite 4 ulp.
+- **Una sola fuente.** Las fórmulas escalares están en el mismo módulo privado que las de los lotes, una al
+  lado de la otra, y un test compara las dos formas punto a punto en el dominio entero (σn = 0, σn < 0, σn ≥
+  JCS, alrededor de 70° y de 90°, σn + d = 0 con b < 1, JRC = 0, a = 0, con ángulo máximo y sin él, con
+  ondulación y sin ella, y con parámetros al azar).
+- **Lo que no hace.** No divide por el coeficiente de una norma: recibe los parámetros de cálculo que dé la spec
+  009 y quien lo usa divide, como con `shear_force`. No da la fuerza de tracción ni la pendiente: no se han
+  pedido valor a valor. Sin contacto la fuerza es 0 y no hace falta el núcleo para saberlo.
+- **Compatibilidad.** Solo añade un nombre público; ningún cálculo cambia. La versión sube Z.
+- **Alternativas descartadas:**
+  - Que el programa copie las fórmulas (el prototipo): dos fuentes que pueden separarse; la propietaria decidió
+    pedirlo al núcleo.
+  - Hacer `shear_force` más rápido con lotes de un caso: lo caro es comprobar los datos y preparar los arrays
+    en cada llamada (~0,1 ms); aun sin nada de eso, NumPy cuesta varios µs por llamada con un caso.
+  - Una tabla τ(σn) interpolada: cambia el FS.
+  - Una función por lotes con los datos ya comprobados: sigue pagando NumPy por llamada.
+  - Escribir las fórmulas una sola vez para arrays y números a la vez: con máscaras y `np.where` no sirve con
+    números sueltos, y con números sueltos los lotes de 10⁶ serían cien veces más lentos.

@@ -8,7 +8,9 @@ waviness (see :mod:`ogr_coreblock.strength.models`). Normal stress positive in c
 stresses in kPa, forces in kN, areas in m², angles in degrees.
 
 Every calculation works in batches and returns a named tuple of arrays with ``valid`` and
-``code`` (:class:`~ogr_coreblock.orientation.Code`) for each case (RF-17, RF-18).
+``code`` (:class:`~ogr_coreblock.orientation.Code`) for each case (RF-17, RF-18). For a calculation
+that cannot go in batches, :class:`JointStrength` evaluates one property value by value, with the
+same values (change of 2026-12-17, RF-20).
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from .models import (
     StrengthModel,
 )
 from .results import ForceResult, InstantaneousResult, StrengthCurveResult, StrengthResult
+from .scalar import JointStrength
 
 __all__ = [
     "HOEK_MAX_ANGLE",
@@ -34,6 +37,7 @@ __all__ = [
     "WAVINESS_FORMULA",
     "ForceResult",
     "InstantaneousResult",
+    "JointStrength",
     "ModelInfo",
     "ParameterInfo",
     "StrengthCurveResult",

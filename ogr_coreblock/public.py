@@ -391,6 +391,8 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.strength.StrengthCurveResult", "type"),
     Entry("ogr_coreblock.strength.strength_curve", "calculation",
           lambda rng: (*_random_joint(rng), rng.uniform(-50.0, 0.0), rng.uniform(1.0, 500.0))),
+    # spec 005, change of 2026-12-17: one property value by value (RF-20), not in batches (AGENTS.md, rule 3)
+    Entry("ogr_coreblock.strength.JointStrength", "type"),
     # spec 006: the equilibrium of a rigid block
     Entry("ogr_coreblock.mechanics.FailureMode", "type"),
     Entry("ogr_coreblock.mechanics.FsDefinition", "type"),

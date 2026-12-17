@@ -5,9 +5,15 @@
 Private: the public functions (``joints.py``) check the data first and call :func:`evaluate`
 with the valid cases only. Each formula is evaluated only on the cases of its model (masks), with
 σn ≥ 0; the sign rule and the waviness are applied once, for every model.
+
+The same formulas for one property and one number at a time (:func:`scalar`, spec 005, RF-20) are
+at the end, written with the same operations in the same order: ``tests/test_strength_scalar.py``
+checks the two forms against each other point by point.
 """
 
 from __future__ import annotations
+
+import math
 
 import numpy as np
 
@@ -109,3 +115,80 @@ def evaluate(model, params, waviness, sigma, max_angle):
     wave = np.where(loaded, _tan(waviness), 0.0)
     tau = np.maximum(tau + np.where(loaded, sigma, 0.0) * wave, 0.0)
     return tau, slope + wave, beyond_angle, beyond_jcs
+
+
+# ------------------------------------------------------------ one property, one number (spec 005, RF-20)
+
+
+def tangent(degrees: float) -> float:
+    """tan of an angle of a property, computed once and with NumPy, as the batches do, so that the
+    constants of the two forms are the same bits."""
+
+    return float(_tan(np.array([degrees], dtype=float))[0])
+
+
+def _scalar_mohr_coulomb(params):
+    c, slope = params[0], tangent(params[1])
+
+    def tau(sigma: float) -> float:
+        return c + sigma * slope
+
+    return tau, None
+
+
+def _scalar_power_curve(params):
+    a, b, c, d = params
+
+    def tau(sigma: float) -> float:
+        s = sigma + d
+        try:
+            p = s ** b
+        except OverflowError:  # NumPy gives ∞ where Python raises
+            p = math.inf
+        return c + a * p
+
+    return tau, None
+
+
+def _scalar_barton_bandis(params, max_angle):
+    jrc, jcs, phi_r = params[0], params[1], params[2]
+    rough = jrc > 0.0
+    free = math.isnan(max_angle)
+    log10, tan, radians, inf = math.log10, math.tan, math.radians, math.inf
+
+    def angle(sigma: float) -> float:
+        # the raw θ of barton_bandis(): with σn ≥ JCS, log₁₀(JCS/σn) ≤ 0 is raised to 0 there, and
+        # here it is not computed (with σn = ∞ it would be log₁₀ 0); with σn = 0 it is ∞
+        if sigma >= jcs:
+            decades = 0.0
+        elif sigma > 0.0:
+            decades = log10(jcs / sigma)  # JCS/σn ≥ 1: never below 0
+        else:
+            decades = inf
+        return phi_r + (jrc * decades if rough else 0.0)
+
+    def tau(sigma: float) -> float:
+        raw = angle(sigma)
+        if free:
+            theta = HOEK_MAX_ANGLE if raw >= 90.0 else raw
+        else:
+            theta = raw if raw <= max_angle else max_angle
+        return sigma * tan(radians(theta))
+
+    def marks(sigma: float) -> tuple[bool, bool]:
+        return angle(sigma) > HOEK_MAX_ANGLE, sigma >= jcs
+
+    return tau, marks
+
+
+def scalar(model: int, params: tuple[float, ...], max_angle: float):
+    """The τ of one valid property without its waviness, as a function of a number σn ≥ 0, and the
+    function of its two marks (``None`` for the models that have none): the formulas above, one
+    value at a time (spec 005, RF-20). ``params`` are its four floats; ``max_angle`` is NaN for
+    none. The caller adds σn · tan i (:func:`tangent`) and keeps τ ≥ 0, as :func:`evaluate`."""
+
+    if model == StrengthModel.BARTON_BANDIS:
+        return _scalar_barton_bandis(params, max_angle)
+    if model == StrengthModel.POWER_CURVE:
+        return _scalar_power_curve(params)
+    return _scalar_mohr_coulomb(params)

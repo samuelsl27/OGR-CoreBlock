@@ -127,6 +127,8 @@ Qué fija cada programa está en `docs/consumidores.md`.
   el caso de partida y el §7 del manual de teoría de túneles, la figura 9 de Hoek (2007, cap. 4) y
   los 96 casos de Miller (1988) de los manuales de verificación. Desbloquea C-006 (con C-004, ya
   hecha) y C-016a; los programas la reciben con la `v0.1.0`.
+  Cambio del 2026-12-17 **implementado** (T9–T11, petición de OGR SupraBlock, su R01-22): `JointStrength`,
+  una propiedad evaluada valor a valor con floats, con los mismos valores que los lotes.
 - **006** Equilibrio de bloque rígido — 2026-12-07
   (`spec/completed/006-equilibrio-de-bloque-rigido/`): `ogr_coreblock.mechanics` (modo y dirección
   de movimiento de Goodman y Shi para m caras, fuerzas normales de Hoek y Bray, FS sin

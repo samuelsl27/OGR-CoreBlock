@@ -123,3 +123,31 @@ Suite entera: `Passed: 320  Failed: 0  Skipped: 0` (en paralelo y en serie). Arc
   hicieron con arrays de índices (`take`/`put`) y rangos cerrados (un extremo abierto pasa al
   siguiente número de coma flotante), porque con máscaras booleanas por parámetro 10⁶ casos tardaban
   0,23 s.
+
+## Cambio 2026-12-17: una propiedad evaluada valor a valor (RF-20, RF-21)
+
+Petición de OGR SupraBlock (su R01-22), decidida por la propietaria el 2026-12-17 (spec, «Cambio 2026-12-17»).
+
+- [x] **T9** La spec y el plan: RF-20 y RF-21 nuevos, el rendimiento del evaluador; la excepción de la regla 3 de
+  `AGENTS.md`. — RF-20, RF-21
+- [x] **T10** Tests primero y código: las fórmulas escalares en `_criteria.py`, `JointStrength` en
+  `strength/scalar.py`, su entrada en `public.py`. — RF-20, RF-21
+  - Hecho cuando: `tests/test_strength_scalar.py` en verde (las dos formas punto a punto a 4 ulp, los códigos, la
+    regla 7 y los dos tests de tiempos) y los de validación sin cambios.
+- [x] **T11** Validación del cambio.
+
+### Validación del cambio (2026-12-17, T11)
+
+| RF | Test (`tests/test_strength_scalar.py`) | Resultado |
+|---|---|---|
+| RF-20 | `test_mohr_coulomb_value_by_value_is_the_batch`, `test_barton_bandis_value_by_value_is_the_batch_across_its_limits` (σn = 0 de los dos signos, tracción, alrededor de 70°, 77,7°, 81°, 90° y JCS, JRC = 0, φr = 89°, cinco ángulos máximos, con ondulación y sin ella), `test_the_power_curve_value_by_value_is_the_batch_across_its_limits` (σn + d = 0 con b < 1, = 1 y > 1, a = 0, una potencia que desborda), `test_random_properties_value_by_value_are_the_batch` (2000 propiedades al azar, 40 tensiones cada una): τ, las dos marcas y S con A = 2,7 y A = 0, a 4 ulp; `test_on_the_development_machine_the_two_forms_give_the_same_bits` (en Windows, los mismos bits); `test_the_maximum_angle_and_the_waviness_move_the_number` (regla 7); `test_the_property_is_kept_as_given` | verde |
+| RF-21 | `test_a_bad_property_is_refused_with_the_code_of_the_batches` (14 propiedades malas, el código de `shear_strength`), `test_more_than_one_property_is_refused`, `test_a_stress_force_or_area_that_is_not_a_number_is_refused_with_the_code_of_the_batches` | verde |
+| Rendimiento | `test_a_hundred_thousand_strengths_of_barton_bandis_in_less_than_a_fifth_of_a_second` (0,08–0,09 s), `test_a_hundred_thousand_strengths_of_the_power_curve_in_less_than_a_fifth_of_a_second` (0,04 s) | verde |
+
+- Tres errores metidos a propósito en las fórmulas escalares (el límite de 90° en 89°, el término de rugosidad
+  de 1e-12 en σn ≥ JCS y la curva potencial por 1 + 1e-15, unas 4,5 ulp) ponen en rojo los tests de RF-20.
+- `shear` de una cara en contacto: ~0,25 µs con Barton-Bandis y ~0,15 µs con la curva potencial, frente a
+  100–120 µs de `shear_force` con un caso, con el mismo número.
+- La validación externa de las fórmulas no cambia (`test_strength_validation.py`, sin tocar). Suite entera:
+  1265 pasados, 0 fallos (en paralelo, con los 35 tests de tiempos).
+- Sin Qt: `tests/test_layers.py` en verde.

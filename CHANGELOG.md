@@ -10,6 +10,21 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: solo se añade un nombre público; ningún cálculo cambia.
+
+- Spec 005, cambio del 2026-12-17 (petición de OGR SupraBlock, su R01-22): **`JointStrength(model, params,
+  waviness=0.0, *, max_angle=None)`**, una propiedad de junta evaluada valor a valor con floats, para lo que no
+  puede ir por lotes (el vuelco). Comprueba la propiedad una vez (una inválida es `ValueError` con el `Code` de
+  los lotes en `error.code`) y da `tau(σn)`, `shear(N, A)` (cara en contacto; 0 con A = 0),
+  `beyond_angle_limit(σn)` y `beyond_jcs(σn)`, con los mismos valores que `shear_strength` y `shear_force`: las
+  fórmulas escalares están junto a las de lotes en `strength/_criteria.py`, con las mismas operaciones en el mismo
+  orden, y `tests/test_strength_scalar.py` compara las dos formas punto a punto (en el PC de desarrollo, los mismos
+  bits; el test admite 4 ulp por si NumPy usa sus rutinas vectoriales en otra máquina). Un σn o una N NaN o
+  infinitos, o un área negativa o no finita, es `ValueError` con su código. ~0,9 µs por τ de Barton-Bandis y
+  ~0,4 µs con la curva potencial, frente a 0,1–0,2 ms de `shear_force` con un caso. No divide por el coeficiente
+  de la norma: quien lo usa divide, como con `shear_force`. La regla 3 de `AGENTS.md` lo dice como excepción a
+  «todo por lotes».
+
 ## v0.1.15 — 2026-12-17 — compatible
 
 Compatible: ningún nombre cambia ni desaparece; `bolt_forces` gana un argumento por nombre que, si no se da, deja
