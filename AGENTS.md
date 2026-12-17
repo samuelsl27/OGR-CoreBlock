@@ -193,7 +193,11 @@ repositorios de Block, estables pero no de cálculo ni por lotes (spec 001,
 RF-45); y la automatización común de los programas (mensajes, llamadas,
 trabajos, canal con la ventana y servidor MCP), estable pero tampoco de
 cálculo (spec 017, RF-3); y el vigilante de los procesos de un grupo de
-cálculo (`ogr_coreblock.processes`, spec 018), igual. Un
+cálculo (`ogr_coreblock.processes`, spec 018), igual. Y una de cálculo:
+`ogr_coreblock.strength.JointStrength` (spec 005, RF-20), una propiedad de
+junta evaluada valor a valor con números sueltos, para lo que no puede ir por
+lotes (el vuelco); da los mismos valores que las funciones por lotes y sus
+tests lo comprueban punto a punto. Un
 cambio incompatible sigue la regla 5 de «Un núcleo y dos programas».
 
 ### 4. Cabecera de licencia

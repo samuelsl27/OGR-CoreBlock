@@ -91,3 +91,20 @@ Miller del manual de verificación (dicho en la spec).
   mide y se informa antes de optimizar.
 - **La spec 009** puede pedir un divisor de la resistencia (spec, «Fuera de alcance»): sería un
   argumento con nombre más, compatible.
+
+## Cambio 2026-12-17: una propiedad evaluada valor a valor (RF-20, RF-21)
+
+Petición de OGR SupraBlock (su R01-22), decidida por la propietaria el 2026-12-17 (spec, «Cambio 2026-12-17»).
+Comprobación previa (regla 10): C-001, la única dependencia, sigue hecha.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Una clase `JointStrength(model, params, waviness=0.0, *, max_angle=None)`** en `strength/scalar.py`, reexportada por `strength`. Comprueba la propiedad al crearse con la misma comprobación que los lotes (`check_joints` y la del ángulo máximo) y guarda los números que usa cada fórmula como `float`. Métodos: `tau(normal_stress)`, `shear(normal_force, area)` (con contacto), `beyond_angle_limit(normal_stress)` y `beyond_jcs(normal_stress)`. | Una función que devuelva una función (`joint_strength(...)`): `public.py` la tomaría por un cálculo por lotes; una clase es un tipo, y la regla 3 de `AGENTS.md` dice la excepción. Métodos con lotes: es lo que ya hay. | RF-20 |
+| **Una propiedad inválida es `ValueError`** con el `Code` del primer dato malo en su atributo `code` (y su nombre en el mensaje); también una `params` que no sea de un solo caso (4 valores). | Devolver un evaluador que dé NaN: el error aparecería lejos, en un FS NaN. Una excepción propia: un nombre público más para lo mismo. | RF-21 |
+| **Cada evaluación comprueba solo lo que no cuesta**: una comparación encadenada (0 ≤ σn < ∞) en el camino normal; lo demás (σn < 0, NaN, ∞, A ≤ 0) va por la rama que no se toma casi nunca. NaN o ∞ en σn o N y A negativa o no finita dan `ValueError` con el código del lote (`NORMAL_STRESS_NOT_FINITE`, `NORMAL_FORCE_NOT_FINITE`, `AREA_INVALID`). | No comprobar nada: NaN pasaría por σn < 0 y daría τ = 0, un número falso. Comprobar todo con `math.isfinite`: cuesta en cada llamada. | RF-21, rendimiento |
+| **Las fórmulas escalares en `_criteria.py`**, al lado de las de lotes, con las mismas operaciones en el mismo orden: Mohr-Coulomb c + σn · tan φ; Barton-Bandis con log₁₀, el límite de 90° y el ángulo máximo; la curva potencial c + a · (σn + d)^b (una potencia que desborda da ∞, como NumPy); ondulación sumada y τ ≥ 0. tan φ y tan i se calculan una vez con `_tan` de NumPy. Cada propiedad elige su fórmula al crearse (una función guardada), sin `if` de modelo en cada llamada. | Llamar a `_criteria.evaluate` con arrays de uno: sigue costando NumPy por llamada (varios µs). Una fórmula escalar en `scalar.py`: separaría las dos formas. | RF-20 |
+| **Tests en `tests/test_strength_scalar.py`**: las dos formas punto a punto (casos límite de la spec y 2000 propiedades al azar con 40 tensiones cada una) a 4 ulp, multiplicadas en Barton-Bandis por lo que tan amplifica un redondeo de θ (θ · (1 + tan²θ) / tan θ); en Windows, los mismos bits; los códigos de RF-21; regla 7 para `max_angle` y la ondulación; tiempos (`TIMED`). Entrada en `public.py` como tipo. | Comparar con una instantánea: regla 1. La validación externa de las fórmulas ya está en `test_strength_validation.py`; aquí se comprueba que las dos formas dan lo mismo. | RF-20, RF-21 |
+
+Capas: `scalar.py` importa `math`, NumPy (solo al crearse), `_criteria` y `joints._prepare`; sin Qt.
+Riesgo: NumPy con rutinas propias (en Linux) da alguna ulp distinta en tan o log₁₀, que tan amplifica cerca de 90°
+(visto en la integración continua: 227 ulp de τ a 89,7°); el test lo admite con ese factor y la spec lo dice.
