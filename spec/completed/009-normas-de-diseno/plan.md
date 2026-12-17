@@ -105,3 +105,29 @@ Unidades: las del dato (kN, kPa, kN/m, grados); los coeficientes, adimensionales
   admite (EN 1997-1, 2.4.2(9)P, nota). Lo que pesa más en DA2 es la carga variable ×1,5.
 - **Cambio en la 006**: `strength_factor` es opcional y no toca el camino sin él (los tests de la 006
   siguen igual); la suite de la 006 lo protege.
+
+## Cambio 2026-12-17: BS 8006-1:2010, sección 7, como norma predefinida (RF-4)
+
+Petición de OGR SupraBlock (su R01-20, parte B), aprobada por la propietaria el 2026-12-17 con las tres
+decisiones de la spec («Cambio 2026-12-17»: el peso por γγ = 0,8, las favorables como las desfavorables, y
+la norma visible también en OGR InfraBlock). Comprobación previa (regla 10): C-006, la única dependencia,
+sigue hecha; reevaluada el 2026-12-17.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Una entrada más en `STANDARDS`, `"bs_8006_1_2010_section_7"`, la última** (después de DA3), con `_standard` y los quince valores de la tabla de la spec: 1,2; 1,2; 1,3; 1,3; 1,6; 1,0; 0,8; 1,0; 1,0; 1,0; 1,3; 1,0; 1,0; 1,0; 1,0. Un comentario por grupo de valores con su cláusula (tabla 21, 7.2.5, 7.2.6, 7.4.4.3), y el docstring de `STANDARDS` y el del módulo al día: ya no son «none y el Eurocódigo 7». | Ponerla antes del Eurocódigo: el orden de `STANDARDS` es el de la lista del editor y el de `predefined_standards` de OGR InfraBlock; al final no mueve ninguna fila. | RF-4, RF-5 |
+| **Sin cambio en `apply.py`**: `design_weight` ya da W · γG,desf / γγ (= 1,5 W) y `design_load` ya toma el favorable de su clase. | Un caso especial de la norma en el código: lo que la spec descartó (decisión 1). | RF-4, RF-12 |
+| **Su nombre en `standard_name`** (`ui/editors/standards.py`): «BS 8006-1:2010, Section 7 (reinforced slopes)», con su español en `ui/i18n/es_editors.py`. Es el único cambio de `ui` de esta parte. | Dejar la clave como nombre: la interfaz enseñaría «bs_8006_1_2010_section_7». | RF-15 |
+| **Tests**: `test_design_standards.py`, la lista de predefinidas pasa a ser «none», las cuatro del Eurocódigo y esta (cambia por la spec, no para hacer pasar el código); `test_design_validation.py`, dos tests nuevos: cada valor contra la tabla 21 escrita en el test con su cláusula, y la rotura plana a mano. `test_ui_editors_standards.py`: la lista con el nombre nuevo, que cabe entero en inglés y en español (el test de RF-31 que ya recorre todos). | Un test de la norma en `test_design_apply.py`: la aplicación no cambia; lo nuevo son los valores y la validación. | RF-4 |
+
+Validación numérica (regla 1), contra la cuenta a mano de la spec y la tabla 21, no contra el programa de
+referencia:
+
+| Caso | Fuente | Tolerancia |
+|---|---|---|
+| Los quince valores | BS 8006-1:2010, tabla 21, 7.2.5 y 7.2.6 (llevados a las filas por la tabla de la spec) | exactos |
+| Rotura plana en seco: `design_joint` (c / 1,6, φ igual, divisor 1) y `design_weight` (1,5 W) pasados a `block_equilibrium` con una sola cara (la de `test_mechanics_equilibrium`, Hoek y Bray 1981): FS 0,975101413222629; sin norma 1,0908751045693506 | A mano con la tabla 21 (spec), W = γH²(cot ψp − cot ψf)/2 y L = H/sen ψp | 1e-12 relativo |
+| Una carga permanente × 1,2 y una variable × 1,3, favorables y desfavorables; la adherencia de un bulón / 1,3 y su tracción sin cambiar | Tabla 21 (ff, fq, fp) y decisión 2 | exactos |
+
+Riesgo: la modificación A1:2016 de BS 8006-1 no se ha podido comprobar (duda abierta de la spec). Si cambia
+la tabla 21, es otro cambio de la spec; los valores de 2010 quedan citados en el código y en el test.

@@ -5,15 +5,15 @@
 :class:`FactorsTable` shows the partial factors of a standard (spec 009) with their group, name,
 symbol and whether they multiply or divide; read-only for a predefined standard and for the tab of the
 bolt editor (RF-16), editable for a standard of the user. :class:`DesignStandardEditor` is the list of
-standards (none, the four of Eurocode 7, those of the user) with that table, the warning that the factor
-of safety becomes an over-design factor, and the commands to add (from a chosen standard), delete,
-import and export (``StandardsFile`` of spec 009).
+standards (none, the four of Eurocode 7, BS 8006-1:2010 section 7, those of the user) with that table, the
+warning that the factor of safety becomes an over-design factor, and the commands to add (from a chosen
+standard), delete, import and export (``StandardsFile`` of spec 009).
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import NamedTuple
 
 from ogr_ui.columns import fit_columns, fit_list, fitter_of
@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QToolButton,
@@ -59,6 +60,7 @@ def standard_name(standard: DesignStandard) -> str:
         "eurocode_7_da1_c2": tr("Eurocode 7, Design Approach 1, Combination 2"),
         "eurocode_7_da2": tr("Eurocode 7, Design Approach 2"),
         "eurocode_7_da3": tr("Eurocode 7, Design Approach 3"),
+        "bs_8006_1_2010_section_7": tr("BS 8006-1:2010, Section 7 (reinforced slopes)"),
     }
     return names.get(standard.name, standard.name)
 
@@ -96,19 +98,42 @@ def factor_name(key: str) -> str:
 ANCHORAGE = tuple(i for i, info in enumerate(FACTORS) if info.group == "anchorage")
 
 
+#: what a program says each partial factor acts on (RF-34): by the key of ``FACTORS``, a function that gives the
+#: text in the active language
+FactorUses = Mapping[str, Callable[[], str]]
+
+
 class FactorsTable(QTableWidget):
     """The partial factors ``rows`` (their slots, all by default) of a standard: group, factor, symbol,
-    «×» or «÷» and value (RF-16, RF-20). Only the values are edited, and only when ``set_editable``."""
+    «×» or «÷» and value (RF-16, RF-20). Only the values are edited, and only when ``set_editable``.
+
+    ``factor_uses`` (RF-34 to RF-36, change of 2026-12-17 (2)): what the program says each factor acts on, a
+    function per key of ``FACTORS`` that gives the text in the active language, called again on ``retranslate``.
+    Its text is the tooltip of the cells of its row («×»/«÷» keeps its own) and, for the chosen row, the text
+    of :attr:`use_note`, a line that wraps and asks for no width, which the editor puts under the table.
+    Without it the table is as before and :attr:`use_note` stays hidden; a key without a function has no text."""
 
     #: a value was edited
     edited = Signal()
 
-    def __init__(self, rows: Sequence[int] | None = None, parent=None) -> None:
+    def __init__(self, rows: Sequence[int] | None = None, parent=None, *,
+                 factor_uses: FactorUses | None = None) -> None:
         super().__init__(parent)
         self._rows = tuple(range(len(FACTORS))) if rows is None else tuple(rows)
         self._standard = NONE
         self._editable = False
         self._filling = False
+        self._uses = dict(factor_uses) if factor_uses is not None else None
+        self._use_texts = [""] * len(self._rows)
+        #: the line of what the chosen factor acts on (RF-34): for the editor to put under the table
+        self.use_note = note_label()
+        self.use_note.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        # as wide as the layout gives it and as high as its lines there: it never widens the dialog (RF-31, RF-32)
+        policy = QSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)
+        policy.setHeightForWidth(True)
+        self.use_note.setSizePolicy(policy)
+        if self._uses is None:
+            self.use_note.hide()  # RF-36: no line
         self.setColumnCount(5)
         self.setRowCount(len(self._rows))
         self.verticalHeader().setVisible(False)
@@ -116,11 +141,12 @@ class FactorsTable(QTableWidget):
         # each column as wide as its title and its cells, what is left over shared (RF-32)
         fit_columns(self)
         self.itemChanged.connect(self._changed)
+        self.currentCellChanged.connect(self._show_use)
         self.retranslate()
 
     def retranslate(self) -> None:
         self.setHorizontalHeaderLabels([tr("Group"), tr("Partial factor"), tr("Symbol"), tr("Acts"), tr("Value")])
-        self._fill()
+        self._fill()  # asks the program for its texts again, in the language now active (RF-35)
 
     def editable(self) -> bool:
         return self._editable
@@ -133,8 +159,13 @@ class FactorsTable(QTableWidget):
         self._standard = standard
         self._fill()
 
+    def _use_text(self, key: str) -> str:
+        function = self._uses.get(key) if self._uses is not None else None
+        return function() if function is not None else ""
+
     def _fill(self) -> None:
         self._filling = True
+        self._use_texts = [self._use_text(FACTORS[slot].key) for slot in self._rows]
         for row, slot in enumerate(self._rows):
             info = FACTORS[slot]
             cells = (group_name(info.group), factor_name(info.key), info.symbol, "÷" if info.divides else "×",
@@ -153,8 +184,22 @@ class FactorsTable(QTableWidget):
                     item.setToolTip(tr("Divides the value it acts on") if info.divides
                                     else tr("Multiplies the value it acts on"))
                     item.setTextAlignment(Qt.AlignCenter)
+                else:
+                    item.setToolTip(self._use_texts[row])
         self._filling = False
+        self._show_use()
         self._hold_width()
+
+    def _show_use(self, *_args) -> None:
+        """The line under the table: what the chosen factor acts on, or a hint to choose one (RF-34, RF-36)."""
+
+        if self._uses is None:
+            return
+        row = self.currentRow()
+        self.use_note.setText(self._use_texts[row] if 0 <= row < len(self._use_texts)
+                              else tr("Choose a partial factor to see what it acts on"))
+        # two lines at least, so that the table does not jump as the row changes
+        self.use_note.setMinimumHeight(2 * self.use_note.fontMetrics().lineSpacing())
 
     def _hold_width(self) -> None:
         """No narrower than its columns, as the fitter measures them: the dialog opens with every factor whole
@@ -229,11 +274,13 @@ class StandardChoice(NamedTuple):
 
 class DesignStandardEditor(QWidget):
     """The design standards (RF-20, RF-21): the predefined ones of spec 009 and ``standards``, those of the
-    user; ``selected`` is the name (or key) of the active one."""
+    user; ``selected`` is the name (or key) of the active one. ``factor_uses``: what the program says each factor
+    acts on, under the table of factors (:class:`FactorsTable`, RF-34 to RF-36)."""
 
     changed = Signal()
 
-    def __init__(self, standards: Sequence[DesignStandard] = (), selected: str = "none", parent=None) -> None:
+    def __init__(self, standards: Sequence[DesignStandard] = (), selected: str = "none", parent=None, *,
+                 factor_uses: FactorUses | None = None) -> None:
         super().__init__(parent)
         self._user = [s for s in standards if not s.predefined]
         self._draft_reason = ""
@@ -245,7 +292,7 @@ class DesignStandardEditor(QWidget):
         self.name = QLineEdit()
         self._name_label = QLabel()
         self.over_design_note = note_label()
-        self.factors = FactorsTable()
+        self.factors = FactorsTable(factor_uses=factor_uses)
         self.factors.setMinimumHeight(300)  # most of the fifteen factors in sight
         self.message_label = QLabel()
         self.message_label.setWordWrap(True)
@@ -278,6 +325,7 @@ class DesignStandardEditor(QWidget):
         right.addLayout(form)
         right.addWidget(self.over_design_note)
         right.addWidget(self.factors, 1)
+        right.addWidget(self.factors.use_note)  # hidden without factor_uses (RF-36)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(left, 0)
@@ -471,7 +519,10 @@ class DesignStandardEditor(QWidget):
 
 
 class DesignStandardDialog(EditorDialog):
-    """The design standards in a dialog that is not modal: ``applied`` gives a :class:`StandardChoice`."""
+    """The design standards in a dialog that is not modal: ``applied`` gives a :class:`StandardChoice`;
+    ``factor_uses`` as :class:`DesignStandardEditor`."""
 
-    def __init__(self, standards: Sequence[DesignStandard] = (), selected: str = "none", parent=None) -> None:
-        super().__init__(DesignStandardEditor(standards, selected), lambda: tr("Design standard"), parent)
+    def __init__(self, standards: Sequence[DesignStandard] = (), selected: str = "none", parent=None, *,
+                 factor_uses: FactorUses | None = None) -> None:
+        super().__init__(DesignStandardEditor(standards, selected, factor_uses=factor_uses),
+                         lambda: tr("Design standard"), parent)

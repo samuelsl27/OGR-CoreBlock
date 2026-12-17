@@ -49,8 +49,25 @@ def test_the_list_has_none_the_predefined_standards_and_those_of_the_user():
     editor = _editor((_mine(),))
     assert _names(editor) == ["No standard", "Eurocode 7, Design Approach 1, Combination 1",
                               "Eurocode 7, Design Approach 1, Combination 2", "Eurocode 7, Design Approach 2",
-                              "Eurocode 7, Design Approach 3", "Mine"]
+                              "Eurocode 7, Design Approach 3", "BS 8006-1:2010, Section 7 (reinforced slopes)",
+                              "Mine"]
     assert editor.values().selected == STANDARDS["none"]
+
+
+def test_the_name_of_bs_8006_section_7_in_spanish():
+    """Spec 009, change of 2026-12-17: the name of the new predefined standard is translated."""
+
+    from ogr_ui import i18n
+
+    from ogr_coreblock.design import STANDARDS
+    from ogr_coreblock.ui.editors.standards import standard_name
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("es")
+        assert standard_name(STANDARDS["bs_8006_1_2010_section_7"]) == "BS 8006-1:2010, sección 7 (taludes reforzados)"
+    finally:
+        i18n.set_language(previous)
 
 
 def test_a_predefined_standard_is_read_only_with_its_factors_and_the_over_design_warning():
@@ -219,6 +236,7 @@ def _check_the_names_fit(language):
         listing = dialog.editor.list
         names = _names(dialog.editor)
         assert sum("combina" in n.lower() for n in names) == 2, names
+        assert sum("8006" in n for n in names) == 1, names
         room = listing.viewport().width()
         # the list holds its names by its own minimum, not by the width its neighbours lend it («Start from»
         # is as wide as its longest name here, and a program may narrow it): the room left by the frame and
@@ -240,3 +258,268 @@ def _check_the_names_fit(language):
         assert listing.item(listing.currentRow()).toolTip() == long
     finally:
         dialog.close()
+
+
+# ------------------------------------------------------------ what each factor acts on (change of 2026-12-17 (2))
+
+#: what a program would say of each factor (OGR SupraBlock, R01-20): one per key but the water, which it leaves
+#: without a text
+USES = {
+    "permanent_unfavourable": "the whole weight and the permanent loads that destabilise",
+    "permanent_favourable": "the permanent loads that stabilise",
+    "variable_unfavourable": "the variable loads that destabilise",
+    "variable_favourable": "the variable loads that stabilise; 0 removes them",
+    "effective_cohesion": "c and the tensile strength of Mohr-Coulomb",
+    "shearing_resistance": "tan φ and tan i of Mohr-Coulomb",
+    "weight_density": "the weight of the block",
+    "shear_strength_other_models": "the strength of Barton-Bandis and of the power curve",
+    "earth_resistance": "the whole strength of each face, with any model",
+    "anchorage_tensile_and_plate": "the tensile and plate capacities of a bolt",
+    "anchorage_bond": "the bond and the anchor of a bolt",
+    "anchorage_shear": "the shear capacity of a bolt",
+    "seismic_coefficient": "the seismic coefficient",
+    "shotcrete_shear_strength": "the shear strength of the shotcrete; not in toppling",
+}
+
+
+def _uses(calls=None):
+    """``factor_uses`` of a program: a function per key that gives its text, counting its calls in ``calls``."""
+
+    def text(key):
+        def give():
+            if calls is not None:
+                calls[key] = calls.get(key, 0) + 1
+            return USES[key]
+        return give
+
+    return {key: text(key) for key in USES}
+
+
+def _placed(table):
+    """A widget with the table and its line under it, as an editor puts them: whether the line shows."""
+
+    from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+    holder = QWidget()
+    layout = QVBoxLayout(holder)
+    layout.addWidget(table)
+    layout.addWidget(table.use_note)
+    return holder
+
+
+def _row_of(table, key):
+    from ogr_coreblock.design import FACTORS
+
+    return [FACTORS[slot].key for slot in table._rows].index(key)
+
+
+def test_without_what_each_factor_acts_on_the_table_is_as_before():
+    """RF-36: without ``factor_uses`` there is no line under the table and only «×»/«÷» has a tooltip."""
+
+    from ogr_coreblock.ui.editors.standards import FactorsTable
+
+    _app()
+    table = FactorsTable()
+    holder = _placed(table)
+    assert not table.use_note.isVisibleTo(holder)
+    for row in range(table.rowCount()):
+        for column in (0, 1, 2, 4):
+            assert table.item(row, column).toolTip() == "", (row, column)
+        assert table.item(row, 3).toolTip() in ("Divides the value it acts on", "Multiplies the value it acts on")
+    table.setCurrentCell(0, 1)
+    assert not table.use_note.isVisibleTo(holder)
+
+
+def test_the_table_tells_what_each_factor_acts_on_in_its_tooltip_and_in_the_line_of_the_chosen_row():
+    """RF-34 and RF-36: the tooltip of the cells of each row is its text (not that of «×»/«÷», which keeps its
+    own); the line says the text of the chosen row, nothing for a key without a text, and asks to choose a row
+    when there is none."""
+
+    from ogr_coreblock.ui.editors.standards import FactorsTable
+
+    _app()
+    table = FactorsTable(factor_uses=_uses())
+    holder = _placed(table)
+    assert table.use_note.isVisibleTo(holder)
+    assert table.use_note.wordWrap()
+    assert table.currentRow() < 0
+    assert table.use_note.text() == "Choose a partial factor to see what it acts on"
+    for key, text in USES.items():
+        row = _row_of(table, key)
+        for column in (0, 1, 2, 4):
+            assert table.item(row, column).toolTip() == text, (key, column)
+        assert table.item(row, 3).toolTip() in ("Divides the value it acts on", "Multiplies the value it acts on")
+        table.setCurrentCell(row, 1)
+        assert table.use_note.text() == text, key
+    water = _row_of(table, "water_pressure")
+    assert all(table.item(water, column).toolTip() == "" for column in (0, 1, 2, 4))
+    table.setCurrentCell(water, 4)
+    assert table.use_note.text() == ""
+    # a new standard keeps the row chosen and its text
+    table.setCurrentCell(_row_of(table, "earth_resistance"), 0)
+    table.set_standard(STANDARDS["eurocode_7_da2"])
+    assert table.use_note.text() == USES["earth_resistance"]
+
+
+def test_the_texts_of_what_each_factor_acts_on_are_asked_again_in_another_language():
+    """RF-35: on ``retranslate`` the functions of the program are called again, and the line and the tooltips
+    take what they give now; the line that asks to choose a row is translated."""
+
+    from ogr_ui import i18n
+
+    from ogr_coreblock.ui.editors.standards import FactorsTable
+
+    _app()
+    language = {"now": "en"}
+    calls = {}
+    uses = {key: (lambda key=key: f"{language['now']}: {USES[key]}") for key in USES}
+    counted = _uses(calls)
+    uses["anchorage_bond"] = lambda: f"{language['now']}: " + counted["anchorage_bond"]()
+    previous = i18n.current_language()
+    try:
+        table = FactorsTable(factor_uses=uses)
+        before = calls["anchorage_bond"]
+        bond = _row_of(table, "anchorage_bond")
+        table.setCurrentCell(bond, 1)
+        assert table.use_note.text() == "en: " + USES["anchorage_bond"]
+        language["now"] = "es"
+        i18n.set_language("es")
+        table.retranslate()
+        assert calls["anchorage_bond"] > before
+        assert table.use_note.text() == "es: " + USES["anchorage_bond"]
+        assert table.item(bond, 1).toolTip() == "es: " + USES["anchorage_bond"]
+        table.setCurrentCell(-1, -1)
+        assert table.use_note.text() == "Elige un coeficiente para ver a qué se aplica"
+    finally:
+        i18n.set_language(previous)
+
+
+def test_the_rows_of_the_anchorage_tell_what_they_act_on():
+    """RF-34: the table of the tab of the bolt editor (its three anchorage rows) with the same texts."""
+
+    from ogr_coreblock.design import FACTORS
+    from ogr_coreblock.ui.editors.standards import ANCHORAGE, FactorsTable
+
+    _app()
+    table = FactorsTable(ANCHORAGE, factor_uses=_uses())
+    assert table.rowCount() == 3
+    for row, slot in enumerate(ANCHORAGE):
+        assert table.item(row, 1).toolTip() == USES[FACTORS[slot].key]
+        table.setCurrentCell(row, 4)
+        assert table.use_note.text() == USES[FACTORS[slot].key]
+
+
+#: the longest text of the draft of OGR SupraBlock (R01-20_plan.md, «Borrador de los textos de RF-2»), and as
+#: long in English: a line that wraps three times in the dialog
+LONGEST = {
+    "es": "La resistencia a corte de la gunita, en la plana y la cuña (en el vuelco la gunita no se aplica). En el "
+          "Eurocódigo 7 vale 1: la norma no trata la gunita",
+    "en": "The shear strength of the shotcrete, in plane and wedge failure (in toppling the shotcrete does not act). "
+          "In Eurocode 7 it is 1: the standard does not treat shotcrete",
+}
+
+
+def _by_language(prefix=""):
+    """``factor_uses`` whose texts depend on the active language, as those of a program."""
+
+    from ogr_ui import i18n
+
+    return {key: (lambda key=key: f"{prefix}{i18n.current_language()}: {USES[key]}") for key in USES}
+
+
+def test_the_editor_of_standards_puts_what_each_factor_acts_on_under_its_table():
+    """RF-34 and RF-36 in the editor: with ``factor_uses`` the line is under the table and says the text of the
+    chosen factor; without it there is no line."""
+
+    from ogr_coreblock.ui.editors.standards import DesignStandardEditor
+
+    _app()
+    plain = _editor()
+    assert not plain.factors.use_note.isVisibleTo(plain)
+    editor = DesignStandardEditor((), "eurocode_7_da2", factor_uses=_uses())
+    editor.resize(900, 560)
+    editor.show()
+    try:
+        note, table = editor.factors.use_note, editor.factors
+        assert note.isVisibleTo(editor)
+        assert note.geometry().top() >= table.geometry().bottom()
+        assert note.geometry().left() == table.geometry().left()
+        table.setCurrentCell(_row_of(table, "earth_resistance"), 1)
+        assert note.text() == USES["earth_resistance"]
+        _choose(editor, "No standard")
+        assert table.item(_row_of(table, "earth_resistance"), 1).toolTip() == USES["earth_resistance"]
+    finally:
+        editor.close()
+
+
+def test_the_editor_and_the_dialog_of_standards_ask_for_the_texts_again_when_the_language_changes():
+    """RF-35: the editor is live (RF-23): a new language calls the functions of the program again."""
+
+    from ogr_ui import i18n
+
+    from ogr_coreblock.ui.editors.standards import DesignStandardDialog
+
+    _app()
+    previous = i18n.current_language()
+    dialog = DesignStandardDialog((), "none", factor_uses=_by_language())
+    try:
+        table = dialog.editor.factors
+        bond = _row_of(table, "anchorage_bond")
+        table.setCurrentCell(bond, 1)
+        assert table.use_note.text() == "en: " + USES["anchorage_bond"]
+        i18n.set_language("es")
+        assert table.use_note.text() == "es: " + USES["anchorage_bond"]
+        assert table.item(bond, 4).toolTip() == "es: " + USES["anchorage_bond"]
+    finally:
+        i18n.set_language(previous)
+        dialog.close()
+
+
+def test_what_each_factor_acts_on_does_not_widen_the_dialog_of_standards():
+    """RF-34 (change of 2026-12-17 (2)), RF-31 and RF-32: with the longest text of OGR SupraBlock on every factor,
+    in English and in Spanish and with the fonts of Windows, the dialog is no wider than without texts and fits a
+    screen of 1366 × 768."""
+
+    from ogr_ui import i18n
+
+    previous = i18n.current_language()
+    try:
+        with _real_fonts():
+            for language in ("en", "es"):
+                i18n.set_language(language)
+                _check_the_line_does_not_widen(language)
+    finally:
+        i18n.set_language(previous)
+
+
+def _check_the_line_does_not_widen(language):
+    from PySide6.QtTest import QTest
+
+    from ogr_coreblock.ui.editors.standards import DesignStandardDialog
+
+    def measured(**kwargs):
+        dialog = DesignStandardDialog((_mine(),), "eurocode_7_da2", **kwargs)
+        dialog.show()
+        try:
+            QTest.qWaitForWindowExposed(dialog)
+            table = dialog.editor.factors
+            table.setCurrentCell(_row_of(table, "shotcrete_shear_strength"), 1)
+            QTest.qWait(20)
+            dialog.resize(dialog.minimumSizeHint())
+            QTest.qWait(20)
+            note = table.use_note
+            if kwargs:
+                assert note.text() == LONGEST[language]
+                # the whole text in sight, wrapped in the width it is given
+                need = note.heightForWidth(note.width())
+                assert note.height() >= need, (language, note.height(), need)
+            return dialog.minimumSizeHint(), dialog.sizeHint()
+        finally:
+            dialog.close()
+
+    plain_min, plain_hint = measured()
+    uses = {key: (lambda: LONGEST[language]) for key in USES}
+    long_min, long_hint = measured(factor_uses=uses)
+    assert long_min.width() == plain_min.width(), (language, long_min.width(), plain_min.width())
+    assert long_hint.width() == plain_hint.width(), (language, long_hint.width(), plain_hint.width())
+    assert long_min.width() <= 1366 and long_min.height() <= 768, (language, long_min)

@@ -212,3 +212,82 @@ def test_the_predefined_standards_are_those_of_the_dialogues_of_the_reference_pr
     for key, rows in SCREENSHOTS.items():
         for name, value in rows.items():
             assert STANDARDS[key].factor(name) == value, (key, name)
+
+
+# ------------------------------------------------------------ BS 8006-1:2010, section 7 (change of 2026-12-17, RF-4)
+
+#: BS 8006-1:2010, *Code of practice for strengthened/reinforced soils and other fills*, section 7
+#: (reinforced slopes), ultimate limit state, carried to the fifteen rows as the change of the spec says:
+#: table 21: soil unit weight ffs = 1.5 (the weight, ×1.2 / 0.8), external dead loads ff = 1.2, external live
+#: loads fq = 1.3, fms = 1.6 on c′ and 1.0 on tan φ′p, pull-out fp = 1.3; 7.4.4.3 puts ffs and fq on the
+#: whole weight and surcharge, in the disturbing and the restoring moment: favourable as unfavourable;
+#: 7.2.6: pore pressures without a factor; fm and fn (5.3.3, table 9) depend on the product and the
+#: structure, and the sliding factors fs are not a bolt nor a joint face: 1. Seismic and shotcrete: not
+#: treated, 1.
+BS_8006_SECTION_7 = {
+    "permanent_unfavourable": 1.2, "permanent_favourable": 1.2,
+    "variable_unfavourable": 1.3, "variable_favourable": 1.3,
+    "effective_cohesion": 1.6, "shearing_resistance": 1.0, "weight_density": 0.8,
+    "shear_strength_other_models": 1.0, "earth_resistance": 1.0,
+    "anchorage_tensile_and_plate": 1.0, "anchorage_bond": 1.3, "anchorage_shear": 1.0,
+    "seismic_coefficient": 1.0, "water_pressure": 1.0, "shotcrete_shear_strength": 1.0,
+}
+
+
+def test_bs_8006_section_7_is_table_21_of_the_standard():
+    from ogr_coreblock.design import FACTORS, STANDARDS
+
+    standard = STANDARDS["bs_8006_1_2010_section_7"]
+    assert standard.name == "bs_8006_1_2010_section_7" and standard.predefined and standard.over_design
+    assert {info.key for info in FACTORS} == set(BS_8006_SECTION_7)
+    for name, value in BS_8006_SECTION_7.items():
+        assert standard.factor(name) == value, name
+    # the weight of the soil by ffs = 1.5 through the single source principle: W · γG / γγ (1.2 / 0.8 is
+    # 1.5 less one ulp in binary)
+    assert abs(standard.factor("permanent_unfavourable") / standard.factor("weight_density") - 1.5) <= 1e-15
+
+
+def test_bs_8006_section_7_on_a_dry_plane_failure_by_hand():
+    """Plane failure, dry, one metre, the upper face horizontal: slope of H = 20 m at ψf = 50°, joint at
+    ψp = 35°, c = 10 kPa, φ = 32°, γ = 26 kN/m³. By hand (Hoek and Bray 1981): W = γH²(cot ψp − cot ψf)/2,
+    L = H/sin ψp, FS = (c L + W cos ψp tan φ) / (W sin ψp) = 1.0908751045693506; with table 21 of BS 8006-1
+    (c / 1.6, the weight ×1.5) FS = (c/1.6 · L + 1.5 W cos ψp tan φ) / (1.5 W sin ψp) = 0.975101413222629.
+    Through spec 009 and the equilibrium of spec 006 with one face, to 1e-12 relative."""
+
+    from ogr_coreblock.design import NONE, STANDARDS, design_joint, design_weight
+    from ogr_coreblock.mechanics import block_equilibrium
+
+    height, slope, joint, cohesion, friction, unit_weight = 20.0, 50.0, 35.0, 10.0, 32.0, 26.0
+    weight = unit_weight * height ** 2 * (1.0 / np.tan(np.radians(joint)) - 1.0 / np.tan(np.radians(slope))) / 2.0
+    length = height / np.sin(np.radians(joint))
+    normal = -plane_normal(joint, 120.0).vector
+
+    def fs(standard):
+        joints = design_joint(int(MC), [cohesion, friction, 0.0, 0.0], 0.0, standard)
+        return block_equilibrium(normal, [length], MC, joints.params, joints.waviness,
+                                 design_weight(weight, standard).value[0],
+                                 strength_factor=joints.strength_factor).fs[0]
+
+    assert abs(fs(NONE) / 1.0908751045693506 - 1.0) <= 1e-12
+    assert abs(fs(STANDARDS["bs_8006_1_2010_section_7"]) / 0.975101413222629 - 1.0) <= 1e-12
+
+
+def test_bs_8006_section_7_on_the_loads_and_a_bolt():
+    """Table 21: an external dead load ×1.2 (ff) and a live one ×1.3 (fq), favourable or unfavourable
+    (7.4.4.3: one factor per load); a neutral one unchanged. A grouted bolt: its bond / 1.3 (fp,
+    pull-out), its tensile, plate and shear capacities and its bonded length unchanged."""
+
+    from ogr_coreblock.design import STANDARDS, LoadAction, LoadEffect, design_bolts, design_load
+    from ogr_coreblock.support import BoltType
+
+    standard = STANDARDS["bs_8006_1_2010_section_7"]
+    force = np.array([100.0, -50.0, 30.0])
+    for action, factor in ((LoadAction.PERMANENT, 1.2), (LoadAction.VARIABLE, 1.3)):
+        for effect in (LoadEffect.UNFAVOURABLE, LoadEffect.FAVOURABLE):
+            designed = design_load(force, action, effect, standard).value[0]
+            assert np.array_equal(designed, force * factor), (action, effect)
+        assert np.array_equal(design_load(force, action, LoadEffect.NEUTRAL, standard).value[0], force)
+    bolt = np.array([240.0, 100.0, 0.0, 340.0, 4.0, 20.0])
+    designed = design_bolts([BoltType.GROUTED], bolt[None], None, standard).params[0, 0]
+    assert designed[3] == 340.0 / 1.3
+    assert np.array_equal(designed[[0, 1, 2, 4, 5]], bolt[[0, 1, 2, 4, 5]])

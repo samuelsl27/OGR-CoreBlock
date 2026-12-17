@@ -74,10 +74,13 @@ EUROCODE_7 = {
 }
 
 
-def test_the_predefined_standards_are_none_and_the_four_of_eurocode_7():
+def test_the_predefined_standards_are_none_the_four_of_eurocode_7_and_bs_8006():
+    """RF-2, RF-3 and RF-4 (change of 2026-12-17): BS 8006-1:2010, section 7, the last one, so that no row of
+    the lists of the programs moves; its values are checked in ``test_design_validation``."""
+
     from ogr_coreblock.design import NONE, STANDARDS
 
-    assert list(STANDARDS) == ["none", *EUROCODE_7]
+    assert list(STANDARDS) == ["none", *EUROCODE_7, "bs_8006_1_2010_section_7"]
     assert STANDARDS["none"] is NONE
     assert NONE.factors == (1.0,) * 15 and NONE.predefined and NONE.name == "none"
     for key, factors in EUROCODE_7.items():

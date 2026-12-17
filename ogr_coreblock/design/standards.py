@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""The partial factors and the design standards (spec 009, RF-1–RF-3, RF-5–RF-7, RF-14, RF-15).
+"""The partial factors and the design standards (spec 009, RF-1–RF-7, RF-14, RF-15).
 
 A design standard is fifteen partial factors in the fixed order of :class:`Factor` (the rows of the
 dialogue «Partial Factors» of the reference programs, analysis of their interface): the factors on
@@ -247,10 +247,12 @@ def _standard(key: str, *values: float) -> DesignStandard:
     return DesignStandard(key, values, predefined=True)
 
 
-#: The predefined standards (RF-2, RF-3), by their keys: «none», with every factor 1, and Eurocode 7
-#: for slopes with the recommended values of annex A of EN 1997-1:2004 (tables A.3, A.4, A.12 and
-#: A.14; the actions on the ground as geotechnical in DA3), as the dialogues of the reference
-#: programs show them for DA1-C1, DA1-C2 and DA2: water, seismic and shotcrete 1. Read-only (RF-5).
+#: The predefined standards (RF-2–RF-4), by their keys: «none», with every factor 1; Eurocode 7 for
+#: slopes with the recommended values of annex A of EN 1997-1:2004 (tables A.3, A.4, A.12 and A.14;
+#: the actions on the ground as geotechnical in DA3), as the dialogues of the reference programs show
+#: them for DA1-C1, DA1-C2 and DA2: water, seismic and shotcrete 1; and BS 8006-1:2010, section 7
+#: (reinforced slopes), the ultimate limit state of its table 21 (change of 2026-12-17), the last one
+#: so that no row of the lists of the programs moves. Read-only (RF-5).
 STANDARDS: Mapping[str, DesignStandard] = MappingProxyType({
     "none": _standard("none", *(1.0,) * FACTOR_SLOTS),
     # A1 + M1 + R1
@@ -265,6 +267,24 @@ STANDARDS: Mapping[str, DesignStandard] = MappingProxyType({
     # A2 + M2 + R3
     "eurocode_7_da3": _standard("eurocode_7_da3", 1.0, 1.0, 1.3, 0.0, 1.25, 1.25, 1.0, 1.25, 1.0, 1.0, 1.0, 1.0,
                                 1.0, 1.0, 1.0),
+    # BS 8006-1:2010, table 21 (7.2.1), ultimate limit state, one factor per load whether it destabilises or
+    # not, as the method of slices puts ffs and fq in both moments (7.4.4.3): the external dead loads by
+    # ff = 1.2 and the live ones by fq = 1.3; the weight of the soil by ffs = 1.5 through the single source
+    # principle (RF-12): W · 1.2 / γγ with γγ = 0.8.
+    "bs_8006_1_2010_section_7": _standard(
+        "bs_8006_1_2010_section_7",
+        1.2, 1.2, 1.3, 1.3,
+        # fms: 1.6 on c′ and 1.0 on tan φ′p; the weight density 0.8 (above); section 7 only treats c′ and φ′p
+        1.6, 1.0, 0.8, 1.0,
+        # no factor on the whole strength of a face: fs = 1.2 is the sliding of the base of the reinforced
+        # block (external stability)
+        1.0,
+        # the reinforcement by fm and fn (5.3.3, 7.2.5, table 9) depends on the product and the structure: 1,
+        # a user standard sets them; the pull-out by fp = 1.3; fs = 1.3 is the soil sliding on the
+        # reinforcement, not the shear of a bolt: 1
+        1.0, 1.3, 1.0,
+        # seismic and shotcrete not treated; the pore pressures without a factor (7.2.6)
+        1.0, 1.0, 1.0),
 })
 
 #: The standard «none» (RF-2): every factor 1, the calculation as without a standard.

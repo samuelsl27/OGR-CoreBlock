@@ -27,7 +27,7 @@ repositorio; no se versiona).
 La necesitan (dependencia dura): C-016c (el editor de normas). Como blanda: S-001, S-004, S-008,
 S-009, I-001, I-003, I-009 (roadmap de Block).
 
-Última reevaluación: 2026-12-07 (`/sdd-clarify` contra la 006 terminada y su código
+Última reevaluación: 2026-12-17, para el cambio del 2026-12-17 (contra `ogr_coreblock.design` y `ui/editors/standards.py` tal como están en la `v0.1.16`, el uso de las normas predefinidas en OGR SupraBlock y OGR InfraBlock y BS 8006-1:2010); C-006 sigue hecha. La anterior, 2026-12-07 (`/sdd-clarify` contra la 006 terminada y su código
 —`ogr_coreblock.mechanics.block_equilibrium` con `weight`, `active`, `passive`, `seismic`—, las
 terminadas de las que toma los datos que factoriza —005 (`StrengthModel`, `params` (N, 4),
 `waviness`, `shear_force` con la tracción σt · A o d · A), 007 (la fuerza del agua) y 008
@@ -114,8 +114,10 @@ Coeficientes y normas:
   | γa (tracción y placa, adherencia, corte) | 1,10 | 1,10 | 1,10 | 1,00 |
   | Sísmico / agua / gunita | 1,00 | 1,00 | 1,00 | 1,00 |
 
-- **RF-4** — retirada en la reevaluación (2026-12-07): BS 8006:1995 sección 7 pasa a «Fuera de
-  alcance» (ver «Decisiones»).
+- **RF-4** (ubicuo): EL SISTEMA tendrá predefinida la norma BS 8006-1:2010, sección 7 (taludes
+  reforzados), con los coeficientes del estado límite último de su tabla 21 llevados a las quince
+  filas como dice el «Cambio 2026-12-17». (Retirada en la reevaluación del 2026-12-07 por falta de
+  fuente; vuelve con el cambio del 2026-12-17.)
 - **RF-5** (ubicuo): EL SISTEMA no permitirá cambiar las normas predefinidas: son de solo lectura y
   una norma de usuario es siempre una norma nueva.
 - **RF-6** (evento): CUANDO se cree una norma de usuario, EL SISTEMA la iniciará con los
@@ -224,8 +226,14 @@ otras tres igual).
 
 ## Fuera de alcance
 
-- Otras normas (BS 8006, AASHTO, normas nacionales), coeficientes de modelo y el análisis por
-  estados límite de servicio. Una norma así se crea como norma de usuario.
+- Otras normas (AASHTO, normas nacionales, BS 8006-2 y las secciones de BS 8006-1 que no son la 7),
+  coeficientes de modelo y el análisis por estados límite de servicio. Una norma así se crea como
+  norma de usuario.
+- De BS 8006-1:2010, sección 7: el coeficiente del material del refuerzo fm y el de las
+  consecuencias de la rotura fn (dependen del producto, su vida útil y la categoría de la obra: norma
+  de usuario), el deslizamiento suelo-suelo en la base (estabilidad externa del bloque reforzado) y
+  la comprobación con FS ≥ 1,3 sin coeficientes cuando ru > 0,15 o hay nivel freático en el bloque
+  reforzado (7.2.6): la decide el programa.
 - Leer el formato de normas de los programas de referencia (no hay archivo de muestra).
 - Decidir si una carga es favorable o desfavorable: lo dice el programa (RF-12).
 - Los coeficientes de resistencia sin drenaje (γcu) y de compresión de anclajes: ningún modelo del
@@ -287,7 +295,8 @@ seguir. Para su revisión.]
   coeficiente de anclajes. La diferencia se dice en la ayuda de cada programa; sin cambio de código.]
 - **BS 8006:1995 (RF-4 retirada)**: no hay en `Referencias/` ni en las capturas ningún valor de sus
   coeficientes ni de cómo se reparten en las filas del diálogo; es una norma de taludes reforzados con
-  geosintéticos, ajena a los bloques de roca. Se puede crear como norma de usuario.
+  geosintéticos, ajena a los bloques de roca. Se puede crear como norma de usuario. [Superada por el
+  «Cambio 2026-12-17»: ya hay fuente, BS 8006-1:2010, que sustituye a la de 1995.]
 - **Formato del programa de referencia (RF-9 retirada)**: no hay archivo de muestra (la captura 029
   solo enseña el diálogo de abrir) y la regla 9 prohíbe nombrar su extensión. El intercambio entre los
   dos programas de la suite va por el formato propio (RF-8).
@@ -302,8 +311,92 @@ seguir. Para su revisión.]
   necesita capturas que no hay: sin cohesión, cargas ni sostenimiento su FS solo cambia por tan φ
   (DA1-C2 y DA3: /1,25; DA2: /1,1; DA1-C1: igual), una cuenta que no añade nada al tutorial.
 
+## Cambio 2026-12-17: BS 8006-1:2010, sección 7, como norma predefinida (RF-4)
+
+[PEDIDO 2026-12-17 por OGR SupraBlock (su R01-20, parte B de
+`../../Promps/2026_12_17_suprablock_pide_coreblock_normas_r01_20.md`), con la decisión de la propietaria
+de pedirlo al núcleo. Aprobado por la propietaria el 2026-12-17 («Aprobados, al plan»), con las tres decisiones propuestas.]
+
+Fuente: BS 8006-1:2010, *Code of practice for strengthened/reinforced soils and other fills*, sección 7
+(taludes reforzados), que sustituye a BS 8006:1995 junto con BS 8006-2:2011
+(`../../SupraBlock/Referencias/Bibliografia/`, privada: se lee, no se copia). Leído aquí el 2026-12-17:
+tabla 21 (7.2.1, estado límite último), 7.2.2 a 7.2.6 y las ecuaciones del método de rebanadas
+(7.4.4.3).
+
+- Tabla 21: peso específico del terreno ffs = 1,5; cargas muertas exteriores ff = 1,2; cargas vivas
+  exteriores fq = 1,3; fms = 1,0 sobre tan φ′p y 1,6 sobre c′; fm del refuerzo según el producto y su
+  vida útil (5.3.3, anejo A); deslizamiento sobre el refuerzo fs = 1,3; arrancamiento fp = 1,3;
+  deslizamiento suelo-suelo en la base fs = 1,2. fn (tabla 9) sobre la resistencia del refuerzo
+  (7.2.5). La presión de poro no lleva coeficiente (7.2.6). No hay combinaciones de cargas para
+  taludes (las de la tabla 12 son de muros, sección 6).
+- 7.4.4.3: el peso de cada rebanada va por ffs y la sobrecarga por fq en el momento que desestabiliza
+  **y** en el que resiste: un coeficiente por carga, favorable o no.
+
+Cómo van las quince filas (RF-1):
+
+| Fila | Valor | De dónde |
+|---|---|---|
+| γG desfavorable | 1,2 | ff, cargas muertas exteriores |
+| γG favorable | 1,2 | ff; ver decisión 2 |
+| γQ desfavorable | 1,3 | fq |
+| γQ favorable | 1,3 | fq; ver decisión 2 |
+| γc′ | 1,6 | fms sobre c′ |
+| γφ′ | 1,0 | fms sobre tan φ′p |
+| γγ | 0,8 | el peso del bloque × 1,2 / 0,8 = × 1,5 (ffs); ver decisión 1 |
+| Resistencia al corte (otros modelos) | 1 | la sección 7 solo trata c′ y φ′p |
+| γRe | 1 | no hay; fs = 1,2 es el deslizamiento de la base del bloque reforzado (estabilidad externa) |
+| γa tracción y placa | 1 | fm y fn dependen del producto y de la obra: norma de usuario |
+| γa adherencia | 1,3 | fp, arrancamiento |
+| γa corte | 1 | fs = 1,3 es el terreno que desliza sobre el refuerzo, no el corte del bulón |
+| Sísmico, agua, gunita | 1 | no los trata; la presión de poro va sin coeficiente (7.2.6) |
+
+- **RF-4** vuelve, con la tabla de arriba.
+- **RF-15** sin cambio: su nombre es una clave más, «bs_8006_1_2010_section_7», que traduce la interfaz.
+- UX (nombres fijados): «BS 8006-1:2010, Section 7 (reinforced slopes)» / «BS 8006-1:2010, sección 7
+  (taludes reforzados)».
+
+Decisiones del cambio:
+
+1. **El peso por γγ = 0,8** **[DECIDIDO 2026-12-17, propietaria]**. El peso del bloque va × 1,5 (ffs) y las cargas permanentes
+   exteriores × 1,2 (ff). RF-12 ya da el peso como W · γG,desfavorable / γγ, así que γγ = 1,2/1,5 = 0,8
+   da el × 1,5 sin cambiar el formato. Descartado: un coeficiente nuevo del peso al final de los quince:
+   cambia el número de coeficientes, los arrays (N, 15) de los programas, el archivo de normas de
+   usuario (versión nueva) y los proyectos de los dos programas, por una norma. El precio: la tabla
+   enseña «Peso específico ÷ 0,8», que el texto «a qué se aplica» de la 016 (cambio del 2026-12-17)
+   explica en el programa.
+2. **Las cargas favorables con el mismo coeficiente que las desfavorables** **[DECIDIDO 2026-12-17, propietaria]**, como hace
+   7.4.4.3 y porque la tabla 21 no distingue. Descartado: 1 y 0 como el Eurocódigo 7, más prudente con
+   una carga que estabiliza, pero sin fuente en la sección 7 (la propia norma dice que mayorar una carga
+   no siempre es desfavorable). Quien quiera ese criterio crea una norma de usuario a partir de esta.
+3. **El programa de túneles también la ve** **[DECIDIDO 2026-12-17, propietaria]**: las normas predefinidas son una lista
+   común y el editor de la 016 las enseña todas; OGR InfraBlock la verá en su lista. Descartado: una
+   lista de normas por programa, que no ha pedido nadie. Si la propietaria la quiere, es un cambio de
+   la 016 (el editor con las normas predefinidas que da el programa).
+
+Compatible: una clave nueva en las normas predefinidas, sin cambiar ninguna otra ni el formato. Un
+proyecto o un archivo con una norma de usuario que se llame como la clave nueva tendría que cambiar
+de nombre (RF-10 ya lo hace al importar). Dependencias sin cambio.
+
+Validación (regla 1), contra la cuenta a mano con la norma, no contra el programa de referencia:
+rotura plana en seco de un metro, talud de 20 m a 50°, junta a 35°, c = 10 kPa, φ = 32°, γ = 26 kN/m³,
+cara superior horizontal; W = γH²(cot ψp − cot ψf)/2 = 3063,05 kN, L = H/sen ψp = 34,869 m;
+FS = (c/1,6 · L + 1,5 W cos ψp tan φ) / (1,5 W sen ψp) = 0,975101413222629 (sin norma,
+1,0908751045693506). Los valores de cálculo de la norma nueva (peso × 1,5, c / 1,6, φ igual, una carga
+permanente × 1,2 y una variable × 1,3 en los dos efectos, la adherencia del bulón / 1,3) pasados por
+el equilibrio de la 006 dan ese FS a 1e-12. Y cada valor de la tabla de arriba, uno a uno, contra la
+tabla 21.
+
+Anomalías que se reportan (regla 6), sin consecuencia en los números:
+
+- La petición cita «7.4.3» para el peso y la sobrecarga en los dos momentos; en BS 8006-1:2010 eso está
+  en 7.4.4.3 (método de rebanadas); 7.4.3 es la estabilidad externa.
+- `BS-8006-1-2010-A1-2016.pdf`, en la misma carpeta, es en realidad BS 8006-2:2011 (bulonado de
+  suelos), no la parte 1 con su modificación A1:2016. Se usa la edición de 2010 sin la modificación
+  **[NECESITA ACLARACIÓN: ¿la A1:2016 cambia la tabla 21? No hay copia aquí para comprobarlo.]**
+
 ## Dudas abiertas
 
-Ninguna que bloquee. Para la propietaria: las marcadas **[SIN FUENTE]** arriba (carga neutra,
+Ninguna que bloquee. Del cambio del 2026-12-17: la modificación
+A1:2016 de BS 8006-1. Para la propietaria: las marcadas **[SIN FUENTE]** arriba (carga neutra,
 agua, gunita y anclajes de DA3). Ondulación y tracción, y el criterio de agua, gunita y anclajes frente
 al programa de referencia de túneles: decididos el 2026-12-17 (se conserva el del núcleo).

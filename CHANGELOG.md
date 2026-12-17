@@ -10,6 +10,27 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.17 — 2026-12-18 — compatible
+
+Compatible: una norma predefinida más y un argumento opcional en cinco piezas de `ui`; ningún cálculo cambia.
+Petición de OGR SupraBlock (su R01-20).
+
+- Spec 009, cambio del 2026-12-17: **BS 8006-1:2010, sección 7 (taludes reforzados)** como norma predefinida,
+  `STANDARDS["bs_8006_1_2010_section_7"]`, la última de la lista. Coeficientes de su tabla 21 (estado límite
+  último): γG 1,2 y γQ 1,3, desfavorables y favorables (7.4.4.3: un coeficiente por carga); γc′ 1,6; γφ′ 1; γγ 0,8,
+  para que el peso vaya × 1,5 (ffs) con γG 1,2; γa de adherencia 1,3 (fp); el resto 1 (fm y fn dependen del
+  producto y de la obra; la presión de poro va sin coeficiente, 7.2.6). Su nombre en el editor, «BS 8006-1:2010,
+  Section 7 (reinforced slopes)» / «… sección 7 (taludes reforzados)». Validada con la rotura plana a mano (FS
+  0,975101413222629 con la norma, a 7e-16). 1,2 / 0,8 es 1,5 menos una ulp en binario: el peso sale
+  × 1,4999999999999998. Un programa que liste las predefinidas la verá también (OGR InfraBlock incluido).
+- Spec 016, cambio del 2026-12-17 (2): **`factor_uses`**, argumento por nombre de `FactorsTable`,
+  `DesignStandardEditor`, `DesignStandardDialog`, `BoltPropertiesEditor` y `BoltPropertiesDialog`: por clave de
+  `FACTORS`, una función que da en el idioma activo a qué se aplica el coeficiente. El texto va en la ayuda de su
+  fila y, el de la fila elegida, en `FactorsTable.use_note`, una línea bajo la tabla que no ensancha el diálogo;
+  se vuelve a pedir al cambiar de idioma. Sin el argumento nada cambia.
+- Spec 016: la tabla de la pestaña de coeficientes del editor de bulones sigue ahora al idioma (antes se quedaba en
+  el que se creó).
+
 ## v0.1.16 — 2026-12-17 — compatible
 
 Compatible: solo se añade un nombre público; ningún cálculo cambia.

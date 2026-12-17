@@ -327,3 +327,35 @@ def test_without_the_application_the_row_is_not_shown_and_every_property_is_pass
         assert [b.active for b in dialog.editor.values()] == [False, False]
     finally:
         dialog.close()
+
+
+def test_the_design_factors_tab_tells_what_each_anchorage_factor_acts_on():
+    """RF-34 to RF-36 (change of 2026-12-17 (2)) in the tab of the bolt editor and in its dialog: the line under its
+    three anchorage rows says the text of the chosen one, without ``factor_uses`` there is none, and a new language
+    asks for the texts again and translates the table (RF-23, RF-35: before the change the table of the tab stayed in
+    the language it was made in)."""
+
+    from ogr_ui import i18n
+
+    from ogr_coreblock.ui.editors.bolts import BoltPropertiesDialog
+
+    plain = _editor()
+    assert not plain.factors.use_note.isVisibleTo(plain)
+    texts = {"anchorage_tensile_and_plate": "tensile", "anchorage_bond": "bond", "anchorage_shear": "shear"}
+    uses = {key: (lambda text=text: f"{i18n.current_language()}: {text}") for key, text in texts.items()}
+    previous = i18n.current_language()
+    dialog = BoltPropertiesDialog(_bolts(), factor_uses=uses)
+    try:
+        editor = dialog.editor
+        table, note = editor.factors, editor.factors.use_note
+        assert note.isVisibleTo(editor.factors_page)
+        assert editor.factors_page.layout().indexOf(note) == editor.factors_page.layout().indexOf(table) + 1
+        assert [table.item(row, 1).toolTip() for row in range(3)] == ["en: tensile", "en: bond", "en: shear"]
+        table.setCurrentCell(1, 4)
+        assert note.text() == "en: bond"
+        i18n.set_language("es")
+        assert note.text() == "es: bond"
+        assert table.horizontalHeaderItem(0).text() == "Grupo" and table.item(0, 0).text() == "Anclajes"
+    finally:
+        i18n.set_language(previous)
+        dialog.close()

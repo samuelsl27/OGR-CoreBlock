@@ -42,7 +42,7 @@ partes se hacen juntas.
 La necesitan (dependencia dura): I-004, I-009, I-012, S-003, S-009, S-012 (roadmap de Block; coincide
 con esta tabla).
 
-Última reevaluación: 2026-12-07 (`/sdd-clarify` contra C-002, C-005, C-008, C-009, C-010 y C-012, todas
+Última reevaluación: 2026-12-17, para el cambio del 2026-12-17 (2) (contra `ui/editors/standards.py` y `ui/editors/bolts.py` en la `v0.1.16` y cómo los crean los dos programas); sus dependencias siguen hechas y no necesita nada nuevo de OGR-GUI. La anterior, 2026-12-07 (`/sdd-clarify` contra C-002, C-005, C-008, C-009, C-010 y C-012, todas
 hechas —`StrengthModel`, `MODELS`, `WAVINESS`, `strength_curve` e `instantaneous`; `BoltType`,
 `BOLT_TYPES`, `BOLT_PARAMETERS`, `force_diagram`, `EfficiencyMethod` y los valores por defecto de la
 gunita; `DesignStandard`, `STANDARDS`, `FACTORS` y `StandardsFile`; `Distribution`, `DISTRIBUTIONS`,
@@ -504,6 +504,54 @@ no cortan nada a su tamaño, ni estrechas (se desplazan). El desplegable de la p
 del programa, abiertos, miden lo que necesitan. Un nombre largo cabe en la lista de propiedades y está en su
 ayuda. Sin el cambio, fallan el desplegable, la casilla y la lista. Y pegar 1000 filas sigue tardando menos de
 1 s.
+
+## Cambio 2026-12-17 (2): a qué se aplica cada coeficiente (RF-34 a RF-36)
+
+[PEDIDO 2026-12-17 por OGR SupraBlock (su R01-20, RF-2; parte A de
+`../../Promps/2026_12_17_suprablock_pide_coreblock_normas_r01_20.md`), con la decisión de la propietaria del
+2026-12-17 de pedirlo al núcleo. Copia a OGR InfraBlock: sin textos no le cambia nada. Aprobado por la
+propietaria el 2026-12-17 («Aprobados, al plan»).]
+
+La tabla de coeficientes (RF-16, RF-20) dice grupo, nombre, símbolo, «×» o «÷» y valor, pero no sobre qué
+valor actúa cada coeficiente ni en qué roturas: que la resistencia del terreno divide la resistencia entera de
+la cara con cualquier modelo, que la gunita no actúa en el vuelco, que un factor 0 anula una carga variable
+favorable. Eso depende del programa (talud y túnel no usan igual la gunita ni el agua), así que el texto lo da
+el programa y la tabla lo enseña.
+
+- **RF-34** (opcional): DONDE el programa dé, por coeficiente, un texto de a qué se aplica, EL SISTEMA lo
+  mostrará en la ayuda de su fila y, para la fila elegida, en una línea con ajuste de línea bajo la tabla, que
+  se lee sin pasar el ratón; en el editor de normas y en la pestaña de coeficientes del editor de bulones.
+- **RF-35** (evento): CUANDO cambie el idioma con el editor abierto, EL SISTEMA volverá a pedir cada texto al
+  programa y lo mostrará en el idioma nuevo (RF-23).
+- **RF-36** (no deseado): SI el programa no da textos, ENTONCES EL SISTEMA mostrará la tabla como antes de este
+  cambio, sin la línea; SI no da el de un coeficiente, ENTONCES su fila no tendrá ayuda y la línea quedará
+  vacía al elegirla.
+
+UX:
+
+- Sin fila elegida, la línea dice «Choose a partial factor to see what it acts on» / «Elige un coeficiente
+  para ver a qué se aplica».
+- Sin ensanchar el diálogo (RF-31, RF-32): la línea se parte en líneas y no pide ancho; no es una columna. El
+  diálogo de normas y el de bulones se leen enteros a 1366 × 768, en inglés y en español (guía de interfaz).
+- La línea es texto de nota, como el aviso del factor de sobredimensionamiento, y se puede seleccionar para
+  copiarla.
+
+Decisiones del cambio:
+
+- **Una función por coeficiente, que devuelve el texto en el idioma activo**, y no un texto fijo: el texto se
+  traduce en el programa (regla 2) y se vuelve a pedir al cambiar de idioma. Descartado: textos ya traducidos,
+  que se quedarían en el idioma de cuando se abrió el editor.
+- **La línea bajo la tabla, además de la ayuda**: la ayuda sola no se ve sin pasar el ratón, y RF-2 de la
+  R01-20 lo pide visible. Descartado: una columna, que ensancha el diálogo (RF-32).
+- Compatible: un argumento opcional nuevo en la tabla de coeficientes, el editor y el diálogo de normas y el
+  editor y el diálogo de bulones; sin él, nada cambia. Dependencias sin cambio: no necesita nada nuevo de
+  OGR-GUI.
+
+Validación: sin textos, la tabla y los dos diálogos iguales que antes (sin línea, sin ayuda en las filas). Con
+textos: la ayuda de cada fila es su texto; al elegir una fila, la línea dice el suyo; una clave sin texto deja
+la fila sin ayuda y la línea vacía; al cambiar de idioma la función se vuelve a llamar y la línea cambia; en la
+pestaña de bulones, las tres filas de anclajes. El diálogo de normas, con el texto más largo de los que pasará
+OGR SupraBlock (su `R01-20_plan.md`), no es más ancho que sin textos y cabe en 1366 × 768.
 
 ## Dudas abiertas
 
