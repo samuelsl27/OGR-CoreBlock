@@ -308,3 +308,6 @@ C `test_ui_editors_columns.py`, N `test_ui_editors_standards.py`, T `test_ui_edi
 | RF-31 | N `test_the_list_of_standards_gives_each_name_whole`, ahora con `fit_list` | verde |
 
 Suite (2026-12-17), en paralelo con los tests de tiempos: `Passed: 1250  Failed: 0  Skipped: 0`.
+
+Publicado en la `v0.1.14` (2026-12-17, PR #68). Respondido a OGR-GUI en su aviso de la `v0.2.3` y avisado
+a OGR SupraBlock y OGR InfraBlock en el aviso de la `v0.1.14`.
