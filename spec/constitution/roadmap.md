@@ -81,6 +81,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   OGR SupraBlock (005).
 - **`v0.1.17`** (2026-12-18) — BS 8006-1:2010, sección 7, como norma predefinida (009) y el texto «a qué se
   aplica» de cada coeficiente en los editores de normas y de bulones (016), petición de OGR SupraBlock (su R01-20).
+- **`v0.1.18`** (2026-12-18) — un halo detrás de los rótulos de la estereográfica (014) y el número fuera de rango
+  que se queda en su cuadro (016), dos peticiones de OGR SupraBlock (su R01-24 y su R01-29).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -246,6 +248,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   de la spec 003 (1e-12 en el disco), la ec. 12 de las notas de Amadei (Priest 1985) y WCAG 2.1; 20 planos,
   50 intersecciones y 10⁴ polos en ≈ 25 ms. Desbloquea, con C-015, S-010 e I-011, y con C-016a, I-004; los
   programas la reciben con la `v0.1.0`.
+  Cambio del 2026-12-18 **implementado** (T16, RF-22; petición de OGR SupraBlock, su R01-24): un halo del color
+  del fondo detrás de las letras de cada rótulo, para que se lea aunque lo cruce un círculo máximo; compatible,
+  publicado en la `v0.1.18`.
 - **015** Vista 3D de bloques — 2026-12-07 (`spec/completed/015-ui-vista-3d/`): `ogr_coreblock.ui.view3d`
   (extra `[gui]`): `View3DWidget` dibuja los bloques de la spec 004 (`Block3D.from_result`, con todas sus
   partes) opacos con su color, aristas y etiqueta, el contexto translúcido, bulones, flechas atadas o no a un
@@ -294,6 +299,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   SupraBlock, su R01-20, parte A): `factor_uses`, el texto «a qué se aplica» de cada coeficiente, que da el
   programa, en la ayuda de su fila y en una línea bajo la tabla de normas y la de bulones, y la tabla de bulones
   que sigue al idioma; compatible, publicado en la `v0.1.17`.
+  Cambio del 2026-12-18 **implementado** (T32, RF-37; petición de OGR SupraBlock, su R01-29, RF-2): un número
+  fuera de rango se queda escrito en el cuadro, con su motivo, al salir de él o con Intro; compatible, publicado en
+  la `v0.1.18`.
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;
