@@ -282,3 +282,85 @@ def test_in_a_small_net_the_caption_has_its_own_strip_below_the_net():
     _font, _bold, fm, _bm = canvas._fonts(canvas)
     assert layout.net_rect.bottom() <= 220.0 - fm.height() - 6.0 + 1e-9
     assert layout.centre.y() + layout.radius + 6.0 + fm.height() <= 220.0 - fm.height() - 6.0 + 1e-9
+
+
+# ------------------------------------------------------------ change of 2026-12-18: the halo of the labels (RF-22)
+
+
+def _pixels(image) -> np.ndarray:
+    """The red, green and blue of ``image`` as an array of height × width × 3."""
+
+    from PySide6.QtGui import QImage
+
+    image = image.convertToFormat(QImage.Format_RGB32)
+    raw = np.frombuffer(image.constBits(), dtype=np.uint8).reshape(image.height(), image.bytesPerLine() // 4, 4)
+    return raw[:, :image.width(), 2::-1].astype(int)
+
+
+def test_a_label_crossed_by_a_great_circle_keeps_the_background_round_its_letters():
+    """Spec 014, change of 2026-12-18 (OGR SupraBlock, its R01-24): a great circle that crosses a label does not
+    reach its letters. Next to each letter (the pixels a step from its ink) the net shows the background of the
+    theme, though the same net without labels has a circle there; in the two themes, at the size of «Copy
+    image». Without the halo, 247 of those pixels in the light theme are the colour of the circles."""
+
+    from ogr_ui.testing.columns import interface_fonts
+    from PySide6.QtGui import QImage, QPainter
+
+    from ogr_coreblock.ui.stereonet import StereoPlane
+
+    app = _app()
+    previous = current_theme(app)
+    # close planes, of the same colour, whose circles pass by each other's dip marks (the case of the review)
+    planes = tuple(StereoPlane(f"j{k}", f"J{k}", 40.0 + 4.0 * k, 100.0 + 7.0 * k, "#009e73") for k in range(10))
+    try:
+        with interface_fonts() as fonts:  # off screen on Windows Qt has no font: no letters
+            assert fonts, "no font to paint the labels with"
+            for theme in ("light", "dark"):
+                apply_theme(app, theme)
+                canvas = _canvas(_data(planes=planes, intersections=(), lines=()), size=(800, 800))
+                places = []
+                original = canvas.label_places
+
+                def record(*args, **kwargs):
+                    found = original(*args, **kwargs)
+                    places[:] = found
+                    return found
+
+                canvas.label_places = record  # this canvas only (rule 5): where the labels go when it paints
+                image = canvas.render_image(800, 800)
+                del canvas.label_places
+                canvas._draw_labels = lambda *_args: None  # the same net, without labels
+                plain = _pixels(canvas.render_image(800, 800))
+                del canvas._draw_labels
+                assert places
+                # where the letters are: the labels alone, where the canvas put them
+                letters = QImage(800, 800, QImage.Format_ARGB32)
+                letters.setDotsPerMeterX(image.dotsPerMeterX())
+                letters.setDotsPerMeterY(image.dotsPerMeterY())
+                letters.fill(0)
+                painter = QPainter(letters)
+                font, _bold, fm, _bm = canvas._fonts(letters)
+                painter.setFont(font)
+                painter.setPen(QColor("#ffffff"))
+                for text, _colour, box in places:
+                    width = fm.horizontalAdvance(text)
+                    origin = QPointF(round(box.center().x() - width / 2.0),
+                                     round(box.center().y() - fm.height() / 2.0 + fm.ascent()))
+                    painter.drawText(origin, text)
+                painter.end()
+                # a letter is wherever a label alone leaves ink; next to it, the pixels a step away (above,
+                # below or beside) with none: 1 px from the ink, 2.5 px at most from the outline of the letter
+                alpha = np.frombuffer(letters.constBits(), dtype=np.uint8).reshape(800, letters.bytesPerLine() // 4, 4)
+                glyph = alpha[:, :800, 3] > 0
+                assert glyph.any()
+                near = np.zeros_like(glyph)
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    near |= np.roll(np.roll(glyph, dy, axis=0), dx, axis=1)
+                near &= ~glyph
+                background = np.array(QColor(theme_color("canvas_bg", theme)).getRgb()[:3])
+                crossed = near & (np.abs(plain - background).sum(axis=2) > 60)  # a circle passes there without labels
+                assert crossed.sum() >= 20, (theme, int(crossed.sum()))  # the test is not empty: circles cross labels
+                shown = _pixels(image)[crossed]
+                assert (np.abs(shown - background).sum(axis=1) <= 30).all(), (theme, int(crossed.sum()))
+    finally:
+        apply_theme(app, previous)
