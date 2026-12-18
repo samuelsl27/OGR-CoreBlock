@@ -30,7 +30,9 @@ widget usa lo que ya trae (`tr()`, `add_translations`, temas y `theme_color`, `N
 
 La necesitan (dependencia dura): I-004, I-011, S-010 (roadmap de Block; coincide con esta tabla).
 
-Última reevaluación: 2026-12-07 (`/sdd-clarify` contra C-003, hecha —`project`, `unproject`,
+Última reevaluación: 2026-12-18, para el cambio del 2026-12-18 (contra `ui/stereonet/canvas.py` en la `v0.1.17`:
+`_draw_labels`, `label_places` y `render_into`, y cómo pinta la red OGR SupraBlock con su R01-24); su dependencia
+sigue hecha y no necesita nada nuevo de OGR-GUI. La anterior, 2026-12-07 (`/sdd-clarify` contra C-003, hecha —`project`, `unproject`,
 `great_circle`, `small_circle`, `friction_cone`, `net`, `border_point`, `azimuth_line` y las
 decisiones de su reevaluación, que dejaron aquí las letras del borde, la marca de dirección de
 buzamiento y la regla para arrastrar un círculo máximo—; C-002 (`plane_normal`, `pole_from_plane`,
@@ -276,6 +278,40 @@ Lista por pieza (marcada al validar, 2026-12-07, con capturas en los dos idiomas
   segundo estaba en «Casos límite» sin RF.
 - **Leyenda que no cabe**: no se dibuja antes que tapar la red (caso límite), para cumplir RF-6 en un
   diálogo pequeño (I-004: la estereográfica del diálogo de juntas).
+
+## Cambio 2026-12-18: un halo detrás de los rótulos (RF-22)
+
+[PEDIDO 2026-12-18 por OGR SupraBlock (su R01-24, «la estereográfica se satura con muchas juntas»), en
+`../../Promps/2026_12_18_suprablock_pide_coreblock_halo_de_los_rotulos.md`; copia a OGR InfraBlock, que lo recibe
+con la etiqueta. Encargado por la propietaria el 2026-12-18: «realiza los cambios necesarios para integrarlos».]
+
+Los rótulos ya no se pisan entre sí ni tapan un polo, una intersección, las letras del borde o la leyenda (RF-2,
+`place_labels`). Pero un círculo máximo sí puede cruzar un rótulo, y el texto, sin fondo y del color de su plano,
+no se lee cuando lo cruzan círculos de ese color: OGR SupraBlock midió, con la `v0.1.17` a 800 × 800 px, 6 de 8
+rótulos cruzados en su tutorial de 4 juntas y 16 de 16 en un proyecto de 111.
+
+- **RF-22** (ubicuo): EL SISTEMA pintará, detrás de las letras de cada rótulo, un halo del color del fondo del
+  lienzo (`canvas_bg` del tema) de 2,5 px alrededor de su contorno, en la pantalla, en el PNG, en el SVG y en el
+  portapapeles, de modo que lo que pase por debajo (un círculo máximo, una marca de buzamiento, la rejilla) no
+  llegue a tocar las letras y se siga viendo a los lados del rótulo.
+
+Decisiones del cambio:
+
+- **Un halo sobre el contorno de las letras, no un rectángulo bajo la caja**: el rectángulo tapa el círculo en
+  todo el ancho del rótulo, y el halo solo junto a las letras; el círculo sigue a la vista entre palabras y
+  alrededor. El contorno sale del texto (`QPainterPath.addText`), en la resolución de Qt por defecto y escalado a
+  la del dispositivo, porque el PNG y el SVG no se pintan con la de la pantalla.
+- **El rótulo, en un píxel entero**: Qt pone ahí el texto de todos modos, y el contorno tiene que caer donde caen
+  las letras; con la posición fraccionaria de antes el halo quedaba hasta 0,8 px corrido.
+- **2,5 px** (la petición decía 2–3): con 2 px, el redondeo vertical de la letra de Windows dejaba algunos
+  píxeles junto a la letra del color del círculo; con 2,5 px, ninguno.
+- En el SVG el halo es un trazado y el rótulo sigue siendo un texto: quien lo abra puede leerlo y editarlo.
+- Compatible: no cambia ningún nombre público ni el sitio de los rótulos. Dependencias sin cambio.
+
+Validación: con la letra de Windows, en los dos temas, a 800 × 800 px, diez planos cercanos del mismo color
+cuyos círculos cruzan los rótulos de los otros; los píxeles a un paso (arriba, abajo, a los lados) de la tinta de
+las letras por los que la misma red sin rótulos tiene un círculo son todos del fondo (sin el halo, los 247 del tema
+claro y los 230 del oscuro son del color del círculo).
 
 ## Dudas abiertas
 

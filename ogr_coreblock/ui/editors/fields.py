@@ -28,6 +28,7 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QAbstractSpinBox,
     QColorDialog,
     QDialog,
     QDialogButtonBox,
@@ -120,10 +121,40 @@ class ValueBox(NumberBox):
     def _apply_units(self) -> None:
         symbol = self._units.symbol(self._quantity) + self._compound
         self.setSuffix("" if not symbol else symbol if symbol == "°" else " " + symbol)
-        low, high, _, _ = self._range
+        # spec 016, change of 2026-12-18 (RF-37): the range of Qt is wide, so that a number written out of
+        # the domain stays in the box, with its reason, when the box loses the focus or takes Enter (Qt
+        # would put back the last acceptable value, with the signals blocked); the domain is kept by
+        # _check, and by the arrows, the wheel and a load, which clip to it (_clip)
         blocked = self.blockSignals(True)
-        self.setRange(self._shown(low), self._shown(high))
+        self.setRange(-_BIG, _BIG)
         self.blockSignals(blocked)
+
+    def _domain_shown(self) -> tuple[float, float]:
+        """The ends of the domain as the box shows them, lower first."""
+
+        low, high, _, _ = self._range
+        ends = (self._shown(low), self._shown(high))
+        return min(ends), max(ends)
+
+    def _clip(self, shown: float) -> float:
+        low, high = self._domain_shown()
+        return min(max(shown, low), high)
+
+    def stepBy(self, steps: int) -> None:  # noqa: N802 (Qt API)
+        # the arrows and the wheel stay inside the domain, as when it was the range of Qt (RF-37)
+        self.setValue(self._clip(self.value() + steps * self.singleStep()))
+        self.selectAll()
+
+    def stepEnabled(self):  # noqa: N802 (Qt API)
+        if self.isReadOnly():
+            return QAbstractSpinBox.StepEnabledFlag.StepNone
+        low, high = self._domain_shown()
+        enabled = QAbstractSpinBox.StepEnabledFlag.StepNone
+        if self.value() < high:
+            enabled |= QAbstractSpinBox.StepEnabledFlag.StepUpEnabled
+        if self.value() > low:
+            enabled |= QAbstractSpinBox.StepEnabledFlag.StepDownEnabled
+        return enabled
 
     def set_units(self, units: Units) -> None:
         """Show the value in ``units``; the datum does not change."""
@@ -161,11 +192,12 @@ class ValueBox(NumberBox):
 
         value = float(value)
         shown = self._shown(value)
+        clipped = self._clip(shown)  # a load is cut to the domain, as before RF-37
         blocked = self.blockSignals(True)
-        self.setValue(shown)
+        self.setValue(clipped)
         self.blockSignals(blocked)
         # kept only if the box shows it, rounded to its decimals, and not cut to its range
-        kept = math.isfinite(value) and self.value() == round(shown, self.decimals())
+        kept = math.isfinite(value) and clipped == shown and self.value() == round(shown, self.decimals())
         self._internal = value if kept else None
         self._loaded_shown = self.value()
         self._committed = self.value()

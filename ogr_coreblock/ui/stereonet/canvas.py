@@ -31,6 +31,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
     QPolygonF,
+    QTransform,
 )
 from PySide6.QtWidgets import QWidget
 
@@ -56,6 +57,8 @@ HIT_TOLERANCE = 6.0
 CLICK_SLOP = 3.0
 SYMBOL_SIZE = 7.0
 TICK = 6.0
+#: how far the background goes around the letters of a label, in pixels (spec 014, change of 2026-12-18)
+HALO = 2.5
 #: the net keeps at least this share of the shorter side of the canvas when it makes room for the legend
 NET_SHARE = 0.6
 _STYLES = {"solid": Qt.SolidLine, "dash": Qt.DashLine, "dot": Qt.DotLine, "dashdot": Qt.DashDotLine}
@@ -574,7 +577,7 @@ class StereonetCanvas(QWidget):
         for x, y in np.concatenate(drawn).tolist() if drawn else []:
             if np.isfinite(x) and np.isfinite(y):
                 obstacles.append((x - half, y - half, 2.0 * half, 2.0 * half))
-        self._draw_labels(painter, layout, rect, anchors, points, obstacles, fm, ink)
+        self._draw_labels(painter, layout, rect, anchors, points, obstacles, fm, ink, background)
 
         if data.is_empty():  # RF-21
             painter.setPen(muted)
@@ -629,10 +632,25 @@ class StereonetCanvas(QWidget):
                 out.append((text if found[0] == "full" else short_text, colour, QRectF(*found[1])))
         return out
 
-    def _draw_labels(self, painter, layout, rect, anchors, points, obstacles, fm, ink) -> None:
+    def _draw_labels(self, painter, layout, rect, anchors, points, obstacles, fm, ink, background) -> None:
+        # spec 014, change of 2026-12-18 (RF-22): a halo of the background round the letters, so that a label
+        # reads where a great circle crosses it, and the circle is still seen beside it. The outline of the
+        # text comes from a path at the resolution Qt takes by default, scaled to the device's (the PNG and
+        # the SVG are not drawn at the screen's)
+        font = painter.font()
+        plain = QFontMetricsF(font)
+        halo = QPen(background, 2.0 * HALO, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
         for text, colour, box in self.label_places(layout, rect, anchors, points, obstacles, fm):
+            width = fm.horizontalAdvance(text)
+            # on a whole pixel: Qt puts the text there anyway, and the outline must be where the letters are
+            origin = QPointF(round(box.center().x() - width / 2.0),
+                             round(box.center().y() - fm.height() / 2.0 + fm.ascent()))
+            outline = QPainterPath()
+            outline.addText(0.0, 0.0, font, text)
+            scale = width / plain.horizontalAdvance(text) if plain.horizontalAdvance(text) > 0.0 else 1.0
+            painter.strokePath(QTransform().translate(origin.x(), origin.y()).scale(scale, scale).map(outline), halo)
             painter.setPen(_colour(colour, ink))
-            painter.drawText(box, Qt.AlignCenter, text)
+            painter.drawText(origin, text)
 
     # ------------------------------------------------------------ the element under the cursor
 

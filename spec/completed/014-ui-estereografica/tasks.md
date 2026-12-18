@@ -153,3 +153,21 @@ cosas que se vieron mal están arregladas (ver arriba).
 
 Demostración manual con pantalla de la edición por arrastre y por campos: hecha por la propietaria
 (2026-12-07). No queda nada pendiente: la carpeta pasa a `spec/completed/`.
+
+---
+
+## Cambio del 2026-12-18: un halo detrás de los rótulos (RF-22)
+
+Comprobación (regla 10): C-003 sigue hecha; nada nuevo de OGR-GUI.
+
+- [x] **T16** Test primero (`tests/test_ui_stereonet_canvas.py`): diez planos cercanos del mismo color a 800 × 800
+  px, en los dos temas, con la letra de Windows; los píxeles a un paso de las letras por los que pasa un círculo en
+  la misma red sin rótulos son del fondo. Luego el halo en `StereonetCanvas._draw_labels` (`HALO`, 2,5 px), con el
+  rótulo en un píxel entero. — RF-22
+  - Hecho cuando: el test falla sin el halo y pasa con él; los tests de antes de la red, sin tocar y en verde (el
+    SVG sigue teniendo los rótulos como texto).
+  - Hecho el 2026-12-18. Sin el halo, los 247 píxeles del tema claro y los 230 del oscuro son del color del
+    círculo. Con 2 px quedaban 8 junto a las letras (el redondeo vertical de la letra); con 2,5 px, ninguno.
+
+Suite entera (2026-12-18): `Passed: 1280  Failed: 0  Skipped: 0` en paralelo (9 procesos, 1 min 25 s) y en serie
+(2 min 50 s), los 35 de tiempos incluidos.

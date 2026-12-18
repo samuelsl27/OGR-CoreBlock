@@ -10,6 +10,33 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.18 — 2026-12-18 — compatible
+
+Compatible: ningún nombre público cambia y ningún cálculo cambia. Dos peticiones de OGR SupraBlock; OGR InfraBlock
+las recibe con la etiqueta.
+
+Probada contra este árbol, con el equipo ocupado al 40–60 % por otras sesiones:
+
+- **Este repositorio:** 1280 pasados, 0 fallos, en paralelo y en serie.
+- **OGR SupraBlock** en `31e131d` (fija la `v0.1.17`; con `--dev-core` y este árbol por delante en `PYTHONPATH`, sin
+  tocar su `.venv`): 1460 pasados, 1 fallo. El fallo es `test_report_api.py`, que busca «OGR-CoreBlock 0.1.17» en su
+  informe: la versión subió a 0.1.18 durante la corrida. Se va al fijar esta etiqueta.
+- **OGR InfraBlock**: no se probó contra ella, por decisión de la propietaria (2026-12-18): las dos peticiones son de
+  OGR SupraBlock y OGR InfraBlock tiene cambios a medias en su árbol (su R01-02), que hacen fallar 3 de sus tests de
+  segmentos y escalado sin relación con esta versión. La recibe con la etiqueta; lo que puede notar es lo de
+  `ValueBox` de abajo.
+
+- Spec 014, cambio del 2026-12-18 (su R01-24): **un halo del color del fondo detrás de los rótulos de la
+  estereográfica**, de 2,5 px alrededor de las letras, en la pantalla, el PNG, el SVG y el portapapeles: un rótulo
+  cruzado por un círculo máximo de su mismo color se lee, y el círculo se sigue viendo a sus lados. Los rótulos se
+  pintan en un píxel entero (antes, en uno fraccionario que Qt redondeaba). En el SVG el halo es un trazado y el
+  rótulo sigue siendo texto.
+- Spec 016, cambio del 2026-12-18 (su R01-29, RF-2): **`ValueBox` deja en el cuadro el número fuera de rango que
+  se escribió**, con su borde rojo y su motivo, al salir del cuadro o con Intro (antes volvía al último valor
+  aceptable: «-20» → «4°», «150» → «15°»). `value()` e `internal_value()` dan ese número mientras siga escrito: un
+  programa que lea un cuadro sin mirar `invalid_reason()` verá lo escrito, no el último valor aceptable. Las
+  flechas y la rueda siguen sin salir del rango, y `set_internal` y `set_range` siguen recortando a él.
+
 ## v0.1.17 — 2026-12-18 — compatible
 
 Compatible: una norma predefinida más y un argumento opcional en cinco piezas de `ui`; ningún cálculo cambia.

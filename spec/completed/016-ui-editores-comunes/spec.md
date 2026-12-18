@@ -42,7 +42,9 @@ partes se hacen juntas.
 La necesitan (dependencia dura): I-004, I-009, I-012, S-003, S-009, S-012 (roadmap de Block; coincide
 con esta tabla).
 
-Última reevaluación: 2026-12-17, para el cambio del 2026-12-17 (2) (contra `ui/editors/standards.py` y `ui/editors/bolts.py` en la `v0.1.16` y cómo los crean los dos programas); sus dependencias siguen hechas y no necesita nada nuevo de OGR-GUI. La anterior, 2026-12-07 (`/sdd-clarify` contra C-002, C-005, C-008, C-009, C-010 y C-012, todas
+Última reevaluación: 2026-12-18, para el cambio del 2026-12-18 (contra `ui/editors/fields.py` en la `v0.1.17`,
+`NumberBox` de OGR-GUI `v0.2.4` y los editores del núcleo que leen sus cajas); sus dependencias siguen hechas y no
+necesita nada nuevo de OGR-GUI. La anterior, 2026-12-17, para el cambio del 2026-12-17 (2) (contra `ui/editors/standards.py` y `ui/editors/bolts.py` en la `v0.1.16` y cómo los crean los dos programas); sus dependencias siguen hechas y no necesita nada nuevo de OGR-GUI. La anterior, 2026-12-07 (`/sdd-clarify` contra C-002, C-005, C-008, C-009, C-010 y C-012, todas
 hechas —`StrengthModel`, `MODELS`, `WAVINESS`, `strength_curve` e `instantaneous`; `BoltType`,
 `BOLT_TYPES`, `BOLT_PARAMETERS`, `force_diagram`, `EfficiencyMethod` y los valores por defecto de la
 gunita; `DesignStandard`, `STANDARDS`, `FACTORS` y `StandardsFile`; `Distribution`, `DISTRIBUTIONS`,
@@ -552,6 +554,43 @@ textos: la ayuda de cada fila es su texto; al elegir una fila, la línea dice el
 la fila sin ayuda y la línea vacía; al cambiar de idioma la función se vuelve a llamar y la línea cambia; en la
 pestaña de bulones, las tres filas de anclajes. El diálogo de normas, con el texto más largo de los que pasará
 OGR SupraBlock (su `R01-20_plan.md`), no es más ancho que sin textos y cabe en 1366 × 768.
+
+## Cambio 2026-12-18: el número fuera de rango se queda en el cuadro (RF-37)
+
+[PEDIDO 2026-12-18 por OGR SupraBlock (su R01-29, RF-2, «buzamiento negativo de la cara superior»), en
+`../../Promps/2026_12_18_suprablock_pide_coreblock_numero_fuera_de_rango.md`; copia a OGR InfraBlock, que lo recibe
+con la etiqueta. Encargado por la propietaria el 2026-12-18: «realiza los cambios necesarios para integrarlos».]
+
+`ValueBox` decía bien que un número estaba fuera de rango mientras se escribía (RF-2), pero al salir del cuadro, o
+con Intro, el texto cambiaba a otro valor: «-20» en un buzamiento de 0°–90° con 4° volvía a «4°» con el motivo
+«Must be 0° or greater» aún puesto, y «150» con Intro se quedaba en «15°», el último número aceptable al teclear,
+sin motivo. Reproducido aquí con la `v0.1.17`. El rango de Qt era el del dominio: Qt da por intermedio un número
+fuera de él y, al perder el foco, pone el último valor aceptable con las señales bloqueadas.
+
+- **RF-37** (evento): CUANDO un cuadro numérico pierda el foco o reciba Intro con un número bien escrito fuera de
+  su rango, EL SISTEMA dejará en el cuadro el número escrito, con su borde rojo y su motivo, y el cuadro dará ese
+  número (no otro) mientras siga escrito; el diálogo seguirá sin dejar aceptar ni aplicar (RF-2).
+- Lo demás no cambia: las flechas y la rueda no salen del rango (desde un número fuera de él vuelven a su
+  extremo); un valor puesto por el programa (`set_internal`, `set_range`) se recorta al rango; Escape deshace lo
+  escrito desde que se entró en el cuadro (B8); un texto que no es un número se dice como antes.
+
+Decisiones del cambio:
+
+- **El rango de Qt amplio (±10¹⁵, el de los extremos infinitos) y el dominio solo en la comprobación**, como
+  proponía la petición. Las flechas, la rueda y las cargas recortan al dominio por su cuenta, y la flecha se pone
+  gris en el extremo. Descartado: cambiar el modo de corrección de Qt (`correctionMode`), que solo sabe volver al
+  valor anterior o al extremo más cercano; ninguno de los dos es lo escrito.
+- **Lo que el cuadro da es lo escrito, también fuera de rango.** Un editor que lea un cuadro con motivo recibe ese
+  número: los del núcleo comprueban el motivo antes de aplicar (RF-2), y sus gráficas toleran el valor (probado
+  escribiendo ±10⁶, −0,5 y 0 en todos los cuadros de los siete diálogos, con cada opción de sus desplegables: ninguna
+  excepción). Un programa que lea un cuadro sin mirar su motivo verá ahora el número escrito en vez del último
+  aceptable.
+- Compatible: no cambia ningún nombre. Dependencias sin cambio.
+
+Validación: con teclas reales, fuera de pantalla: «-20» y salir del cuadro deja «-20°» con «Must be 0° or
+greater» y OK y Aplicar en gris; «150» e Intro, «150°» con «Must be 90° or less»; un número bueno lo quita todo.
+La flecha arriba en 90° se queda en 90° (gris); una carga de 120° en 0°–90° enseña y da 90°; Escape vuelve a 4°;
+un extremo abierto (φ < 90°) deja «90°» con «Must be less than 90°». Sin el cambio, los dos tests fallan.
 
 ## Dudas abiertas
 

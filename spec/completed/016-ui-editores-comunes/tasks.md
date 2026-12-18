@@ -375,3 +375,23 @@ corrida final, tras escribir el `CHANGELOG.md` y el roadmap (7 procesos, procesa
 `Passed: 1276  Failed: 1`, el de tiempos de la regla 9 (3,25 s para 319 archivos, < 3 s pedido). Ese test va justo
 en el límite en este equipo (3,10–3,55 s también en el árbol sin estos cambios, el 2026-12-17; repetido ahora:
 3,30, 3,10 y 2,9x s) y no toca nada de este cambio. Veredicto: **completa**.
+
+---
+
+## Cambio del 2026-12-18: el número fuera de rango se queda en el cuadro (RF-37)
+
+Comprobación (regla 10): C-002, C-005, C-008, C-009, C-010 y C-012 siguen hechas; nada nuevo de OGR-GUI.
+
+- [x] **T32** Test primero (`tests/test_ui_editors_fields.py`), con teclas reales: «-20» y salir del cuadro, «150» e
+  Intro, en un cuadro de 0°–90° con 4° dentro de un `EditorDialog`; las flechas, la carga, `set_range`, Escape y
+  el extremo abierto. Luego `ValueBox`: el rango de Qt a ±`_BIG`, `stepBy` y `stepEnabled` en el dominio,
+  `set_internal` que recorta al dominio y no guarda un dato recortado (RF-30). — RF-37, RF-2, B8
+  - Hecho cuando: los dos tests nuevos fallan sin el cambio y pasan con él; los de antes de los editores, sin tocar
+    y en verde; ningún editor del núcleo lanza una excepción con un número fuera de rango en sus cuadros.
+  - Hecho el 2026-12-18. Los dos tests en rojo con el `ValueBox` de la `v0.1.17`. Guion aparte (no versionado):
+    ±10⁶, −0,5 y 0 en cada cuadro de los siete diálogos de editores, con cada opción de sus desplegables (764
+    escrituras): ninguna excepción; solo avisos de desbordamiento de NumPy con b = 10⁶ en la curva potencial, que
+    la gráfica ya trata como curva no válida.
+
+Suite entera (2026-12-18): `Passed: 1280  Failed: 0  Skipped: 0` en paralelo (9 procesos, 1 min 25 s) y en serie
+(2 min 50 s), los 35 de tiempos incluidos.

@@ -330,3 +330,94 @@ def test_the_box_and_the_dialog_load_neither_the_statistics_nor_the_charts():
 
     assert all(getattr(editors, name) is not None for name in editors.__all__)
     assert set(editors.__all__) <= set(dir(editors)) and editors.model.Units is editors.Units
+
+
+# ------------------------------------------------------------ change of 2026-12-18: RF-37
+
+
+def _typed(box, text: str, end) -> None:
+    """``text`` typed key by key over the value of ``box``, entered with a click, then ``end``: the box loses
+    the focus (``None``) or takes a key."""
+
+    from PySide6.QtTest import QTest
+
+    QApplication.sendEvent(box, QFocusEvent(QEvent.FocusIn, Qt.MouseFocusReason))
+    QApplication.processEvents()
+    box.lineEdit().selectAll()
+    QTest.keyClicks(box.lineEdit(), text)
+    if end is None:
+        QApplication.sendEvent(box, QFocusEvent(QEvent.FocusOut, Qt.TabFocusReason))
+    else:
+        QTest.keyClick(box, end)
+    QApplication.processEvents()
+
+
+def test_a_number_out_of_its_range_stays_in_the_box_with_its_reason():
+    """Spec 016, change of 2026-12-18 (OGR SupraBlock, its R01-29, RF-2): «-20» in a box of 0°–90° with 4° came
+    back as 4° on leaving the box, with «Must be 0° or greater» still on; «150» and Enter came back as 15°, the
+    last acceptable number on the way, with no reason. What was written stays, with its reason, and is what the
+    box gives; OK and Apply stay grey."""
+
+    from ogr_coreblock.ui.editors.fields import EditorDialog
+
+    box = _box(quantity=Quantity.ANGLE, minimum=0.0, maximum=90.0)
+    box.set_internal(4.0)
+    dialog = EditorDialog(_Editor(box), "Test")
+    dialog.show()
+    try:
+        _typed(box, "-20", None)
+        assert box.text() == "-20°" and box.internal_value() == -20.0
+        assert box.invalid_reason() == "Must be 0° or greater" and box.toolTip() == "Must be 0° or greater"
+        assert not dialog.buttons.button(QDialogButtonBox.Ok).isEnabled()
+        assert not dialog.buttons.button(QDialogButtonBox.Apply).isEnabled()
+        _typed(box, "150", Qt.Key_Return)
+        assert box.text() == "150°" and box.internal_value() == 150.0
+        assert box.invalid_reason() == "Must be 90° or less" and dialog.reason_label.text() == "Must be 90° or less"
+        assert dialog.isVisible() and not dialog.buttons.button(QDialogButtonBox.Ok).isEnabled()
+        _typed(box, "45", None)  # a good number again: no reason, OK and Apply back
+        assert box.text() == "45°" and box.invalid_reason() == ""
+        assert dialog.buttons.button(QDialogButtonBox.Ok).isEnabled()
+    finally:
+        dialog.close()
+
+
+def test_the_arrows_and_a_load_keep_to_the_range_and_escape_undoes_what_was_written():
+    """Spec 016, change of 2026-12-18: the arrows (and the wheel) and a value set from code still stop at the
+    ends of the range; Escape gives back the value the box had when it was entered (B8); a text that is not a
+    number is said as before."""
+
+    box = _box(quantity=Quantity.ANGLE, minimum=0.0, maximum=90.0)
+    box.set_internal(90.0)
+    box.stepBy(1)
+    assert box.text() == "90°" and box.invalid_reason() == ""
+    assert not box.stepEnabled() & box.StepEnabledFlag.StepUpEnabled  # the up arrow is grey at the end
+    assert box.stepEnabled() & box.StepEnabledFlag.StepDownEnabled
+    box.set_internal(0.0)
+    box.stepBy(-3)
+    assert box.text() == "0°"
+    box.stepBy(2)
+    assert box.text() == "2°" and box.internal_value() == 2.0
+    box.set_internal(120.0)  # a load is cut to the range, and gives what it shows (RF-30)
+    assert box.text() == "90°" and box.internal_value() == 90.0
+    box.set_range(0.0, 45.0)  # a narrower range cuts the value too
+    assert box.text() == "45°" and box.internal_value() == 45.0
+    # from out of the range, the arrows go back inside it
+    _typed(box, "-20", None)
+    box.stepBy(1)
+    assert box.text() == "0°" and box.invalid_reason() == ""
+
+    box.set_internal(4.0)
+    QApplication.sendEvent(box, QFocusEvent(QEvent.FocusIn, Qt.MouseFocusReason))
+    box.lineEdit().setText("-20°")
+    assert box.invalid_reason() == "Must be 0° or greater"
+    assert _key(box, Qt.Key_Escape)
+    assert box.text() == "4°" and box.internal_value() == 4.0 and box.invalid_reason() == ""
+    box.lineEdit().setText("1.2.3°")
+    assert box.invalid_reason() == "Write a number with a decimal point"
+    _key(box, Qt.Key_Escape)
+    assert box.text() == "4°"
+    # an open end: the end itself is out, and stays written with its reason
+    open_end = _box(quantity=Quantity.ANGLE, minimum=0.0, maximum=90.0, include_maximum=False)
+    open_end.set_internal(30.0)
+    _typed(open_end, "90", None)
+    assert open_end.text() == "90°" and open_end.invalid_reason() == "Must be less than 90°"
