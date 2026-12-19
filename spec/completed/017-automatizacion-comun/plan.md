@@ -94,7 +94,10 @@ Archivos:
 - `ogr_coreblock/ui/agent_bridge.py`: `AgentBridge` (RF-48 a RF-53, RF-58).
 - `ogr_coreblock/ui/i18n/es.py`: «Computing» → «Calculando» (RF-53).
 - `pyproject.toml`: el extra `mcp = ["mcp>=2.1,<3"]`, el rango de los dos programas; sin orden de línea
-  propia (cada programa tiene la suya).
+  propia (cada programa tiene la suya). Cambio del 2026-12-19 (decisión de la propietaria, `v0.1.19`):
+  `mcp>=2.1,<2.4`, dentro del rango de los dos programas. La 2.4.0 ya no escribe las claves `title` en el
+  esquema de entrada de una herramienta, y el contrato (RF-46) cambia con ella. Que el contrato no dependa de
+  esas claves sería un cambio de la spec, pendiente.
 - `.github/workflows/tests.yml` y `tests/test_ci.py`: la suite instala `.[gui,mcp]`. El trabajo sin
   extras sigue igual, y allí los tests del SDK se omiten con su motivo.
 - `AGENTS.md`: una fila `ogr_coreblock/automation/` en «Estructura», la de `ui/` cita `agent_bridge` y

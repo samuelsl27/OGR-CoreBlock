@@ -10,6 +10,31 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.19 — 2026-12-19 — compatible
+
+Compatible: sin cambios en `ogr_coreblock`. Sube la fijación de OGR-GUI (aviso de OGR-GUI del 2026-12-19) y
+limita el SDK de MCP a menos de la 2.4.
+
+Probada contra este árbol, con `ogr-gui` `v0.2.5` en el entorno del núcleo:
+
+- **Este repositorio:** 1280 pasados, 0 fallos, en serie, con los 35 tests de tiempos (4 min 11 s).
+- **OGR SupraBlock** y **OGR InfraBlock**: no se probaron contra este árbol. OGR-GUI probó la `v0.2.5` contra este
+  repositorio (`8af9b59`, 1280 de 1280) y contra la corrida en serie de OGR SupraBlock que fallaba (`aae508a`, 216 en
+  verde y 0 en rojo), con su árbol por delante en `PYTHONPATH`.
+
+- **El extra `[gui]` fija `ogr-gui` `v0.2.5`** (antes `v0.2.4`): `ogr_ui.testing.columns.interface_fonts()` carga
+  las letras de Windows cuando falta Segoe UI, aunque qtawesome haya registrado ya sus fuentes de iconos. Arregla el
+  último fallo de orden de OGR SupraBlock (`test_columns.py`, el detector, en serie). Compatible con la `v0.2.4`: no
+  añade nada a la API. Los programas no tienen que cambiar código; OGR SupraBlock, comprobar `test_columns.py` con
+  `--serial`. Para reinstalar el entorno:
+  `python -m pip install --force-reinstall "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.19"`.
+- **El extra `[mcp]` pide `mcp>=2.1,<2.4`** (antes `<3`; decisión de la propietaria del 2026-12-19). La 2.4.0 ya
+  no escribe las claves `title` en el esquema de entrada de cada herramienta (`"title": "Project Id"`,
+  `"title": "undoArguments"`), así que el contrato de `ogr_coreblock.automation.mcp` (spec 017, RF-46) cambiaba con
+  ella y la integración continua, que instala lo último, fallaba en `test_automation_mcp.py`. El rango queda dentro
+  del `mcp>=2.1,<3` de los dos programas: pip instala una 2.3 como mucho. Un programa con la 2.4 en su entorno
+  vuelve a la 2.3 al reinstalar con `[mcp]`.
+
 ## v0.1.18 — 2026-12-18 — compatible
 
 Compatible: ningún nombre público cambia y ningún cálculo cambia. Dos peticiones de OGR SupraBlock; OGR InfraBlock

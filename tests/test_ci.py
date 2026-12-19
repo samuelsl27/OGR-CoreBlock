@@ -82,8 +82,9 @@ def test_a_version_tag_must_match_the_version_of_the_package():
 
 
 def test_the_mcp_extra_is_the_range_of_the_two_programs():
-    # spec 017, plan: the SDK of MCP only in its extra, with the range OGR SupraBlock and OGR InfraBlock pin
+    # spec 017, plan: the SDK of MCP only in its extra, within the range OGR SupraBlock and OGR InfraBlock pin;
+    # below 2.4 since 2026-12-19, because 2.4.0 drops the titles of the input schemas and changes the contract
     text = (WORKFLOW.parent.parent.parent / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'mcp = ["mcp>=2.1,<3"]' in text, text
+    assert 'mcp = ["mcp>=2.1,<2.4"]' in text, text
     dependencies = text.split("dependencies = [", 1)[1].split("]", 1)[0]
     assert "mcp" not in dependencies, dependencies
