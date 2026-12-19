@@ -84,7 +84,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.18`** (2026-12-18) — un halo detrás de los rótulos de la estereográfica (014) y el número fuera de rango
   que se queda en su cuadro (016), dos peticiones de OGR SupraBlock (su R01-24 y su R01-29).
 - **`v0.1.19`** (2026-12-19) — el extra `[gui]` con `ogr-gui` `v0.2.5` (las fuentes de iconos no son letras para
-  `interface_fonts()`, el último fallo de orden de OGR SupraBlock).
+  `interface_fonts()`, el último fallo de orden de OGR SupraBlock), y el extra `[mcp]` por debajo de la 2.4 del
+  SDK, que cambiaba el contrato (017).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
