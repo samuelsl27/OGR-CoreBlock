@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-18): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.17`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-19): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.19`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -83,6 +83,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   aplica» de cada coeficiente en los editores de normas y de bulones (016), petición de OGR SupraBlock (su R01-20).
 - **`v0.1.18`** (2026-12-18) — un halo detrás de los rótulos de la estereográfica (014) y el número fuera de rango
   que se queda en su cuadro (016), dos peticiones de OGR SupraBlock (su R01-24 y su R01-29).
+- **`v0.1.19`** (2026-12-19) — el extra `[gui]` con `ogr-gui` `v0.2.5` (las fuentes de iconos no son letras para
+  `interface_fonts()`, el último fallo de orden de OGR SupraBlock).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 

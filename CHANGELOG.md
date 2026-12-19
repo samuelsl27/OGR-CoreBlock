@@ -10,6 +10,24 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.19 — 2026-12-19 — compatible
+
+Compatible: sin cambios en `ogr_coreblock`; solo sube la fijación de OGR-GUI (aviso de OGR-GUI del 2026-12-19).
+
+Probada contra este árbol, con `ogr-gui` `v0.2.5` en el entorno del núcleo:
+
+- **Este repositorio:** 1280 pasados, 0 fallos, en serie, con los 35 tests de tiempos (4 min 11 s).
+- **OGR SupraBlock** y **OGR InfraBlock**: no se probaron contra este árbol. OGR-GUI probó la `v0.2.5` contra este
+  repositorio (`8af9b59`, 1280 de 1280) y contra la corrida en serie de OGR SupraBlock que fallaba (`aae508a`, 216 en
+  verde y 0 en rojo), con su árbol por delante en `PYTHONPATH`.
+
+- **El extra `[gui]` fija `ogr-gui` `v0.2.5`** (antes `v0.2.4`): `ogr_ui.testing.columns.interface_fonts()` carga
+  las letras de Windows cuando falta Segoe UI, aunque qtawesome haya registrado ya sus fuentes de iconos. Arregla el
+  último fallo de orden de OGR SupraBlock (`test_columns.py`, el detector, en serie). Compatible con la `v0.2.4`: no
+  añade nada a la API. Los programas no tienen que cambiar código; OGR SupraBlock, comprobar `test_columns.py` con
+  `--serial`. Para reinstalar el entorno:
+  `python -m pip install --force-reinstall "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.19"`.
+
 ## v0.1.18 — 2026-12-18 — compatible
 
 Compatible: ningún nombre público cambia y ningún cálculo cambia. Dos peticiones de OGR SupraBlock; OGR InfraBlock
