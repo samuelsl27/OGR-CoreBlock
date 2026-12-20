@@ -19,7 +19,7 @@ import weakref
 
 import shiboken6
 from ogr_ui.disabled_reasons import gate
-from ogr_ui.dialog_size import open_at_content_size
+from ogr_ui.dialog_size import hold_buttons
 from ogr_ui.i18n import on_language_changed, tr
 from ogr_ui.numbers import read_number
 from ogr_ui.themes import theme_color
@@ -283,7 +283,12 @@ class EditorDialog(QDialog):
     emits and closes; Cancel and Escape close without emitting (RF-4: the program applies and can
     undo). While the editor has a bad datum, OK and Apply are grey with the reason in their tooltip and
     under the editor (RF-2, B6). ``title`` gives the title in the active language (a function, so that
-    it follows a change of language; a text is taken as an English key for ``tr()``)."""
+    it follows a change of language; a text is taken as an English key for ``tr()``).
+
+    It opens with its whole content in view, at least 480 × 320 px and no taller than the screen, and cannot be made
+    smaller; then nothing the content does changes its size or moves its buttons: what does not fit scrolls inside
+    :attr:`scroll` (``scroll.widget()`` is :attr:`editor`), and the reason and the buttons stay in view below it
+    (spec 016, change of 2026-12-20, RF-38: ``hold_buttons`` of OGR-GUI)."""
 
     #: the values of the editor, to apply
     applied = Signal(object)
@@ -306,17 +311,12 @@ class EditorDialog(QDialog):
         layout.addWidget(editor, 1)
         layout.addWidget(self.reason_label)
         layout.addWidget(self.buttons)
+        # spec 016, RF-38: the editor in a zone that scrolls, measured with every page of its tabs shown when the
+        # dialog is first shown, and a line kept for the reason; the reason and the buttons outside it
+        self.scroll = hold_buttons(self, editor, QSize(480, 320), reserve=self.reason_label)
         editor.changed.connect(self._gate)
         live(self)
         self.retranslate()
-        self._sized = False
-
-    def showEvent(self, event) -> None:  # noqa: N802 (Qt API)
-        # sized when first shown, once its content is polished: before, a chart or a hidden row asks for less
-        if not self._sized:
-            self._sized = True
-            open_at_content_size(self, self.minimumSizeHint().expandedTo(QSize(480, 320)))
-        super().showEvent(event)
 
     def retranslate(self) -> None:
         self.setWindowTitle(self._title() if callable(self._title) else tr(self._title))

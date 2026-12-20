@@ -395,3 +395,38 @@ Comprobación (regla 10): C-002, C-005, C-008, C-009, C-010 y C-012 siguen hecha
 
 Suite entera (2026-12-18): `Passed: 1280  Failed: 0  Skipped: 0` en paralelo (9 procesos, 1 min 25 s) y en serie
 (2 min 50 s), los 35 de tiempos incluidos.
+
+---
+
+## Cambio del 2026-12-20: diálogos que no cambian de tamaño cuando cambia su contenido (RF-38)
+
+Comprobación (regla 10): C-002, C-005, C-008, C-009, C-010 y C-012 siguen hechas; lo nuevo de OGR-GUI
+(`SteadyScrollArea`, `hold_buttons`) lo trae su `v0.2.6`, que fija el extra `[gui]` desde este cambio (T33).
+
+- [x] **T33** El extra `[gui]` a `ogr-gui` `v0.2.6` (`pyproject.toml`, los dos README) y el `.venv` reinstalado desde
+  la etiqueta. — RF-38 (dependencia)
+  - Hecho cuando: la suite entera en verde con la `v0.2.6`, sin otro cambio.
+  - Hecho el 2026-12-20: 1248 pasados, 0 fallos, sin los de tiempos.
+- [x] **T34** Test primero (`tests/test_ui_editors_steady.py`, el criterio de OGR SupraBlock): los siete diálogos del
+  núcleo, en inglés y en español, al tamaño de apertura y encogidos; abren enteros y de 480 × 320 px como poco; el
+  motivo no mueve OK; la fila de 600 px; el contenido más alto que la pantalla; el tamaño que da el usuario. Luego
+  `EditorDialog` con `hold_buttons(self, editor, QSize(480, 320), reserve=self.reason_label)` y sin
+  `open_at_content_size`. — RF-38
+  - Hecho cuando: los tests fallan sin el cambio y pasan con él; los de antes de los editores, sin tocar y en verde.
+  - Hecho el 2026-12-20. Sin el cambio fallaban seis de ocho: «Propiedades de junta» +140 px de alto encogido con
+    «Power curve», «Grouted dowel» +15 px de ancho al tamaño de apertura, el motivo +164 px, la fila de 600 px y el
+    contenido más alto que la pantalla. El de «Propiedades de junta» tan ancha como tras enseñar sus pestañas y el del
+    tamaño que da el usuario ya pasaban: quedan para que no vuelva.
+
+### Validación del cambio del 2026-12-20
+
+S `test_ui_editors_steady.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-38 | S `test_no_dialog_changes_its_size_nor_moves_ok_through_its_options`, `test_no_dialog_changes_its_size_nor_moves_ok_in_spanish` | pasa |
+| RF-38 | S `test_every_dialog_opens_whole_at_least_480_by_320_and_cannot_be_made_smaller`, `test_joint_properties_open_as_wide_as_after_showing_every_tab`, `test_the_size_the_user_gives_is_kept_through_the_options` | pasa |
+| RF-38, RF-2 | S `test_the_reason_of_a_bad_datum_leaves_the_buttons_where_they_were` | pasa |
+| RF-38 | S `test_a_content_that_no_longer_fits_scrolls_and_the_buttons_stay`, `test_a_content_taller_than_the_screen_opens_inside_it_with_a_scroll_bar` | pasa |
+
+Fuera de este cambio, como dice la spec: el mínimo de `JointPropertiesEditor` antes de enseñarse.

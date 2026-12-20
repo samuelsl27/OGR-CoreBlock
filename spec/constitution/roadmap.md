@@ -315,6 +315,10 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-18 **implementado** (T32, RF-37; petición de OGR SupraBlock, su R01-29, RF-2): un número
   fuera de rango se queda escrito en el cuadro, con su motivo, al salir de él o con Intro; compatible, publicado en
   la `v0.1.18`.
+  Cambio del 2026-12-20 **implementado** (T33–T34, RF-38; petición de OGR SupraBlock, su R01-39, punto 2, tras la
+  `v0.2.6` de OGR-GUI): `EditorDialog` mete su editor en la zona desplazable de OGR-GUI (`hold_buttons`) y ningún
+  diálogo de editor cambia de tamaño ni mueve OK cuando cambia su contenido; el extra `[gui]`, en `ogr-gui` `v0.2.6`.
+  Sin publicar.
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;

@@ -42,7 +42,10 @@ partes se hacen juntas.
 La necesitan (dependencia dura): I-004, I-009, I-012, S-003, S-009, S-012 (roadmap de Block; coincide
 con esta tabla).
 
-Última reevaluación: 2026-12-18, para el cambio del 2026-12-18 (contra `ui/editors/fields.py` en la `v0.1.17`,
+Última reevaluación: 2026-12-20, para el cambio del 2026-12-20 (contra `EditorDialog` de `ui/editors/fields.py` en la
+`v0.1.21`, `ogr_ui.dialog_size` de OGR-GUI `v0.2.6` —`SteadyScrollArea` y `hold_buttons`, su spec 012— y las copias
+locales de los dos programas); sus dependencias siguen hechas, y lo nuevo de OGR-GUI lo trae la `v0.2.6`, que fija
+desde este cambio el extra `[gui]`. La anterior, 2026-12-18, para el cambio del 2026-12-18 (contra `ui/editors/fields.py` en la `v0.1.17`,
 `NumberBox` de OGR-GUI `v0.2.4` y los editores del núcleo que leen sus cajas); sus dependencias siguen hechas y no
 necesita nada nuevo de OGR-GUI. La anterior, 2026-12-17, para el cambio del 2026-12-17 (2) (contra `ui/editors/standards.py` y `ui/editors/bolts.py` en la `v0.1.16` y cómo los crean los dos programas); sus dependencias siguen hechas y no necesita nada nuevo de OGR-GUI. La anterior, 2026-12-07 (`/sdd-clarify` contra C-002, C-005, C-008, C-009, C-010 y C-012, todas
 hechas —`StrengthModel`, `MODELS`, `WAVINESS`, `strength_curve` e `instantaneous`; `BoltType`,
@@ -591,6 +594,47 @@ Validación: con teclas reales, fuera de pantalla: «-20» y salir del cuadro de
 greater» y OK y Aplicar en gris; «150» e Intro, «150°» con «Must be 90° or less»; un número bueno lo quita todo.
 La flecha arriba en 90° se queda en 90° (gris); una carga de 120° en 0°–90° enseña y da 90°; Escape vuelve a 4°;
 un extremo abierto (φ < 90°) deja «90°» con «Must be less than 90°». Sin el cambio, los dos tests fallan.
+
+## Cambio 2026-12-20: diálogos que no cambian de tamaño cuando cambia su contenido (RF-38)
+
+[PEDIDO 2026-12-19 por OGR SupraBlock (su R01-39, «los diálogos cambian de alto y el botón OK se mueve», prioridad
+baja), en `../../Promps/2026_12_19_suprablock_pide_ogr_gui_y_coreblock_dialogos_que_no_cambian_de_alto.md`, punto 2;
+el punto 1 lo hizo OGR-GUI en su `v0.2.6` (aviso `../../Promps/2026_12_20_ogr_gui_avisa_coreblock_v0.2.6.md`). OGR
+InfraBlock tiene el mismo defecto. Blanda: los dos programas lo arreglan con una copia local. Encargado por la
+propietaria el 2026-12-20: «Si empieza».]
+
+Un diálogo de Qt toma como mínimo el de su contenido y crece si ese mínimo pasa de su tamaño. `EditorDialog` ponía
+el editor directamente en su diseño y se abría con `open_at_content_size`: cuando aparece una fila (otro criterio,
+otro tipo de bulón), una nota o el motivo de un dato no válido, el diálogo se alargaba o se ensanchaba y OK se movía
+bajo el puntero. OGR SupraBlock midió con la `v0.1.19`: «Propiedades de bulón» encogido a su mínimo, +156 px de alto al
+elegir uno definido por el usuario; «Propiedades de junta», +140 px; «Cable», +15 px de ancho al tamaño de apertura;
+el motivo de un dato no válido, +6 px. `JointPropertiesEditor` pide además +646 px de ancho mínimo la primera vez
+que se enseña (medido aquí el 2026-12-20, fuera de pantalla).
+
+- **RF-38** (ubicuo): EL SISTEMA abrirá cada diálogo de editor (`EditorDialog` y los suyos) con su contenido entero
+  a la vista, al menos de 480 × 320 px y no más alto que la pantalla, y no lo dejará hacer más pequeño que eso;
+  después, lo que cambie el contenido (pestañas, listas, casillas, opciones, una fila nueva, una nota, el motivo de
+  un dato no válido, el idioma) no cambiará el tamaño del diálogo ni moverá sus botones: lo que no quepa se
+  desplazará dentro de la zona del editor, y el motivo y los botones seguirán siempre a la vista, fuera de ella.
+
+Decisiones del cambio:
+
+- **La pieza de OGR-GUI**, `hold_buttons(self, editor, QSize(480, 320), reserve=self.reason_label)`, en lugar de
+  `open_at_content_size` al enseñarse. Mide con cada página de las pestañas enseñada (lo que necesita
+  `JointPropertiesEditor`), fija el mínimo en el del contenido entero y reserva una línea para el motivo al abrir.
+  Descartado: copiar la subclase de OGR SupraBlock: sería la tercera copia de lo que ya está en OGR-GUI.
+- **`dialog.editor` sigue siendo el editor**; la zona es `dialog.scroll` (`dialog.scroll.widget()` es el editor).
+- **Fuera de este cambio: el mínimo de `JointPropertiesEditor` antes de enseñarse** (+646 px). Con la pieza ya no
+  ensancha el diálogo; arreglarlo en su origen sería otro cambio de esta spec, pendiente del OK de la propietaria.
+- Compatible: no cambia ningún nombre; un programa que todavía mete el editor en su propia zona (las copias locales)
+  tiene que quitarla al subir la etiqueta, porque una segunda zona en el mismo diálogo es un `ValueError` de OGR-GUI.
+
+Validación: los siete diálogos del núcleo, en inglés y en español, con la letra de la interfaz: al recorrer sus
+pestañas, listas, casillas y opciones, el tamaño del diálogo y el sitio de OK no cambian, al tamaño de apertura y
+encogido a su mínimo; abren sin barra y encogidos al máximo el contenido sigue entero a la vista; el motivo de un dato
+no válido aparece sin mover OK. Un editor con una fila de 600 px que aparece en el diálogo encogido da una barra, OK
+no se mueve y la fila se alcanza desplazando; un contenido más alto que la pantalla abre dentro de ella con la barra.
+«Propiedades de junta» abre tan ancho como queda después de enseñar todas sus pestañas.
 
 ## Dudas abiertas
 

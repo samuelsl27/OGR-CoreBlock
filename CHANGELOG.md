@@ -10,6 +10,17 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- **El extra `[gui]` fija `ogr-gui` `v0.2.6`** (antes `v0.2.5`; aviso de OGR-GUI del 2026-12-20). Compatible con la
+  `v0.2.5`: trae `ogr_ui.dialog_size.SteadyScrollArea` y `hold_buttons`, y `apply_theme` dice a Qt el esquema de color
+  del tema (`ogr_ui.themes.forget_color_scheme` lo devuelve al sistema): con el estilo de Windows 11, la casilla sin
+  marcar del tema oscuro pasa de un contraste de 1,33 a 6,09.
+- Spec 016, cambio del 2026-12-20 (petición de OGR SupraBlock, su R01-39, punto 2): **los diálogos de los editores no
+  cambian de tamaño ni mueven OK cuando cambia su contenido.** `EditorDialog` mete su editor en la zona desplazable de
+  OGR-GUI (`dialog.scroll`, cuyo `widget()` es `dialog.editor`), con el motivo y los botones fuera, siempre a la vista;
+  abre con el contenido entero (al menos 480 × 320 px, no más alto que la pantalla) y no se puede hacer más pequeño.
+  Ya no llama a `open_at_content_size`. **Un programa que mete el editor de un `EditorDialog` en su propia zona (las
+  copias locales de OGR SupraBlock e InfraBlock) tiene que quitarla**: OGR-GUI no deja poner dos en el mismo diálogo.
+
 ## v0.1.21 — 2026-12-20 — compatible
 
 Compatible: dos nombres públicos nuevos, ninguno cambia y ningún cálculo cambia. Una petición de OGR SupraBlock; OGR
