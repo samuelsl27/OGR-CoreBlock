@@ -539,3 +539,5 @@ S `test_ui_view3d_scene.py`.
 | RF | Tests | Resultado |
 |---|---|---|
 | RF-41 | S `test_a_block_face_in_the_plane_of_the_context_is_drawn_in_front_of_it` | verde |
+
+Publicado en la `v0.1.20` (2026-12-20, PR #77 y #78).

@@ -10,6 +10,25 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.20 — 2026-12-20 — compatible
+
+Compatible: ningún nombre público cambia y ningún cálculo cambia. Una petición de OGR SupraBlock; OGR InfraBlock la
+recibe con la etiqueta, sin cambios propios.
+
+Probada contra este árbol, con el equipo ocupado al 50–85 % por otras sesiones:
+
+- **Este repositorio:** en serie, 1273 pasados y 8 fallos: 2 del número de versión antes de escribir esta sección y
+  de reinstalar el paquete, y 6 tests de tiempos (geometría, resistencia, regla 9 y el arrastre de la estereográfica)
+  que la `v0.1.19` publicada también falla hoy en este equipo, con el mismo código en esos módulos. La integración
+  continua (sin tiempos) en verde en Ubuntu y Windows, Python 3.11 a 3.13 (PR #77).
+- **OGR SupraBlock** en `fdacb55` con su árbol de trabajo a medias (rama `feat-020-021-icon-and-installers`; con
+  `--dev-core` y este árbol por delante en `PYTHONPATH`, sin tocar su `.venv`, sin tiempos): 1516 pasados, 5 fallos.
+  Ninguno de la vista 3D: `test_report_api.py` busca «OGR-CoreBlock 0.1.19» (se va al fijar esta etiqueta), y
+  `test_packaging.py` (3) y `test_i18n.py` vienen de sus cambios sin commit. Sus tests de R01-38 en verde, también el
+  que pinta.
+- **OGR InfraBlock** en `20aa090` con cambios sin commit en su árbol (igual, `--dev-core`, sin tiempos): 1168
+  pasados, 0 fallos.
+
 - Spec 015, cambio del 2026-12-20 (petición de OGR SupraBlock, su R01-38): **la cara de un bloque se dibuja delante
   de una superficie del contexto que está en su mismo plano** (la cara del talud, el terreno, la freática por él, la
   pared de una excavación). Antes las dos profundidades empataban y cada píxel elegía: la cara salía con dos tonos,
