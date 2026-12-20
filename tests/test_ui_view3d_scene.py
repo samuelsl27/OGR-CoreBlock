@@ -307,3 +307,84 @@ def test_a_block_face_in_the_plane_of_the_context_is_drawn_in_front_of_it():
                 assert differ.sum() < 0.005 * inside.sum(), (size, field, trend, int(differ.sum()), int(inside.sum()))
     finally:
         scene.close()
+
+
+# ------------------------------------------------------------ RF-15: a frozen program asks itself (change of 2026-12-20 (2))
+
+_STATE = ("_AVAILABLE", "_RENDERER", "_REASON", "_OIT")
+
+
+def _asked(frozen, command):
+    """What :func:`scene._probe` concludes from ``command``, with the state of the process put back."""
+
+    from ogr_coreblock.ui.view3d import scene
+
+    saved = {name: getattr(scene, name) for name in _STATE}
+    try:
+        scene._probe(frozen=frozen, command=command)
+        return {name: getattr(scene, name) for name in _STATE}
+    finally:
+        for name, value in saved.items():
+            setattr(scene, name, value)
+
+
+def _child(code):
+    import sys
+
+    return [sys.executable, "-c", code]
+
+
+def test_a_frozen_program_asks_a_child_and_reads_its_report_not_this_process():
+    """The child of a frozen program writes its answer to the report it is given (it has no standard output);
+    one that says it cannot paint, or that ends without a word (the crash it was there to keep away), leaves the
+    view without VTK and with a reason. The report and its folder go."""
+
+    import os
+    import subprocess
+    import sys
+    import tempfile
+
+    from ogr_coreblock.ui.view3d import scene
+
+    said = _asked(True, _child("import sys; open(sys.argv[1], 'w').write('VTK said things\\nok 0 Some card\\n')"))
+    assert said == {"_AVAILABLE": True, "_RENDERER": "Some card", "_REASON": "", "_OIT": False}, said
+    said = _asked(True, _child("import sys; open(sys.argv[1], 'w').write('VTK has no OpenGL 3.2 off screen here\\n');"
+                               " raise SystemExit(1)"))
+    assert said["_AVAILABLE"] is False and said["_REASON"] == "VTK has no OpenGL 3.2 off screen here", said
+    said = _asked(True, _child("import os; os._exit(5)"))
+    assert said["_AVAILABLE"] is False and said["_REASON"] == "(5, '0x5')", said
+    said = _asked(True, ["no-such-program-here"])
+    assert said["_AVAILABLE"] is False and said["_REASON"], said
+    # the report is the last argument; it and its folder are gone afterwards
+    with tempfile.TemporaryDirectory() as folder:
+        where = os.path.join(folder, "where.txt")
+        _asked(True, _child("import sys; open(sys.argv[1], 'w').write(sys.argv[2])") + [where])
+        with open(where, encoding="utf-8") as kept:
+            report = kept.read()
+    assert report.endswith("probe.txt") and not os.path.exists(report) and not os.path.exists(os.path.dirname(report))
+    # by default, the program itself with the option: never the in-process test of before
+    seen = []
+    run = subprocess.run
+    subprocess.run = lambda args, **kwargs: seen.append(list(args)) or subprocess.CompletedProcess(args, 1, "", "")
+    try:
+        _asked(True, None)
+    finally:
+        subprocess.run = run
+    assert seen and seen[0][:2] == [sys.executable, scene.PROBE_OPTION] and len(seen[0]) == 3, seen
+
+
+def test_the_child_of_a_frozen_program_says_what_the_child_of_python_says_here():
+    """``probe_main`` runs the same test as the child of Python (``PROBE``): here, both give the same answer,
+    whether VTK paints or not. A test that stops with a reason or with an error gives it to the parent."""
+
+    from ogr_coreblock.ui.view3d import PROBE_OPTION, probe_main  # noqa: F401  (the public names)
+
+    main = ("import sys\nfrom ogr_coreblock.ui.view3d import scene\n{}\n"
+            "raise SystemExit(scene.probe_main(sys.argv[1]))")
+    frozen = _asked(True, _child(main.format("")))
+    python = _asked(False, None)
+    assert frozen == python, (frozen, python)
+    said = _asked(True, _child(main.format("scene.PROBE = 'raise SystemExit(\"no OpenGL in this test\")'")))
+    assert said["_AVAILABLE"] is False and said["_REASON"] == "no OpenGL in this test", said
+    said = _asked(True, _child(main.format("scene.PROBE = '1 / 0'")))
+    assert said["_AVAILABLE"] is False and "ZeroDivisionError" in said["_REASON"], said

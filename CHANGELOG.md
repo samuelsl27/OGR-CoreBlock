@@ -10,6 +10,13 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 015, cambio del 2026-12-20 (2) (petición de OGR SupraBlock, su spec 021, RF-20): **un programa congelado
+  pregunta a un proceso hijo si VTK dibuja**, como con pip. Antes lo preguntaba en su propio proceso, y en un Windows
+  sin OpenGL 3.2 el ejecutable de OGR SupraBlock se cerraba al pintar la vista 3D. Ahora se lanza a sí mismo con
+  `--opengl-probe INFORME` (`ogr_coreblock.ui.view3d.PROBE_OPTION`). **Un programa con ejecutable tiene que atender
+  esa opción** antes que nada en su `__main__`: `raise SystemExit(probe_main(argv[2]))` con
+  `ogr_coreblock.ui.view3d.probe_main`. Compatible: dos nombres nuevos; fuera de un ejecutable nada cambia.
+
 ## v0.1.20 — 2026-12-20 — compatible
 
 Compatible: ningún nombre público cambia y ningún cálculo cambia. Una petición de OGR SupraBlock; OGR InfraBlock la

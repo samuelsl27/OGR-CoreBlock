@@ -20,13 +20,14 @@ from .model import (
     View3DData,
     View3DOptions,
 )
-from .scene import rendering_available, set_rendering_allowed
+from .scene import PROBE_OPTION, probe_main, rendering_available, set_rendering_allowed
 from .widget import View3DWidget
 
 __all__ = [
     "Arrows3D",
     "Block3D",
     "Handle3D",
+    "PROBE_OPTION",
     "ScalarField3D",
     "Segments3D",
     "Surface3D",
@@ -34,6 +35,7 @@ __all__ = [
     "View3DData",
     "View3DOptions",
     "View3DWidget",
+    "probe_main",
     "rendering_available",
     "set_rendering_allowed",
 ]
