@@ -599,6 +599,9 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.ui.view3d.ScalarField3D", "type"),
     Entry("ogr_coreblock.ui.view3d.rendering_available", "type"),
     Entry("ogr_coreblock.ui.view3d.set_rendering_allowed", "type"),
+    # change of 2026-12-20 (2) of spec 015 (RF-15): the child with which a frozen program is asked
+    Entry("ogr_coreblock.ui.view3d.PROBE_OPTION", "constant"),
+    Entry("ogr_coreblock.ui.view3d.probe_main", "type"),
     Entry("ogr_coreblock.ui.colours.BLOCK_PALETTE", "constant"),
     # change of 2026-12-15 (2) of spec 016: the palette without Qt, for the core of a program
     Entry("ogr_coreblock.colours.BLOCK_PALETTE", "constant"),

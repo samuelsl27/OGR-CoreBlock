@@ -287,6 +287,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-20 **implementado** (T47, RF-41; petición de OGR SupraBlock, su R01-38; copia a OGR
   InfraBlock): la cara de un bloque se dibuja delante de una superficie del contexto que está en su mismo plano
   (antes, dentada o rayada según el lado); compatible, publicado en la `v0.1.20` (PR #77 y #78).
+  Cambio del 2026-12-20 (2) **implementado** (T48, RF-15; petición de OGR SupraBlock, su spec 021, RF-20): un
+  programa congelado pregunta a un proceso hijo, el propio ejecutable con `--opengl-probe`, si VTK dibuja
+  (`PROBE_OPTION`, `probe_main`); compatible, sin publicar.
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de

@@ -20,6 +20,9 @@
 >
 > Cambio del 2026-12-20 (RF-41 nuevo: la cara de un bloque delante de una superficie del contexto en su mismo
 > plano, petición de OGR SupraBlock, su R01-38): **implementado** el mismo día (T47) y publicado en la `v0.1.20` (PR #77 y #78).
+>
+> Cambio del 2026-12-20 (2) (RF-15 ampliado: un programa congelado pregunta a un proceso hijo si VTK dibuja, petición
+> de OGR SupraBlock, su spec 021, RF-20): **implementado** el mismo día (T48), sin publicar.
 
 ## Dependencias
 
@@ -70,7 +73,8 @@ resueltas en «Decisiones de la reevaluación del 2026-12-11» del cambio.
 
 Última reevaluación: 2026-12-20, para el cambio del mismo día (contra `Scene._build` de `ui/view3d/scene.py` en la
 `v0.1.19`, y cómo entregan el contexto OGR SupraBlock, la roca y la freática, y OGR InfraBlock, la excavación). C-004
-sigue hecha; no necesita nada nuevo de OGR-GUI.
+sigue hecha; no necesita nada nuevo de OGR-GUI. Para el cambio del 2026-12-20 (2), el mismo día: contra `_probe` de
+`scene.py` en la `v0.1.20` y la copia local de OGR SupraBlock (`gui/opengl_probe.py`, su spec 021).
 
 ## Contexto y objetivo
 
@@ -847,6 +851,48 @@ comparte con él la cara superior y una lateral; ocho giros en perspectiva; dent
 borde de 2 px), la imagen igual, ±8 niveles en el 99,5 % de los píxeles, a la de la misma escena sin esas caras del
 contexto. A 1 m, a 1000 m y con un campo por vértice en el contexto. Sin el cambio, del 31 al 99,9 % de los píxeles
 difieren según el lado.
+
+## Cambio 2026-12-20 (2): un programa congelado pregunta a un proceso hijo si VTK dibuja (RF-15)
+
+[PEDIDO 2026-12-20 por OGR SupraBlock (su spec 021, RF-20: la v0.1.0 con ejecutable e instaladores de Windows), en
+`../../Promps/2026_12_20_suprablock_pide_coreblock_prueba_de_opengl_congelado.md`; copia a OGR InfraBlock, que lo
+necesitará cuando tenga ejecutable. Blanda: SupraBlock lo resuelve en local. Encargado por la propietaria el
+2026-12-20: «solventa la nueva petición para CoreBlock».]
+
+RF-15 pregunta a un proceso hijo de Python si VTK dibuja fuera de pantalla, porque en un ordenador sin OpenGL 3.2 VTK
+puede decir que lo tiene y luego terminar el proceso al pintar. Un programa congelado (PyInstaller, `sys.frozen`) no
+tiene intérprete, y la vista lo preguntaba en el propio proceso (`SupportsOpenGL()`). Ahí pasó lo que la prueba quería
+evitar: el ejecutable de OGR SupraBlock se cerró con `0xC0000005` al pintar la vista 3D en el Windows de la integración
+continua de GitHub, donde con pip la vista dice que no puede arrancar.
+
+- **RF-15** (no deseado), ampliado: también en un programa congelado, EL SISTEMA preguntará a un proceso hijo si VTK
+  dibuja: el propio ejecutable con la opción `--opengl-probe` (`PROBE_OPTION`) y un archivo de informe, donde el hijo
+  escribe lo que dice la prueba de siempre. Si el hijo no dice que dibuja, o termina sin decir nada, la vista enseña
+  el mensaje de RF-15, sin cerrar el programa.
+- **El programa**, para que haya ese hijo: cuando sus argumentos sean `[PROBE_OPTION, informe]`, llamará antes de nada
+  (antes de su instancia única y de su ventana) a `ogr_coreblock.ui.view3d.probe_main(informe)` y terminará con lo que
+  devuelva (0 si dibuja, 1 si no). Un programa congelado que no lo haga se abriría otra vez como hijo; no hay forma de
+  que el núcleo lo evite, por eso es parte de la interfaz pública y se dice en el aviso de la versión.
+
+Decisiones del cambio:
+
+- **El propio ejecutable como hijo, con una opción y un archivo**, como lo propuso SupraBlock y como lo tiene ya en
+  local. El informe va a un archivo porque un ejecutable sin consola no tiene salida estándar; el archivo y su carpeta
+  temporal se borran al leerlo. Descartado: seguir preguntando en el propio proceso: es el cierre que la prueba
+  existe para evitar. Descartado: que cada programa lo resuelva solo: los dos tendrían la misma copia.
+- **La misma prueba** (`PROBE`) en los dos hijos, el de Python y el del ejecutable: el informe dice lo mismo
+  («ok», el modo de transparencias y el renderizador), así que la vista elige igual la transparencia.
+- **Sin palabra, el código de salida** en las dos formas (decimal y hexadecimal, `0xc0000005` es una violación de
+  acceso en Windows), para el registro; nunca para el usuario, que lee el mensaje de la vista.
+- Compatible: dos nombres nuevos (`PROBE_OPTION`, `probe_main`), ninguno cambia. Fuera de un programa congelado nada
+  cambia. OGR SupraBlock puede quitar su copia (`gui/opengl_probe.py` y sus dos llamadas) y llamar a `probe_main`
+  desde su `__main__` con la opción del núcleo.
+
+Validación: con hijos simulados, un programa congelado lee el informe del hijo y no pregunta en su proceso: «ok»
+deja la vista con VTK, su renderizador y su modo de transparencias; un hijo que dice por qué no, o que termina sin
+decir nada (`os._exit(5)`), la deja sin VTK y con su motivo; el informe y su carpeta se borran; por defecto el hijo es
+`[sys.executable, "--opengl-probe", informe]`. Y con `probe_main` como hijo de verdad, la respuesta en este equipo es
+la misma que la del hijo de Python; una prueba que se para con un motivo o con un error se lo da al padre.
 
 ## Dudas abiertas
 

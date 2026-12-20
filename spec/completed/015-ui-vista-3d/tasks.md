@@ -541,3 +541,24 @@ S `test_ui_view3d_scene.py`.
 | RF-41 | S `test_a_block_face_in_the_plane_of_the_context_is_drawn_in_front_of_it` | verde |
 
 Publicado en la `v0.1.20` (2026-12-20, PR #77 y #78).
+
+## Cambio del 2026-12-20 (2): un programa congelado pregunta a un proceso hijo si VTK dibuja (RF-15)
+
+Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+- [x] **T48** Test primero (`tests/test_ui_view3d_scene.py`): con hijos simulados, el programa congelado lee el informe
+  (ok, sin OpenGL, sin palabra, un programa que no existe), lo borra con su carpeta y por defecto se lanza a sí mismo
+  con `--opengl-probe`; `probe_main` como hijo da lo mismo que el hijo de Python y pasa al padre el motivo de una
+  prueba que se para o que falla. Luego `PROBE_OPTION`, `probe_main` y el camino congelado de `_probe`, con los dos
+  nombres en `ogr_coreblock.ui.view3d` y en `public.py`. — RF-15
+  - Hecho cuando: los tests fallan sin el cambio y pasan con él; los de antes de la vista, sin tocar y en verde.
+  - Hecho el 2026-12-20. En la integración continua de Windows (sin OpenGL 3.2) los dos hijos se caen dentro de VTK y
+    el padre sigue: los dos dejan la vista sin VTK, cada uno con su motivo; el test compara la respuesta, no el motivo.
+
+### Validación del cambio del 2026-12-20 (2)
+
+S `test_ui_view3d_scene.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-15 | S `test_a_frozen_program_asks_a_child_and_reads_its_report_not_this_process`, `test_the_child_of_a_frozen_program_says_what_the_child_of_python_says_here` | verde |

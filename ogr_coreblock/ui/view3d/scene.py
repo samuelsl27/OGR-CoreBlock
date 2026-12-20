@@ -133,38 +133,97 @@ _RENDERER = ""
 _REASON = ""
 _OIT = True
 
+#: the option with which a frozen program runs itself as the child of :func:`_probe` (change of 2026-12-20
+#: (2), RF-15): ``program --opengl-probe REPORT``; the program hands it to :func:`probe_main` before anything else
+PROBE_OPTION = "--opengl-probe"
+#: how long the child may take (s): VTK starts in it
+PROBE_TIMEOUT = 120.0
 
-def _probe() -> None:
-    """Ask a child process whether VTK paints off screen (RF-15). In this process it cannot be asked:
-    on a computer without OpenGL 3.2 VTK may say it has it and then end the process when it paints
-    (found on the integration machines of Windows, 2026-12-07), and the program would close."""
+
+def probe_main(report_path: str) -> int:
+    """The child of a frozen program (RF-15, change of 2026-12-20 (2)): run :data:`PROBE` and write what it
+    prints, or why it stopped, to ``report_path``; 0 if VTK painted, 1 if not.
+
+    A program calls it from its ``__main__`` when its arguments are ``[PROBE_OPTION, report_path]``, before
+    anything else (its single instance, its window), and ends with what it returns. The text goes to a file
+    because a frozen program without a console has no standard output."""
+
+    from contextlib import redirect_stdout
+
+    with open(report_path, "w", encoding="utf-8") as out, redirect_stdout(out):
+        try:
+            exec(compile(PROBE, "<the OpenGL test of the 3D view>", "exec"), {"__name__": "__probe__"})
+        except SystemExit as stop:  # the test says why VTK cannot paint
+            print(stop.code if isinstance(stop.code, str) else f"the test stopped ({stop.code})")
+            return 1
+        except Exception as exc:  # noqa: BLE001 - whatever stops it is the reason, for the parent
+            print(repr(exc))
+            return 1
+    return 0
+
+
+def _answer(returncode: int, lines: list, errors: str) -> None:
+    """Read what the child said: its last line «ok BLEND RENDERER», or else why not."""
 
     global _AVAILABLE, _RENDERER, _REASON, _OIT
+    if returncode == 0 and lines and lines[-1].startswith("ok"):
+        words = lines[-1].split(" ", 2)
+        _AVAILABLE, _OIT = True, len(words) < 2 or words[1] != "0"
+        _RENDERER, _REASON = (words[2].strip() if len(words) > 2 else ""), ""
+        return
+    last = lines[-1] if lines else (errors.strip().splitlines() or [""])[-1]
+    # without a word, its exit code in both forms (0xc0000005: an access violation on Windows), for the logs
+    _AVAILABLE, _REASON = False, last or repr((returncode, hex(returncode & 0xFFFFFFFF)))
+
+
+def _probe(frozen: Optional[bool] = None, command: Optional[list] = None) -> None:
+    """Ask a child process whether VTK paints off screen (RF-15). In this process it cannot be asked:
+    on a computer without OpenGL 3.2 VTK may say it has it and then end the process when it paints
+    (found on the integration machines of Windows, 2026-12-07), and the program would close.
+
+    A frozen program has no interpreter to run :data:`PROBE`: it is asked as itself with
+    :data:`PROBE_OPTION` and a report file (change of 2026-12-20 (2)); asking in this process closed OGR
+    SupraBlock's executable at once on a Windows without OpenGL 3.2. ``frozen`` and ``command`` (the child,
+    without the report) are for the tests."""
+
+    global _AVAILABLE, _REASON
     import os
     import subprocess
     import sys
+    import tempfile
 
-    if getattr(sys, "frozen", False):  # a frozen program has no interpreter to ask
-        window = vtkRenderWindow()
-        window.SetOffScreenRendering(1)
-        _AVAILABLE = bool(window.SupportsOpenGL())
-        window.Finalize()
-        _REASON = "" if _AVAILABLE else "VTK has no OpenGL 3.2 off screen here"
+    frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
+    if frozen:
+        folder = tempfile.mkdtemp(prefix="ogr-coreblock-opengl-")
+        report = os.path.join(folder, "probe.txt")
+        try:
+            done = subprocess.run([*(command or [sys.executable, PROBE_OPTION]), report], capture_output=True,
+                                  text=True, timeout=PROBE_TIMEOUT, env=dict(os.environ),
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            lines = []
+            if os.path.isfile(report):
+                with open(report, encoding="utf-8") as said:
+                    lines = said.read().strip().splitlines()
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            _AVAILABLE, _REASON = False, repr(exc)
+            return
+        finally:
+            if os.path.isfile(report):
+                os.remove(report)
+            os.rmdir(folder)
+        _answer(done.returncode, lines, done.stderr or "")
         return
     try:
-        done = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, timeout=120,
-                              env=dict(os.environ))
+        done = subprocess.run(command or [sys.executable, "-c", PROBE], capture_output=True, text=True,
+                              timeout=PROBE_TIMEOUT, env=dict(os.environ))
     except (OSError, subprocess.TimeoutExpired) as exc:
         _AVAILABLE, _REASON = False, repr(exc)
         return
     lines = done.stdout.strip().splitlines()
-    if done.returncode == 0 and lines and lines[-1].startswith("ok"):
-        words = lines[-1].split(" ", 2)
-        _AVAILABLE, _OIT = True, len(words) < 2 or words[1] != "0"
-        _RENDERER = words[2].strip() if len(words) > 2 else ""
-        return
-    last = (done.stderr.strip() or done.stdout.strip()).splitlines()
-    _AVAILABLE, _REASON = False, last[-1] if last else repr(done.returncode)
+    if not (done.returncode == 0 and lines and lines[-1].startswith("ok")):
+        # as before: the reason is the last line of the errors, else of the output
+        lines = (done.stderr.strip() or done.stdout.strip()).splitlines()
+    _answer(done.returncode, lines, "")
 
 
 def rendering_available() -> bool:
