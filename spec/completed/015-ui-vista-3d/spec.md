@@ -17,6 +17,9 @@
 > Cambio del 2026-12-11 (2) (RF-38 nuevo: las reglas en los ejes del programa, por el aviso de OGR
 > InfraBlock al adoptar la `v0.1.3`): **aprobado** (2026-12-11), con el nombre del eje; plan y tareas
 > aprobados; **implementado** el mismo día (T34 a T37) y publicado en la `v0.1.4` (PR #34).
+>
+> Cambio del 2026-12-20 (RF-41 nuevo: la cara de un bloque delante de una superficie del contexto en su mismo
+> plano, petición de OGR SupraBlock, su R01-38): **implementado** el mismo día (T47), sin publicar.
 
 ## Dependencias
 
@@ -64,6 +67,10 @@ compuestos en lote— sin tocar `BlockResult` ni lo que usa `Block3D.from_result
 terminada y su petición; la ayuda del programa de túneles de referencia sobre bulones sueltos, medida de
 longitudes y ángulos, coordenadas 3D y nombres de las vistas ortogonales, y su captura 050). 23 dudas,
 resueltas en «Decisiones de la reevaluación del 2026-12-11» del cambio.
+
+Última reevaluación: 2026-12-20, para el cambio del mismo día (contra `Scene._build` de `ui/view3d/scene.py` en la
+`v0.1.19`, y cómo entregan el contexto OGR SupraBlock, la roca y la freática, y OGR InfraBlock, la excavación). C-004
+sigue hecha; no necesita nada nuevo de OGR-GUI.
 
 ## Contexto y objetivo
 
@@ -800,6 +807,46 @@ Validación:
   su panel tras el cambio, en una vista y en las cuatro; con el cambio deshecho, alguno fuera. Una cámara
   girada, desplazada o acercada conserva su punto mirado y la fórmula de arriba en las dos proyecciones (en
   un panel que sigue apaisado, la perspectiva no cambia); el historial no cambia.
+
+## Cambio 2026-12-20: la cara de un bloque delante del contexto en su mismo plano (RF-41)
+
+[PEDIDO 2026-12-19 por OGR SupraBlock (su R01-38, «la cara superior del bloque se dibuja dentada», prioridad baja),
+en `../../Promps/2026_12_19_suprablock_pide_coreblock_caras_coincidentes_en_3d.md`; copia a OGR InfraBlock, que
+dibuja la excavación como contexto con la cara libre de cada cuña en su plano. Blanda: SupraBlock lo compensa en
+local. Encargado por la propietaria el 2026-12-20: «realiza los cambios necesarios para integrarlos».]
+
+Una cara de un bloque suele estar en el plano de una superficie del contexto: la cara del talud, la superficie del
+terreno, la freática que va por ella, la pared de la excavación. En esas caras la profundidad del bloque y la del
+contexto empatan, y cada píxel decide cuál gana: la cara del bloque sale con dos tonos, con una frontera en dientes de
+sierra o rayada, y cambia al girar. OGR SupraBlock lo midió con la `v0.1.19` (VTK 9.7.2, con tarjeta gráfica): de 99,9
+a 100 % de los píxeles de esas caras distintos de lo que se debe ver, a 1, 10, 100 y 1000 m. La causa:
+`SetResolveCoincidentTopologyToPolygonOffset` es un método estático de VTK; desplaza igual todos los polígonos, los
+del bloque y los del contexto, y el empate sigue.
+
+- **RF-41** (ubicuo): EL SISTEMA dibujará cada cara de un bloque que esté en el plano de una superficie del contexto
+  (con color propio o con un campo por cara o por vértice) por delante de esa superficie, en cualquier proyección,
+  desde cualquier lado y a cualquier escala: dentro de esa cara se verá lo mismo que sin la parte coincidente del
+  contexto.
+
+Decisiones del cambio:
+
+- **El contexto se desplaza hacia atrás, por mapeador**: cada superficie del contexto suma a la profundidad común un
+  desplazamiento relativo propio, (2, 2) en factor y unidades (`CONTEXT_OFFSET`), el valor que midió SupraBlock.
+  Descartado: desplazar los bloques hacia delante: las aristas y los segmentos tienen ya su desplazamiento hacia la
+  cámara respecto a los bloques, y habría que mover también el suyo. El desplazamiento va por la resolución de la
+  profundidad, no por el tamaño: lo mismo a 1 m que a 1000 m.
+- **El modo común se pone siempre** al construir la escena (antes, solo si había bloques sin campo), porque el
+  desplazamiento relativo de cada superficie se suma al común.
+- Un contexto que está de verdad delante del bloque sigue delante: el desplazamiento es de unas unidades de la
+  profundidad, mucho menos que cualquier distancia que se vea.
+- Compatible: no cambia ningún nombre público. Dependencias sin cambio. OGR SupraBlock puede quitar su compensación
+  (`GAP`, `_gap`) al subir la etiqueta; OGR InfraBlock no tiene nada que hacer.
+
+Validación (la que propuso OGR SupraBlock): un cubo como bloque y, como contexto translúcido, un prisma mayor que
+comparte con él la cara superior y una lateral; ocho giros en perspectiva; dentro de cada cara compartida (sin su
+borde de 2 px), la imagen igual, ±8 niveles en el 99,5 % de los píxeles, a la de la misma escena sin esas caras del
+contexto. A 1 m, a 1000 m y con un campo por vértice en el contexto. Sin el cambio, del 31 al 99,9 % de los píxeles
+difieren según el lado.
 
 ## Dudas abiertas
 

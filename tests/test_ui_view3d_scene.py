@@ -247,3 +247,63 @@ def test_moving_a_handle_builds_only_the_segments_again():
         assert not (after[middle, W // 2, :3] < 40).all(axis=1).any()  # moved up: the red block there
     finally:
         scene.close()
+
+
+def _eroded(mask: np.ndarray, steps: int = 2) -> np.ndarray:
+    """``mask`` without its rim: the pixels at ``steps`` or more from its border, away from the edges."""
+
+    for _ in range(steps):
+        mask = mask & np.roll(mask, 1, 0) & np.roll(mask, -1, 0) & np.roll(mask, 1, 1) & np.roll(mask, -1, 1)
+    return mask
+
+
+def test_a_block_face_in_the_plane_of_the_context_is_drawn_in_front_of_it():
+    """Change of 2026-12-20 (RF-41), the test OGR SupraBlock proposed: a cube as the block and, as the
+    translucent context, a larger prism that shares with it its top face and a side face. Seen from eight
+    sides in perspective, inside each shared face the picture is that of the same scene without those faces
+    of the context (±8 levels in 99.5 % of the pixels); before the change, up to all of them differed. At 1 m
+    and at 1000 m (the offset goes by the depth's resolution, not by the size), and with a field on the
+    vertices of the context."""
+
+    require_translucency()  # not with Apple's software renderer (spec 015, change of 2026-12-07)
+    from ogr_ui.contours import ContourMode, ContourSettings
+
+    from ogr_coreblock.ui.view3d import Block3D, ScalarField3D, Surface3D, View3DData, View3DOptions
+    from ogr_coreblock.ui.view3d.camera import standard
+    from ogr_coreblock.ui.view3d.mesh import BlockMesh
+    from ogr_coreblock.ui.view3d.scene import Look, Scene, Viewport
+
+    shared = (1, 3)  # the top (z = 1) and the side x = 1
+    width, height = 320, 240
+    settings = ContourSettings(mode=ContourMode.FILLED, palette="Viridis", vmin=0, vmax=7, intervals=4)
+    marks = tuple("#00ff00" if i in shared else "#ff0000" for i in range(len(CUBE_FACES)))
+    rest = tuple(face for i, face in enumerate(CUBE_FACES) if i not in shared)
+
+    def paint(scene, data, trend, points, edges=True):
+        mesh = BlockMesh.build(data.blocks)
+        camera = standard("perspective", trend, points, width, height)
+        scene.set_state(data, mesh, View3DOptions(show_edges=edges), mesh.offsets(0.0), None, Look())
+        return scene.render(width, height, [Viewport(camera, (0, 0, width, height))], False)[:, :, :3].astype(int)
+
+    scene = Scene()
+    try:
+        for size, field in ((1.0, False), (1000.0, False), (1.0, True)):
+            cube = CUBE * size
+            prism = (CUBE * 3.0 + np.array([-2.0, -1.0, -2.0])) * size
+            block = Block3D("b", "1", cube, CUBE_FACES, colour="#c08040")
+            fields = (ScalarField3D("u", "U", "rock", np.arange(8.0), at="vertex", settings=settings),) if field else ()
+            for trend in range(0, 360, 45):
+                marked = paint(scene, View3DData(blocks=(Block3D("b", "1", cube, CUBE_FACES, face_colours=marks),)),
+                               trend, cube, edges=False)
+                inside = _eroded((marked[..., 1] > 100) & (marked[..., 0] < 60))
+                assert inside.sum() > 2000, (size, trend)  # a shared face is seen from every side
+                both = paint(scene, View3DData(blocks=(block,), fields=fields,
+                                               surfaces=(Surface3D("rock", "Rock", prism, CUBE_FACES, "#3060ff"),)),
+                             trend, cube)
+                alone = paint(scene, View3DData(blocks=(block,), fields=fields,
+                                                surfaces=(Surface3D("rock", "Rock", prism, rest, "#3060ff"),)),
+                              trend, cube)
+                differ = (np.abs(both - alone).max(axis=2) > 8) & inside
+                assert differ.sum() < 0.005 * inside.sum(), (size, field, trend, int(differ.sum()), int(inside.sum()))
+    finally:
+        scene.close()

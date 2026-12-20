@@ -208,6 +208,11 @@ def _flat_cells(polygons) -> np.ndarray:
     return np.concatenate([np.concatenate(([len(p)], p)) for p in polygons]).astype(np.int64)
 
 
+#: (factor, units) of the polygon offset of each context surface, on top of VTK's common one: behind a
+#: block face in the same plane (spec 015, change of 2026-12-20, RF-41); the value OGR SupraBlock measured
+CONTEXT_OFFSET = (2.0, 2.0)
+
+
 def _actor(mesh: pv.PolyData) -> tuple:
     mapper = vtkPolyDataMapper()
     mapper.SetInputData(mesh)
@@ -324,6 +329,9 @@ class Scene:
         fields = data.fields if options.show_fields else ()
         vertex_fields = {f.target: f for f in fields if f.at == "vertex"}
         face_fields = {f.target: f for f in fields if f.at == "face"}
+        # static in VTK: the same offset for every mapper, so it alone breaks no tie between a block and the
+        # context; each context surface adds its own (below, change of 2026-12-20, RF-41)
+        vtkPolyDataMapper.SetResolveCoincidentTopologyToPolygonOffset()
 
         # the blocks (RF-2): one mesh of the visible faces, a colour each (a field on the faces paints
         # them; a field on the vertices is an actor of its own)
@@ -344,7 +352,6 @@ class Scene:
             polys.cell_data["rgb"] = face_rgb[keep]
             actor, mapper = _actor(polys)
             _cell_colours(mapper, actor)
-            mapper.SetResolveCoincidentTopologyToPolygonOffset()
             self._actors.append((actor, False))
         for key, item in vertex_fields.items():
             if key in mesh.keys and visible[mesh.index(key)]:
@@ -391,6 +398,9 @@ class Scene:
                         mapper.ScalarVisibilityOff()
                         actor.GetProperty().SetColor(*_unit_rgb(surface.colour))
                 actor.GetProperty().SetOpacity(opacity)
+                # spec 015, change of 2026-12-20 (RF-41): where a face of a block lies in the plane of a
+                # surface, the surface goes behind it, or the depth ties and each pixel picks its own winner
+                actor.GetMapper().SetRelativeCoincidentTopologyPolygonOffsetParameters(*CONTEXT_OFFSET)
                 if opacity > 0.0:
                     self._actors.append((actor, opacity < 1.0))
 

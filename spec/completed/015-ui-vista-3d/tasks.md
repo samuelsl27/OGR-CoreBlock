@@ -518,3 +518,24 @@ orden. Suite (2026-12-16), en paralelo con los tests de tiempos: `Passed: 1242  
 Fuera de este cambio, como dice la spec: órdenes del programa en el menú contextual (el punto 3 de la petición).
 
 Publicado en la `v0.1.12` (2026-12-16, PR #61 y #62).
+
+## Cambio del 2026-12-20: la cara de un bloque delante del contexto en su mismo plano (RF-41)
+
+Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+- [x] **T47** Test primero (`tests/test_ui_view3d_scene.py`): un cubo y un prisma de contexto que comparte con él la
+  cara superior y una lateral, ocho giros en perspectiva, a 1 m, a 1000 m y con un campo por vértice en el contexto;
+  dentro de cada cara compartida, la imagen igual a la de la escena sin esas caras del contexto. Luego, en
+  `Scene._build`, el modo común siempre y el desplazamiento relativo de cada superficie del contexto
+  (`CONTEXT_OFFSET`). — RF-41
+  - Hecho cuando: el test falla sin el cambio y pasa con él; los tests de antes de la escena, sin tocar y en verde.
+  - Hecho el 2026-12-20. Sin el cambio, del 31 al 99,9 % de los píxeles de las caras compartidas difieren según el
+    lado (con la tarjeta gráfica del PC de desarrollo); con él, 0 % en los 24 casos.
+
+### Validación del cambio del 2026-12-20
+
+S `test_ui_view3d_scene.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-41 | S `test_a_block_face_in_the_plane_of_the_context_is_drawn_in_front_of_it` | verde |
