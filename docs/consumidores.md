@@ -9,8 +9,8 @@ Lo comprueba `tests/test_release.py` (spec 001, RF-25).
 
 | Programa | Repositorio | Fija | Desde | Suite |
 |---|---|---|---|---|
-| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.18` | 2026-12-18, `8ce3b68` (rama `fix-r01-29-rf2-coreblock-0.1.18`, unida a su `main` en `1c3de44`; suite contra ella, instalada desde la etiqueta y sin `--dev-core`: 1463 pasados, 0 fallos, 1 omitido). Antes fijó la `v0.1.16` desde `de78e0d` y la `v0.1.17` desde `83f45bf`. Adoptó la automatización común (spec 017) en `9579085`, su spec 019 | `python tests/_runner.py` |
-| OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.14` | 2026-12-17, `a6baba8` (suite en verde contra ella en `5d9aa71`, instalada desde la etiqueta y sin `--dev-core`: en paralelo 1082 pasados, 0 fallos). Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015 | `python tests/_runner.py` |
+| OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.19` | 2026-12-19, `7bb742a` (unida a su `main` en `0642c0e`; suite en serie contra ella, instalada desde la etiqueta y sin `--dev-core`: 1488 pasados, 0 fallos, 1 omitido). Antes fijó la `v0.1.16` desde `de78e0d`, la `v0.1.17` desde `83f45bf` y la `v0.1.18` desde `8ce3b68`. Adoptó la automatización común (spec 017) en `9579085`, su spec 019 | `python tests/_runner.py` |
+| OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.19` | 2026-12-20, `64c8b9b` (desde la `v0.1.14`, en el mismo commit que su R01-18; suite contra ella, instalada desde la etiqueta y sin `--dev-core`: 1135 pasados y 4 fallos de tiempos con el equipo cargado, que fallan igual en el commit anterior). Antes fijó la `v0.1.14` desde `a6baba8`. Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015 | `python tests/_runner.py` |
 
 - **La verdad es el `pyproject.toml` de cada programa**
   (`ogr-coreblock @ git+https://github.com/samuelsl27/OGR-CoreBlock@vX.Y.Z`,
