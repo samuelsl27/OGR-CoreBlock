@@ -372,7 +372,7 @@ python -m pip install "ogr-coreblock[gui,mcp] @ git+https://github.com/samuelsl2
 | Extra | Añade | Para |
 |---|---|---|
 | — | NumPy, SciPy | todos los cálculos |
-| `[gui]` | PySide6, OGR GUI (fijado en `v0.2.5`), pyvista, pyvistaqt, matplotlib | los widgets de `ogr_coreblock.ui` |
+| `[gui]` | PySide6, OGR GUI (fijado en `v0.2.6`), pyvista, pyvistaqt, matplotlib | los widgets de `ogr_coreblock.ui` |
 | `[mcp]` | el SDK de MCP (`mcp>=2.1,<2.4`, MIT) | el servidor de `ogr_coreblock.automation.mcp` |
 
 Los programas reciben OGR GUI solo a través de este paquete, porque pip no
