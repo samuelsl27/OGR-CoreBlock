@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-19): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.19`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-20): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.20`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -86,6 +86,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.19`** (2026-12-19) — el extra `[gui]` con `ogr-gui` `v0.2.5` (las fuentes de iconos no son letras para
   `interface_fonts()`, el último fallo de orden de OGR SupraBlock), y el extra `[mcp]` por debajo de la 2.4 del
   SDK, que cambiaba el contrato (017).
+- **`v0.1.20`** (2026-12-20) — la cara de un bloque delante de una superficie del contexto en su mismo plano
+  (015), petición de OGR SupraBlock (su R01-38).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -284,7 +286,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   cambiar de tamaño (RF-40); compatible, publicado en la `v0.1.12` (PR #61 y #62).
   Cambio del 2026-12-20 **implementado** (T47, RF-41; petición de OGR SupraBlock, su R01-38; copia a OGR
   InfraBlock): la cara de un bloque se dibuja delante de una superficie del contexto que está en su mismo plano
-  (antes, dentada o rayada según el lado); compatible, sin publicar.
+  (antes, dentada o rayada según el lado); compatible, publicado en la `v0.1.20` (PR #77 y #78).
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de

@@ -19,7 +19,7 @@
 > aprobados; **implementado** el mismo día (T34 a T37) y publicado en la `v0.1.4` (PR #34).
 >
 > Cambio del 2026-12-20 (RF-41 nuevo: la cara de un bloque delante de una superficie del contexto en su mismo
-> plano, petición de OGR SupraBlock, su R01-38): **implementado** el mismo día (T47), sin publicar.
+> plano, petición de OGR SupraBlock, su R01-38): **implementado** el mismo día (T47) y publicado en la `v0.1.20` (PR #77 y #78).
 
 ## Dependencias
 
@@ -840,7 +840,7 @@ Decisiones del cambio:
 - Un contexto que está de verdad delante del bloque sigue delante: el desplazamiento es de unas unidades de la
   profundidad, mucho menos que cualquier distancia que se vea.
 - Compatible: no cambia ningún nombre público. Dependencias sin cambio. OGR SupraBlock puede quitar su compensación
-  (`GAP`, `_gap`) al subir la etiqueta; OGR InfraBlock no tiene nada que hacer.
+  (`GAP`, `_gap`) al subir la etiqueta; OGR InfraBlock no tiene nada que hacer. Publicado en la `v0.1.20`.
 
 Validación (la que propuso OGR SupraBlock): un cubo como bloque y, como contexto translúcido, un prisma mayor que
 comparte con él la cara superior y una lateral; ocho giros en perspectiva; dentro de cada cara compartida (sin su
