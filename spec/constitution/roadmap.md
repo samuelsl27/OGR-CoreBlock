@@ -1,7 +1,7 @@
 # Roadmap
 
 > Estado (2026-12-20): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.22`. Una spec nueva, o un cambio de una hecha,
+> última versión es la `v0.1.23`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -92,6 +92,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   OGR SupraBlock (su spec 021, RF-20).
 - **`v0.1.22`** (2026-12-20) — el extra `[gui]` con `ogr-gui` `v0.2.6` y los diálogos de los editores que no cambian
   de tamaño ni mueven OK (016), petición de OGR SupraBlock (su R01-39, punto 2).
+- **`v0.1.23`** (2026-12-20) — las partes finas se miden (plana por su espesor, cara nula por su anchura) y
+  `angle_tol` para la prueba de no acotado (004), petición de OGR InfraBlock (su R01-03); cambia resultados.
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -137,8 +139,8 @@ Qué fija cada programa está en `docs/consumidores.md`.
   (la terna de I-005 con 200 vértices, 85–96 ms, antes ~430).
   Cambio del 2026-12-20 **implementado** (T25–T26; petición de OGR InfraBlock, su R01-03): una parte es plana por su
   espesor (3V/S) y una cara nula por su anchura (2A/P), no por L³ y L²; la tolerancia angular de la prueba de no
-  acotado, un argumento (`angle_tol`). Las ocho cuñas con cola de la referencia, con la tolerancia por defecto. Sin
-  publicar.
+  acotado, un argumento (`angle_tol`). Las ocho cuñas con cola de la referencia, con la tolerancia por defecto.
+  Publicado en la `v0.1.23` (PR #84 y #85).
 - **005** Resistencia de juntas — 2026-12-07
   (`spec/completed/005-resistencia-de-juntas/`): `ogr_coreblock.strength` (Mohr-Coulomb,
   Barton-Bandis y curva potencial con ondulación; τ, fuerza por cara con contacto y tracción,

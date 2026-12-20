@@ -354,3 +354,5 @@ B `test_geometry_blocks.py`.
 | RF-15, RF-16 (referencia externa) | Las ocho cuñas con cola de OGR InfraBlock (`TAIL_WEDGES`), con la tolerancia por defecto y sin su paso fino | volumen a 1e-6 y longitud z a 1e-3 en las ocho |
 
 Los tests de validación de la spec (`tests/test_geometry_validation.py`) no se han tocado y siguen en verde.
+
+Publicado en la `v0.1.23` (2026-12-20, PR #84 y #85).

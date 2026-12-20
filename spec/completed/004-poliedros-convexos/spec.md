@@ -8,7 +8,7 @@
 > cambio (2026-12-08, T24)»). Publicado en la `v0.1.2` (2026-12-08), con las suites de los dos programas en verde.
 >
 > Cambio del 2026-12-20 (RF-15 y RF-16 cambiados, RF-17 ampliado: partes finas, a petición de OGR InfraBlock, su
-> R01-03): **implementado** el mismo día (T25 y T26), sin publicar.
+> R01-03): **implementado** el mismo día (T25 y T26) y publicado en la `v0.1.23` (PR #84 y #85).
 
 ## Dependencias
 
