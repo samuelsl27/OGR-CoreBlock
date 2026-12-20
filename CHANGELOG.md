@@ -10,6 +10,27 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.23 — 2026-12-20 — compatible
+
+Compatible en la interfaz: un argumento nuevo (`angle_tol`) con su valor de siempre, ningún nombre cambia. **Cambia
+resultados**: las partes largas y finas que antes salían planas se miden. Una petición de OGR InfraBlock; OGR
+SupraBlock la recibe con la etiqueta.
+
+Probada contra este árbol:
+
+- **Este repositorio:** en serie, 1291 pasados y 3 fallos: el del CHANGELOG antes de escribir esta sección y 2 de
+  tiempos (la regla 9 y el arrastre de la estereográfica), con el equipo ocupado por otras sesiones. Los de tiempos de
+  la geometría (RF-24) pasan. Sin los de tiempos, 1259 pasados, 0 fallos. La integración continua del PR #84, en
+  verde (Ubuntu y Windows, Python 3.11–3.13, y sin el extra).
+- **Referencia externa:** las ocho cuñas con cola de OGR InfraBlock (`TAIL_WEDGES`, los valores del programa de
+  referencia), con la tolerancia por defecto y sin su paso fino: volumen a 1e-6 y longitud z a 1e-3.
+- **OGR SupraBlock** en `a51fff5` (con `--dev-core`, la `v0.1.21` más este cambio, sin tiempos): 1523 pasados, 1 fallo,
+  la versión que espera su informe.
+- **OGR InfraBlock** en `20aa090` (igual): además de sus tests de procesos con la memoria justa, cambian dos:
+  `test_wedges_thin_parts.py::test_decision17_the_default_tolerance_lost_those_tails_and_the_fine_one_keeps_them`
+  (comprobaba el defecto del núcleo) y `test_probabilistic_engine.py::test_rf12…` (la cuña de techo escalada reposa en
+  los segmentos 8–12 y no en 7–12; factor 0,65279 → 0,65297), por astillas de una micra que ahora se miden.
+
 - Spec 004, cambio del 2026-12-20 (petición de OGR InfraBlock, su R01-03): **las partes finas se miden**. Una parte
   convexa es plana cuando no es más gruesa que la tolerancia de un punto sobre un plano (3V/S ≤ `rel_tol`·L), y una
   cara nula cuando no es más ancha (2A/P ≤ `rel_tol`·L); antes, con el volumen contra `rel_tol`·L³ y el área contra
