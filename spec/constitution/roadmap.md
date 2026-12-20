@@ -1,7 +1,7 @@
 # Roadmap
 
 > Estado (2026-12-20): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.21`. Una spec nueva, o un cambio de una hecha,
+> última versión es la `v0.1.22`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -90,6 +90,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   (015), petición de OGR SupraBlock (su R01-38).
 - **`v0.1.21`** (2026-12-20) — un programa congelado pregunta a un proceso hijo si VTK dibuja (015), petición de
   OGR SupraBlock (su spec 021, RF-20).
+- **`v0.1.22`** (2026-12-20) — el extra `[gui]` con `ogr-gui` `v0.2.6` y los diálogos de los editores que no cambian
+  de tamaño ni mueven OK (016), petición de OGR SupraBlock (su R01-39, punto 2).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -318,7 +320,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-20 **implementado** (T33–T34, RF-38; petición de OGR SupraBlock, su R01-39, punto 2, tras la
   `v0.2.6` de OGR-GUI): `EditorDialog` mete su editor en la zona desplazable de OGR-GUI (`hold_buttons`) y ningún
   diálogo de editor cambia de tamaño ni mueve OK cuando cambia su contenido; el extra `[gui]`, en `ogr-gui` `v0.2.6`.
-  Sin publicar.
+  Publicado en la `v0.1.22` (PR #82 y #83).
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;

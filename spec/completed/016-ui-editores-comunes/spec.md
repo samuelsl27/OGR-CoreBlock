@@ -628,6 +628,7 @@ Decisiones del cambio:
   ensancha el diálogo; arreglarlo en su origen sería otro cambio de esta spec, pendiente del OK de la propietaria.
 - Compatible: no cambia ningún nombre; un programa que todavía mete el editor en su propia zona (las copias locales)
   tiene que quitarla al subir la etiqueta, porque una segunda zona en el mismo diálogo es un `ValueError` de OGR-GUI.
+  Publicado en la `v0.1.22` (PR #82 y #83).
 
 Validación: los siete diálogos del núcleo, en inglés y en español, con la letra de la interfaz: al recorrer sus
 pestañas, listas, casillas y opciones, el tamaño del diálogo y el sitio de OK no cambian, al tamaño de apertura y

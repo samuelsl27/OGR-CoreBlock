@@ -430,3 +430,5 @@ S `test_ui_editors_steady.py`.
 | RF-38 | S `test_a_content_that_no_longer_fits_scrolls_and_the_buttons_stay`, `test_a_content_taller_than_the_screen_opens_inside_it_with_a_scroll_bar` | pasa |
 
 Fuera de este cambio, como dice la spec: el mínimo de `JointPropertiesEditor` antes de enseñarse.
+
+Publicado en la `v0.1.22` (2026-12-20, PR #82 y #83).

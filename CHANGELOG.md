@@ -10,6 +10,28 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.22 — 2026-12-20 — compatible
+
+Compatible en la interfaz: ningún nombre público cambia y ningún cálculo cambia. Sube la fijación de OGR-GUI (aviso de
+OGR-GUI del 2026-12-20) y trae el punto 2 de la petición de OGR SupraBlock (su R01-39). **Al fijarla, cada programa
+quita su copia local de los diálogos fijos**: con ella dentro, sus diálogos de editor no se abren (`ValueError` de
+OGR-GUI, una zona por diálogo).
+
+Probada contra este árbol, con el equipo ocupado al 60–70 % por otras sesiones:
+
+- **Este repositorio:** en serie, 1284 pasados y 7 fallos, todos de tiempos (geometría, resistencia, regla 9, el
+  diagrama del bulón y el arrastre de la estereográfica), de módulos que este cambio no toca; los de geometría y
+  resistencia fallan hoy igual con la `v0.1.19` publicada. Sin los de tiempos, 1256 pasados, 0 fallos. La integración
+  continua del PR #82, en verde (Ubuntu y Windows, Python 3.11–3.13, y sin el extra).
+- **OGR SupraBlock** en `a51fff5` (fija la `v0.1.19`; con `--dev-core` y este árbol y el de OGR-GUI 0.2.6 por delante
+  en `PYTHONPATH`, sin tocar su `.venv`, sin tiempos): 1381 pasados, 143 fallos. 134 son el `ValueError` de su
+  `gui/steady_dialogs.py`, que mete otra vez el editor en su zona; uno, la línea `ogr_gui_dark < 3.0` de
+  `test_theme_r01_23.py`, que OGR-GUI ya pidió quitar; uno, la versión que espera su informe; los demás, diálogos que
+  no se abrieron por lo mismo. Se van al quitar la copia.
+- **OGR InfraBlock** en `221c156`, con cambios sin commit en su árbol (igual): 1174 pasados, 7 fallos: su
+  `test_steady_dialogs.py` y dos de sus ventanas por su copia, y cuatro de su `test_processes.py` (la memoria del
+  equipo, justa; fallan también sin este cambio).
+
 - **El extra `[gui]` fija `ogr-gui` `v0.2.6`** (antes `v0.2.5`; aviso de OGR-GUI del 2026-12-20). Compatible con la
   `v0.2.5`: trae `ogr_ui.dialog_size.SteadyScrollArea` y `hold_buttons`, y `apply_theme` dice a Qt el esquema de color
   del tema (`ogr_ui.themes.forget_color_scheme` lo devuelve al sistema): con el estilo de Windows 11, la casilla sin
