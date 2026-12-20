@@ -10,6 +10,14 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 008, cambio del 2026-12-20 (petición de OGR SupraBlock, su R02-02; OGR InfraBlock lo pidió el 2026-12-17):
+  **sin eficiencia ni corte, un bulón en el modo F no aplica fuerza** y falla por compresión, como con eficiencia.
+  Antes aplicaba la tracción entera (la tabla 1 de la ayuda de la referencia), que en F empuja el bloque a favor del
+  deslizamiento; el programa de referencia, medido a mano en su verificación 2.2 de rotura plana con un bulón de
+  3000 kN a 60°, no aplica nada: FS 0,49 frente a 0,7247 (pasivo) y 0,8124 (activo) del núcleo. **Cambia resultados**
+  (del lado seguro) de los modelos con bulones sin eficiencia ni corte en F; el modo E, el bulón que se acorta por
+  una junta que se abre, el corte, la eficiencia, la fuerza simple y el bloque quieto no cambian.
+
 ## v0.1.23 — 2026-12-20 — compatible
 
 Compatible en la interfaz: un argumento nuevo (`angle_tol`) con su valor de siempre, ningún nombre cambia. **Cambia

@@ -137,3 +137,53 @@ def test_the_support_pressure_of_spec_006_applied_as_a_pressure_gives_the_design
         support = pressure_force([outward], [area], [needed])
         assert np.allclose(support.passive[0], -needed * area * outward)
         assert abs(block_equilibrium(*args, passive=support.passive[0]).fs[0] - design) < 1e-6, (number, design)
+
+
+#: Verification 2.2 of the planar sliding program of the reference: a plane of 55° under a block of
+#: 3311.32 kN (φ = 35°, c = 0) with one mechanically anchored bolt of 3000 kN (anchor, steel and plate),
+#: trend 0 into the rock, without efficiency or shear, measured by hand in the reference program by
+#: OGR SupraBlock (notes of 2026-12-20, its review 02, R02-02): (plunge, active, mode, FS, driving,
+#: resisting) as the program prints them, the FS to 3 decimals or 2, the forces to 2 or 1 (kN).
+PLANAR_2_2 = (
+    (25.0, False, "D", 1.445, 2712.48, 3919.55),
+    (25.0, True, "D", 1.551, 2191.53, 3398.61),
+    (60.0, False, "F", 0.49, 2712.48, 1329.9),
+    (60.0, True, "F", 0.49, 2712.48, 1329.9),
+)
+
+
+def test_a_bolt_in_mode_f_without_efficiency_does_not_push_the_planar_block():
+    """Spec 008, change of 2026-12-20 (RF-11, RF-15): ``PLANAR_2_2``. The plane dips 55° to the south
+    (its outward normal under the block, (0, sin 55°, −cos 55°)) and the bolt goes north into the rock.
+    At 25° it gets longer (mode D) and gives its whole tension; at 60° it makes 65° with ŝ and gets
+    shorter (mode F): the reference applies nothing, the FS of the block without bolt, passive or
+    active; the tension along the bolt would have given 0.7247 and 0.8124. Tolerance: half the last
+    digit printed, and for the forces as much again for the weight, itself printed to 0.01 kN."""
+
+    from ogr_coreblock.mechanics import block_equilibrium, sliding_direction
+    from ogr_coreblock.support import BoltFailure, BoltType, DeformationMode, EfficiencyMethod, bolt_forces
+
+    dip = np.radians(55.0)
+    joint = np.array([[0.0, np.sin(dip), -np.cos(dip)]])
+    weight = 3311.32
+    movement = sliding_direction(joint, weight).direction[0]
+    params = [3000.0, 3000.0, 3000.0, 0.0, INF, 0.0]
+    for plunge, active, mode, fs, driving, resisting in PLANAR_2_2:
+        p = np.radians(plunge)
+        bolt = np.array([0.0, np.cos(p), -np.sin(p)])
+        forces = bolt_forces([int(BoltType.MECHANICAL)], [params], [5.0], [5.0], [10.0], [bolt], joint, movement,
+                             efficiency=EfficiencyMethod.NONE, shear=False, active=active)
+        assert forces.valid[0] and forces.deformation[0, 0] == DeformationMode[mode]
+        result = block_equilibrium(joint, [1.0], MC, [0.0, 35.0, 0.0, 0.0], 0.0, weight,
+                                   active=forces.active[0], passive=forces.passive[0])
+        def half(printed):
+            return 0.5 * 10.0 ** -len(repr(printed).split(".")[1])
+
+        case = (plunge, active, result.fs[0], result.driving_force[0], result.resisting_force[0])
+        assert abs(result.fs[0] - fs) <= half(fs) + 1e-12, case
+        assert abs(result.driving_force[0] - driving) <= half(driving) + 0.005, case
+        assert abs(result.resisting_force[0] - resisting) <= half(resisting) + 0.005, case
+        if mode == "F":
+            assert forces.magnitude[0, 0] == 0.0 and forces.failure[0, 0] == BoltFailure.COMPRESSION
+        else:
+            assert forces.magnitude[0, 0] == 3000.0 and forces.failure[0, 0] != BoltFailure.COMPRESSION
