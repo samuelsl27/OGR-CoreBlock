@@ -552,7 +552,8 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
   prueba que se para o que falla. Luego `PROBE_OPTION`, `probe_main` y el camino congelado de `_probe`, con los dos
   nombres en `ogr_coreblock.ui.view3d` y en `public.py`. — RF-15
   - Hecho cuando: los tests fallan sin el cambio y pasan con él; los de antes de la vista, sin tocar y en verde.
-  - Hecho el 2026-12-20.
+  - Hecho el 2026-12-20. En la integración continua de Windows (sin OpenGL 3.2) los dos hijos se caen dentro de VTK y
+    el padre sigue: los dos dejan la vista sin VTK, cada uno con su motivo; el test compara la respuesta, no el motivo.
 
 ### Validación del cambio del 2026-12-20 (2)
 

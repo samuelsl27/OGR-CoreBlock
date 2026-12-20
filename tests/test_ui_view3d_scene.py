@@ -383,7 +383,11 @@ def test_the_child_of_a_frozen_program_says_what_the_child_of_python_says_here()
             "raise SystemExit(scene.probe_main(sys.argv[1]))")
     frozen = _asked(True, _child(main.format("")))
     python = _asked(False, None)
-    assert frozen == python, (frozen, python)
+    # the same answer; where VTK cannot paint, each child says why in its own words (on the Windows of the
+    # integration both end inside VTK, and the reason is the line where each was: the parent lives on)
+    same = ("_AVAILABLE", "_RENDERER", "_OIT")
+    assert [frozen[k] for k in same] == [python[k] for k in same], (frozen, python)
+    assert frozen["_AVAILABLE"] or (frozen["_REASON"] and python["_REASON"]), (frozen, python)
     said = _asked(True, _child(main.format("scene.PROBE = 'raise SystemExit(\"no OpenGL in this test\")'")))
     assert said["_AVAILABLE"] is False and said["_REASON"] == "no OpenGL in this test", said
     said = _asked(True, _child(main.format("scene.PROBE = '1 / 0'")))
