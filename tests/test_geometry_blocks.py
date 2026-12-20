@@ -748,3 +748,79 @@ def test_a_wedge_that_does_not_reach_the_crest_is_told_by_its_edges_and_by_the_c
     socket = block(below.normals, below.ds)
     assert socket.valid[0] and socket.edge_length[0, 2, 3] == 0.0 and socket.redundant[0, 2]
     assert not segment_crossing(below.normals, below.ds, *crest).hits[0]
+
+
+# ------------------------------------------------------------ thin parts (change of 2026-12-20, RF-15 to RF-17)
+
+
+def _box(a, b, c):
+    """The box [0, a] × [0, b] × [0, c]."""
+
+    return CUBE_NORMALS, np.array([a, b, c, 0.0, 0.0, 0.0])
+
+
+def test_a_needle_and_a_long_sliver_are_blocks_not_planes():
+    """A part is flat by its thickness, not by its volume against L³ (OGR InfraBlock's R01-03: the tail of a tunnel
+    wedge 718 m long was lost). Closed forms: a needle 1 mm × 1 mm × 300 m and the sliver tetrahedron (0, 0, 0),
+    (L, 0, 0), (0, w, 0), (0, 0, w) with L = 718 m and w = 1 cm, of volume L·w²/6. Before the change both were flat,
+    and the ends of the needle (1 mm², below 1e-9·L²) were no faces."""
+
+    from ogr_coreblock.geometry import block
+
+    needle = block(*_box(300.0, 1e-3, 1e-3))
+    assert needle.code[0] == Code.OK and not needle.redundant[0].any()
+    assert abs(needle.volume[0] - 3e-4) <= 1e-12 * 3e-4
+    assert np.allclose(needle.face_area[0], [1e-6, 0.3, 0.3, 1e-6, 0.3, 0.3], rtol=1e-12, atol=0)
+    length, w = 718.0, 1e-2
+    a, b, c = np.array([length, 0.0, 0.0]), np.array([0.0, w, 0.0]), np.array([0.0, 0.0, w])
+    slanted = np.cross(b - a, c - a)
+    sliver = block(np.vstack([-np.eye(3), slanted]), np.array([0.0, 0.0, 0.0, slanted @ a]))
+    assert sliver.code[0] == Code.OK
+    assert abs(sliver.volume[0] - length * w * w / 6.0) <= 1e-9 * length * w * w / 6.0
+    expected = [length * w / 2.0, length * w / 2.0, w * w / 2.0, np.linalg.norm(slanted) / 2.0]
+    assert np.allclose(sorted(sliver.face_area[0]), sorted(expected), rtol=1e-9, atol=0)
+
+
+def test_a_block_no_thicker_than_the_tolerance_is_still_flat():
+    """A slab 1 m × 1 m is flat when its thickness is below the tolerance of a point on a plane (``rel_tol``·L, L ≈ √2
+    m), not otherwise; ``rel_tol`` moves the answer (rule 7)."""
+
+    from ogr_coreblock.geometry import block
+
+    assert block(*_box(1.0, 1.0, 1e-10)).code[0] == Code.FLAT_BLOCK
+    thin = block(*_box(1.0, 1.0, 1e-8))
+    assert thin.code[0] == Code.OK and abs(thin.volume[0] - 1e-8) <= 1e-12 * 1e-8
+    assert block(*_box(1.0, 1.0, 1e-8), rel_tol=1e-6).code[0] == Code.FLAT_BLOCK
+
+
+def _spike(alpha=1.5e-6, height=1e-6, reach=3.0):
+    """A sliver 0 ≤ y ≤ x·tan α, x ≤ ``reach``, 0 ≤ z ≤ ``height``: its two sides make an angle α (radians) below the
+    default angular tolerance (sin 1e-4° = 1.745e-6), like the spike of a region of OGR InfraBlock (R01-03)."""
+
+    normals = np.array([[0.0, -1.0, 0.0], [-math.tan(alpha), 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, -1.0],
+                        [0.0, 0.0, 1.0]])
+    return normals, np.array([0.0, 0.0, reach, 0.0, height])
+
+
+def test_the_angular_tolerance_of_unbounded_is_an_argument():
+    """With the default (1e-4°, the «parallel» of spec 002) the sliver is unbounded along −x, as before; with a finer
+    ``angle_tol`` it is the prism it is, of volume ½·r·(r·tan α)·h (rule 7). ``block_measures`` and ``scale_block``
+    take it too; a tolerance outside [0°, 90°) is the caller's mistake."""
+
+    from ogr_coreblock.geometry import block, block_measures, scale_block
+
+    normals, ds = _spike()
+    default = block(normals, ds)
+    assert default.code[0] == Code.UNBOUNDED_BLOCK
+    assert np.allclose(default.unbounded_direction[0], [-1.0, 0.0, 0.0], atol=1e-5)
+    fine = block(normals, ds, angle_tol=1e-6)
+    exact = 0.5 * 3.0 * (3.0 * math.tan(1.5e-6)) * 1e-6
+    assert fine.code[0] == Code.OK and abs(fine.volume[0] - exact) <= 1e-9 * exact
+    assert block_measures(normals, ds).code[0] == Code.UNBOUNDED_BLOCK
+    assert abs(block_measures(normals, ds, angle_tol=1e-6).volume[0] - exact) <= 1e-9 * exact
+    centre = np.array([2.0, 1e-6, 0.5e-6])
+    assert scale_block(normals, ds, centre, volume_limit=1.0).code[0] == Code.UNBOUNDED_BLOCK
+    scaled = scale_block(normals, ds, centre, volume_limit=exact / 8.0, angle_tol=1e-6)
+    assert scaled.valid[0] and abs(scaled.factor[0] - 0.5) < 1e-6, (scaled.code[0], scaled.factor[0])
+    for wrong in (-1.0, 90.0):
+        assert _raises_value_error(block, normals, ds, angle_tol=wrong)

@@ -113,7 +113,7 @@ def _pad(arrays: list[np.ndarray]) -> np.ndarray:
     return np.concatenate(padded)
 
 
-def _parts(normals: np.ndarray, ds: np.ndarray, layout: BlockLayout, rel_tol: float) -> list:
+def _parts(normals: np.ndarray, ds: np.ndarray, layout: BlockLayout, rel_tol: float, angle_tol: float) -> list:
     """(index, Part) of each convex part of the layout, in its order. The parts with the same number
     k of half-spaces go as one batch of N·G cases (N blocks × G parts) to :func:`convex_part`, in
     pieces of at most ``_PIECE`` cases; each case is computed on its own, so this gives the numbers of
@@ -133,7 +133,7 @@ def _parts(normals: np.ndarray, ds: np.ndarray, layout: BlockLayout, rel_tol: fl
         group_normals = (normals[:, used] * sign[None, :, :, None]).reshape(n * g, used.shape[1], 3)
         group_ds = (ds[:, used] * sign[None]).reshape(n * g, used.shape[1])
         step = max(1, int(_PIECE))
-        pieces = [convex_part(group_normals[start:start + step], group_ds[start:start + step], rel_tol)
+        pieces = [convex_part(group_normals[start:start + step], group_ds[start:start + step], rel_tol, angle_tol)
                   for start in range(0, max(n * g, 1), step)]  # an empty batch is one empty piece
         fields = [_pad([piece[f] for piece in pieces]) for f in range(len(pieces[0]))]
         for position, k in enumerate(members):
@@ -142,7 +142,8 @@ def _parts(normals: np.ndarray, ds: np.ndarray, layout: BlockLayout, rel_tol: fl
     return parts
 
 
-def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_TOL) -> BlockResult:
+def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_TOL,
+          angle_tol: float = DEFAULT_TOL_DEG) -> BlockResult:
     """The block nᵢ · x ≤ dᵢ: vertices, edges, faces and measures (spec 004, RF-1 to RF-7, RF-15 to
     RF-19).
 
@@ -161,12 +162,20 @@ def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_T
     be split by the program. An edge of a re-entrant corner, which lies between two parts, is not
     an edge of either: it is not in ``edge_length`` (it only joins two free faces).
 
-    ``rel_tol``: the relative tolerance of RF-15 (1e-9 by default), in (0, 1e-3].
+    ``rel_tol``: the relative tolerance of RF-15 (1e-9 by default), in (0, 1e-3]: a point within
+    ``rel_tol`` × L of a plane is on it, L the size of the part; a face no wider than that (2A/P, A its
+    area and P its perimeter) is null, and a part no thicker (3V/S, S the area of its faces) is flat
+    (change of 2026-12-20). ``angle_tol``: the angular tolerance of the test of unbounded (RF-17), in
+    degrees in [0, 90), 1e-4° by default as the decisions «parallel» of spec 002: a part is unbounded
+    when no plane closes some direction by more than it. A program with parts thinner than their
+    length times that angle (a sliver of its own geometry) can give a finer one (change of
+    2026-12-20).
 
     Units: ``ds``, vertices, centroids, edge lengths and persistence in m; face areas in m²; the volume in m³;
-    the normals and ``unbounded_direction`` without unit; ``rel_tol`` without unit."""
+    the normals and ``unbounded_direction`` without unit; ``rel_tol`` without unit; ``angle_tol`` in degrees."""
 
     rel_tol = _check_rel_tol(rel_tol)
+    _sin_tol(angle_tol)  # a tolerance outside [0°, 90°) is the caller's mistake (ValueError)
     normals, ds, m, n, codes = _half_spaces(normals, ds)
     layout = BlockLayout.default(m) if layout is None else layout
     layout.check(m)
@@ -179,7 +188,7 @@ def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_T
     unit = normals / np.linalg.norm(normals, axis=2)[..., None]
 
     partition = np.array([kind == FaceKind.PARTITION for kind in layout.kinds])
-    parts = _parts(normals, ds, layout, rel_tol)
+    parts = _parts(normals, ds, layout, rel_tol, float(angle_tol))
 
     p = len(parts)
     capacity = max(part.vertices.shape[1] for _, part in parts)

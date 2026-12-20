@@ -6,6 +6,9 @@
 > Cambio del 2026-12-08 (RF-23 y RF-24 nuevos: bloques compuestos de muchas partes, a petición de
 > OGR InfraBlock): **hecho** (2026-12-08), validado con la suite (`tasks.md`, «Validación del
 > cambio (2026-12-08, T24)»). Publicado en la `v0.1.2` (2026-12-08), con las suites de los dos programas en verde.
+>
+> Cambio del 2026-12-20 (RF-15 y RF-16 cambiados, RF-17 ampliado: partes finas, a petición de OGR InfraBlock, su
+> R01-03): **implementado** el mismo día (T25 y T26), sin publicar.
 
 ## Dependencias
 
@@ -34,6 +37,10 @@ S-015) y OGR InfraBlock (I-005, I-006, I-010), el roadmap de Block y la document
 `../Referencias/`, `../../SupraBlock/Referencias/` y `../../InfraBlock/Referencias/`; las dudas,
 resueltas por la propietaria el mismo día: ver «Decisiones de la reevaluación»). C-002 estaba hecha
 ese día (PR #2).
+
+Última reevaluación: 2026-12-20, para el cambio del mismo día (contra `_hull.convex_part`, `blocktheory._cone`,
+`block`, `block_measures` y `scale_block` en la `v0.1.21`; los casos de OGR InfraBlock de su R01-03 y cómo los rodea,
+`core/wedges/solid.py`, decisión 17 de su spec 005). C-002 sigue hecha; dependencias sin cambio.
 
 ## Contexto y objetivo
 
@@ -369,6 +376,81 @@ Criterios de finalización del cambio:
 - [x] El rendimiento de esta spec (10⁴ tetraedros con dos recortes en menos de 1 s) se sigue cumpliendo.
 - [x] Respuesta a OGR InfraBlock en su prompt, con la etiqueta que lo trae (`v0.1.2`; su suite y la
   terna de I-005 medidas contra la candidata `152a2a1`: aviso común del 2026-12-08).
+
+## Cambio 2026-12-20: partes finas (RF-15, RF-16, RF-17)
+
+[PEDIDO 2026-12-20 por OGR InfraBlock (su R01-03, decisión 17 de su spec 005), en
+`../../Promps/2026_12_20_infrablock_pide_coreblock_partes_finas.md`; puede tocar a OGR SupraBlock. Blanda: InfraBlock
+lo rodea con `rel_tol` 1e-13 y dejando fuera la parte. Encargado por la propietaria el 2026-12-20: «integra la
+petición»; el punto 2, decidido por ella el mismo día: «parámetro, sin cambiar».]
+
+Una cuña de túnel es la unión de partes convexas, una por triángulo de su región en la sección; todas tienen volumen,
+y aun así el núcleo daba por no válidas algunas:
+
+1. **Plana por L³.** Una parte era plana con volumen ≤ `rel_tol`·L³ y una cara nula con área ≤ `rel_tol`·L², L el
+   tamaño de la parte. Eso solo mide un espesor para una parte o una cara tan largas como anchas. La cola de una cuña
+   a lo largo de una arista de la pirámide casi paralela al eje (718 m de largo, 3,2e-4 m³) salía plana y se perdía
+   entera; la cuña medía 42,6 m de longitud z donde la referencia da 358,02. Le pasaba al 2 % de las cuñas de
+   perímetro de una sección pequeña y al 11–13 % en una de 85 vértices. Una aguja de 1 mm × 1 mm × 300 m salía plana.
+2. **No acotada por la tolerancia angular.** La púa de una región, una astilla de 3 m de largo y unas micras de ancho
+   entre dos lados que forman 1,6e-6 rad, por debajo de los 1e-4° (seno 1,75e-6) con que la spec 002 llama paralelos
+   a dos planos, salía no acotada. Para el núcleo, sin escala absoluta, esa astilla es igual que un prisma de 1 m de
+   ancho con el mismo ángulo, que es «infinito» a propósito.
+
+Requisitos:
+
+- **RF-15** (ubicuo), cambiado: la tolerancia relativa sigue siendo una longitud, `rel_tol`·L, y toda decisión se
+  toma comparando una longitud con ella: un punto está sobre un plano a esa distancia, dos vértices coinciden a esa
+  distancia, **una cara es nula si no es más ancha que ella** (2A/P ≤ `rel_tol`·L, A su área y P su perímetro) y
+  **una parte acotada es plana si no es más gruesa que ella** (3V/S ≤ `rel_tol`·L, S la suma de las áreas de sus
+  caras). 2A/P y 3V/S son el radio inscrito de un polígono o un poliedro que lo tenga.
+- **RF-16** (no deseado): sin cambio en su texto; «plano» es ahora lo de RF-15.
+- **RF-17** (no deseado), ampliado: la prueba de no acotado usa la tolerancia angular de la spec 002 (1e-4°) por
+  defecto, y EL SISTEMA aceptará otra, `angle_tol` en grados en [0°, 90°), en `block`, `block_measures` y
+  `scale_block`, para el programa que sabe que sus partes son astillas de su propia geometría.
+
+Decisiones del cambio:
+
+- **Espesor por 3V/S, y anchura de cara por 2A/P** (la petición daba 3V/S o V/A_max). Los dos son longitudes y miden
+  lo mismo que la tolerancia de un punto sobre un plano: una parte más fina que eso tendría sus vértices fundidos de
+  dos en dos. El de la cara hace falta además: con el área contra L², los extremos de la aguja (1 mm², por debajo de
+  1e-9·300²) no eran caras y su volumen salía mal aunque la parte no fuera plana. Ninguno divide: 3V ≤ `rel_tol`·L·S.
+- **La prueba de no acotado no cambia por defecto; la tolerancia es un argumento** (decisión de la propietaria del
+  2026-12-20). Descartado: una tolerancia relativa al tamaño (del orden de `rel_tol` en radianes): la púa saldría sola,
+  pero todo conjunto con dos planos casi paralelos (entre 1e-9 rad y 1e-4°) pasaría de «infinito» a un bloque enorme y
+  acotado, en los dos programas. Descartado: confirmarlo con los vértices: una parte acotada siempre los tiene, así que
+  equivale a la prueba sin tolerancia. Sin el argumento, OGR InfraBlock mide la púa cerrándola con un plano redundante,
+  como ya hace; con el punto 1, ya no sale plana.
+- **Las astillas de una micra también se miden** (decidido por OGR-CoreBlock el 2026-12-20 con el criterio que pidió
+  la propietaria: «la mejor opción en cuanto a criterio geotécnico»). Al probar el cambio contra OGR InfraBlock salieron partes de su región de 1e-13 a
+  1e-19 m³ y unas décimas de micra de grueso, a lo largo de 0,1 a 10 m: son colas como las de la petición, más finas.
+  El criterio de L³ las tiraba por casualidad (su L, el de los candidatos, es de metros). Con el nuevo se miden: no
+  pesan nada, pero cambian en el orden de 1e-4 la persistencia de una cara y con ella el factor de una cuña escalada,
+  y en la cuña de techo de su `test_rf12…` el segmento 7, que la región escalada solo rozaba, deja de contar (factor
+  0,65279 → 0,65297). Descartado: un umbral de tamaño para tirarlas (por ejemplo, un espesor de 1e-7·L): separaría
+  estas de las colas de la referencia por un orden de magnitud, sin fuente que lo justifique, y una geometría que el
+  núcleo puede medir con su tolerancia no la tira el núcleo. Descartado también: mantener las caras nulas por el área
+  contra L²: no cambia nada en esos casos y deja sin sus extremos a una aguja, y su volumen sale mal (el teorema de la divergencia necesita todas sus caras). Que una
+  cara de una micra cuente como contacto lo decide cada programa (OGR SupraBlock ya compara el área de cada junta con
+  la mayor).
+- El coste no cambia (20 000 bloques de 8 semiespacios, 2,3 s antes y después).
+- Compatible en la interfaz: un argumento nuevo con su valor de siempre. **Cambia resultados** donde una parte o una
+  cara era más larga que ancha y se perdía: ahora se mide. Una parte de verdad plana (más fina que la tolerancia de un
+  punto sobre un plano) lo sigue siendo.
+
+Validación:
+
+- RF-15, RF-16 (soluciones cerradas): la aguja de 1 mm × 1 mm × 300 m, con su volumen y sus seis caras; el tetraedro
+  astilla (0, 0, 0), (L, 0, 0), (0, w, 0), (0, 0, w) con L = 718 m y w = 1 cm, de volumen L·w²/6 y sus cuatro áreas.
+  Antes, los dos salían planos. Una losa de 1 m × 1 m sigue siendo plana con 1e-10 m de espesor y no con 1e-8 m, y
+  con `rel_tol` 1e-6 también con 1e-8 m (regla 7).
+- RF-17: la astilla 0 ≤ y ≤ x·tan α, x ≤ 3, 0 ≤ z ≤ 1 µm con α = 1,5e-6 rad: no acotada por defecto, hacia −x; con
+  `angle_tol` 1e-6°, el prisma de volumen ½·3·(3·tan α)·1e-6. Igual por `block_measures` y `scale_block`; una
+  tolerancia fuera de [0°, 90°) es un `ValueError`.
+- Referencia externa (regla 1): las ocho cuñas con cola de OGR InfraBlock (`TAIL_WEDGES`, los valores del cálculo por
+  lotes del programa de referencia), medidas con la tolerancia por defecto, sin el paso fino de InfraBlock: volumen a
+  1e-6 y longitud z a 1e-3 de la referencia en las ocho (358,02 m en la cuña [3] de la terna 1-2-4). La púa de la
+  muestra 936, con `angle_tol` 1e-6°: 3,65e-13 m³, lo mismo con `rel_tol` 1e-9 que con 1e-13.
 
 ## Dudas abiertas
 

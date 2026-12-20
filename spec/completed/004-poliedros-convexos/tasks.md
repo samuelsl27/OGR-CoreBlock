@@ -322,3 +322,35 @@ dos programas contra ella, y la respuesta a OGR InfraBlock en su prompt con la e
 finalización del cambio en la spec).
 
 Cobertura: RF-23 en T18 a T21, T23 y T24; RF-24 en T20 a T24. Ningún RF de la spec queda sin tarea.
+
+---
+
+## Cambio del 2026-12-20: partes finas (RF-15, RF-16, RF-17)
+
+Comprobación (regla 10): C-002 sigue hecha.
+
+- [x] **T25** Test primero (`tests/test_geometry_blocks.py`): la aguja de 1 mm × 1 mm × 300 m y el tetraedro astilla
+  de 718 m son bloques con sus volúmenes y áreas cerrados; la losa de 1e-10 m sigue plana y la de 1e-8 m no, salvo con
+  `rel_tol` 1e-6. Luego, en `_hull`, una cara nula por 2A/P y una parte plana por 3V/S contra `rel_tol`·L. — RF-15,
+  RF-16
+  - Hecho cuando: la aguja y la astilla fallan sin el cambio y pasan con él; la suite entera en verde, con los tests de
+    validación de la spec sin tocar.
+  - Hecho el 2026-12-20. La losa es una prueba de que no se rompe lo plano: pasa también sin el cambio.
+- [x] **T26** Test primero: la astilla de 1,5e-6 rad es no acotada por defecto y el prisma que es con `angle_tol`
+  1e-6°, por `block`, `block_measures` y `scale_block`; una tolerancia fuera de [0°, 90°) es un `ValueError`. Luego el
+  argumento en `convex_part`, `block`, `block_measures` y `scale_block`. — RF-17
+  - Hecho cuando: el test falla sin el argumento y pasa con él.
+  - Hecho el 2026-12-20.
+
+### Validación del cambio del 2026-12-20
+
+B `test_geometry_blocks.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-15, RF-16 (soluciones cerradas) | B `test_a_needle_and_a_long_sliver_are_blocks_not_planes` | pasa (sin el cambio, los dos planos) |
+| RF-15, RF-16, regla 7 | B `test_a_block_no_thicker_than_the_tolerance_is_still_flat` | pasa |
+| RF-17, regla 7 | B `test_the_angular_tolerance_of_unbounded_is_an_argument` | pasa |
+| RF-15, RF-16 (referencia externa) | Las ocho cuñas con cola de OGR InfraBlock (`TAIL_WEDGES`), con la tolerancia por defecto y sin su paso fino | volumen a 1e-6 y longitud z a 1e-3 en las ocho |
+
+Los tests de validación de la spec (`tests/test_geometry_validation.py`) no se han tocado y siguen en verde.

@@ -21,6 +21,7 @@ import numpy as np
 
 from .. import _batch
 from ..orientation.codes import Code
+from ..orientation.planes import DEFAULT_TOL_DEG
 from ._hull import REL_TOL
 from .layout import BlockLayout, FaceKind
 from .polyhedra import block, trace_lengths
@@ -114,7 +115,8 @@ def _check_trace(trace: str) -> str:
 
 
 def block_measures(normals, ds, unit_weight=np.nan, direction=np.nan, *, layout: BlockLayout | None = None,
-                   trace: str = "longest", rel_tol: float = REL_TOL) -> MeasuresResult:
+                   trace: str = "longest", rel_tol: float = REL_TOL,
+                   angle_tol: float = DEFAULT_TOL_DEG) -> MeasuresResult:
     """The measures of a block that the user can limit (spec 013, RF-1), with the definitions of spec
     004.
 
@@ -128,14 +130,14 @@ def block_measures(normals, ds, unit_weight=np.nan, direction=np.nan, *, layout:
     free faces; ``apex_height``, the largest distance of a vertex to the nearest plane of a free face
     that is a face of the block (spec 004, RF-8; NaN without free faces); ``extent``, the length
     along ``direction`` (spec 004, RF-9; NaN without one). A block that is not valid has the code of
-    spec 004 and NaN.
+    spec 004 and NaN. ``rel_tol`` and ``angle_tol`` as :func:`~ogr_coreblock.geometry.block`.
 
     Units: ``ds``, traces, persistences, the apex height and the extent in m; areas in m²; the volume
     in m³; ``unit_weight`` in kN/m³; the weight in kN; the normals and ``direction`` without unit."""
 
     trace = _check_trace(trace)
     normals = np.asarray(normals, dtype=float)
-    geometry = block(normals, ds, layout, rel_tol)
+    geometry = block(normals, ds, layout, rel_tol, angle_tol)
     n, m = geometry.persistence.shape
     kinds = (BlockLayout.default(m) if layout is None else layout).kinds
     normals = np.nan_to_num(np.broadcast_to(normals, (n, m, 3)))
@@ -251,7 +253,7 @@ def _limit_codes(limits: list[np.ndarray], codes: _batch.Codes) -> None:
 def scale_block(normals, ds, centre, trace_limit=np.nan, persistence_limit=np.nan, volume_limit=np.nan,
                 weight_limit=np.nan, area_limit=np.nan, apex_limit=np.nan, extent_limit=np.nan, unit_weight=np.nan,
                 direction=np.nan, *, layout: BlockLayout | None = None, moves=None, trace: str = "longest",
-                rel_tol: float = REL_TOL) -> ScaleResult:
+                rel_tol: float = REL_TOL, angle_tol: float = DEFAULT_TOL_DEG) -> ScaleResult:
     """A block scaled to its limits (spec 013, RF-4–RF-8, RF-10): the largest factor s ∈ (0, 1] for
     which no limited measure of the block scaled by :func:`scaled_half_spaces` passes its limit.
 
@@ -280,7 +282,8 @@ def scale_block(normals, ds, centre, trace_limit=np.nan, persistence_limit=np.na
     Codes: those of :func:`scaled_half_spaces` and of the block of spec 004, ``SCALE_LIMIT_INVALID``
     (a limit that is not a positive finite number), ``UNIT_WEIGHT_INVALID`` (a weight limited without
     a finite positive unit weight), ``VECTOR_NOT_FINITE`` or ``VECTOR_ZERO`` (an extent limited without
-    a direction).
+    a direction). ``rel_tol`` as :func:`scaled_half_spaces` and :func:`~ogr_coreblock.geometry.block`;
+    ``angle_tol`` as :func:`~ogr_coreblock.geometry.block`.
 
     Units: ``ds``, ``centre``, traces, persistences, the apex height, the extent and their limits in m;
     areas and the area limit in m²; the volume and its limit in m³; ``unit_weight`` in kN/m³; the
@@ -310,7 +313,7 @@ def scale_block(normals, ds, centre, trace_limit=np.nan, persistence_limit=np.na
     normals = np.where(ok[:, None, None], normals, np.eye(3)[np.arange(m) % 3])
     ds = np.where(ok[:, None], ds, 1.0)
     centre = np.where(ok[:, None], centre, 0.0)
-    geometry = block(normals, ds, layout, rel_tol)
+    geometry = block(normals, ds, layout, rel_tol, angle_tol)
     first = ok & ~geometry.valid
     codes.code[first] = geometry.code[first]
     maximum = _measures(geometry, normals, ds, layout.kinds, unit_weight, direction, trace)
@@ -349,8 +352,8 @@ def scale_block(normals, ds, centre, trace_limit=np.nan, persistence_limit=np.na
 
         def fits(factor):
             scaled = _scale(normals[cases], ds[cases], centre[cases], factor, moves)
-            part = _measures(block(normals[cases], scaled, layout, rel_tol), normals[cases], scaled, layout.kinds,
-                             unit_weight[cases], direction[cases], trace)
+            part = _measures(block(normals[cases], scaled, layout, rel_tol, angle_tol), normals[cases], scaled,
+                             layout.kinds, unit_weight[cases], direction[cases], trace)
             value = np.array([getattr(part, field)[k] if face < 0 else getattr(part, field)[k, face]
                               for k, (field, _, face, _, _, _) in enumerate(which)])
             return ~(value > target)  # a degenerate block (NaN) fits
@@ -379,8 +382,8 @@ def scale_block(normals, ds, centre, trace_limit=np.nan, persistence_limit=np.na
     face[not_scaled] = -1
 
     scaled_ds = _scale(normals, ds, centre, factor, moves)
-    final = _measures(block(normals, scaled_ds, layout, rel_tol), normals, scaled_ds, layout.kinds, unit_weight,
-                      direction, trace)
+    final = _measures(block(normals, scaled_ds, layout, rel_tol, angle_tol), normals, scaled_ds, layout.kinds,
+                      unit_weight, direction, trace)
     good = codes.valid
     governing[~good] = -1
     face[~good] = -1
