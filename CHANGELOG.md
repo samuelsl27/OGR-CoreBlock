@@ -10,6 +10,27 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.24 — 2026-12-21 — compatible
+
+Compatible en la interfaz: ningún nombre cambia. **Cambia resultados**, del lado seguro: un bulón en el modo F sin
+eficiencia ni corte. Una petición de OGR SupraBlock (crítica); OGR InfraBlock la recibe con la etiqueta.
+
+Probada contra este árbol:
+
+- **Este repositorio:** en paralelo, 1293 pasados y 2 fallos, los dos de tiempos (la regla 9 y el arrastre de la
+  estereográfica), que fallan igual solos en este equipo y ya fallaban en la `v0.1.23`. Sin los de tiempos, 1260
+  pasados, 0 fallos. La integración continua del PR #86, en verde (Ubuntu y Windows, Python 3.11–3.13, y sin el
+  extra).
+- **Referencia externa:** la verificación 2.2 de rotura plana con su bulón a 25° y 60°, pasivo y activo, medida en el
+  programa de referencia (`test_support_validation.py`).
+- **OGR SupraBlock** en `f206116` (con `--dev-core`, sin tiempos): los mismos 179 fallos que contra la `v0.1.23` (lo
+  que le falta por adoptar de la `v0.1.22` y la `v0.1.23`, y su `test_bench_validation.py`, que se quedó parado con
+  dos suites a la vez y pasa solo). Su guion del R02-02 da lo mismo que su propuesta en las 110 filas, con el modo de
+  fallo de las 10 que cambian en `COMPRESSION`.
+- **OGR InfraBlock** en `cea38c3`, con cambios sin commit en su árbol (igual): un fallo más que contra la `v0.1.23`,
+  `test_bolt_efficiency_axis.py::test_decision33_without_the_efficiency_a_bolt_that_gets_shorter_gives_its_whole_tension`,
+  que comprobaba la regla de antes en los bulones en F de la cuña [6] de `W11`.
+
 - Spec 008, cambio del 2026-12-20 (petición de OGR SupraBlock, su R02-02; OGR InfraBlock lo pidió el 2026-12-17):
   **sin eficiencia ni corte, un bulón en el modo F no aplica fuerza** y falla por compresión, como con eficiencia.
   Antes aplicaba la tracción entera (la tabla 1 de la ayuda de la referencia), que en F empuja el bloque a favor del
