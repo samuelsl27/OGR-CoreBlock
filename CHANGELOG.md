@@ -10,6 +10,26 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.21 — 2026-12-20 — compatible
+
+Compatible: dos nombres públicos nuevos, ninguno cambia y ningún cálculo cambia. Una petición de OGR SupraBlock; OGR
+InfraBlock la recibe con la etiqueta y la necesitará cuando tenga ejecutable.
+
+Probada contra este árbol, con el equipo ocupado al 50–80 % por otras sesiones:
+
+- **Este repositorio:** en serie, 1274 pasados y 9 fallos: el del CHANGELOG antes de escribir esta sección y 8 tests
+  de tiempos de otras specs (geometría, resistencia, sostenimiento, regla 9, editores y el arrastre de la
+  estereográfica), de módulos que este cambio no toca; los de geometría y resistencia fallan hoy igual con la
+  `v0.1.19` publicada. La integración continua (sin
+  tiempos) en verde en Ubuntu y Windows, Python 3.11 a 3.13 (PR #80). En la de Windows, sin OpenGL 3.2, el hijo de
+  `probe_main` se cae dentro de VTK y la vista sigue: es el caso de la petición.
+- **OGR SupraBlock** en `7d6b966` (fija la `v0.1.19`, con su copia de esta prueba; con `--dev-core` y este árbol por
+  delante en `PYTHONPATH`, sin tocar su `.venv`, sin tiempos): 1523 pasados, 1 fallo, `test_report_api.py`, que busca
+  la versión fijada en su informe. Sus `test_rf20_*`, en verde.
+- **OGR InfraBlock** en `20aa090` con cambios sin commit en su árbol (igual): 1166 pasados, 2 fallos de su
+  `test_processes.py` (el motivo «start» frente a «memory» con la memoria del equipo justa); los dos pasan solos, con
+  este núcleo y con la `v0.1.20`.
+
 - Spec 015, cambio del 2026-12-20 (2) (petición de OGR SupraBlock, su spec 021, RF-20): **un programa congelado
   pregunta a un proceso hijo si VTK dibuja**, como con pip. Antes lo preguntaba en su propio proceso, y en un Windows
   sin OpenGL 3.2 el ejecutable de OGR SupraBlock se cerraba al pintar la vista 3D. Ahora se lanza a sí mismo con

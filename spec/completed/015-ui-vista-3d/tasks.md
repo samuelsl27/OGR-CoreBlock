@@ -562,3 +562,5 @@ S `test_ui_view3d_scene.py`.
 | RF | Tests | Resultado |
 |---|---|---|
 | RF-15 | S `test_a_frozen_program_asks_a_child_and_reads_its_report_not_this_process`, `test_the_child_of_a_frozen_program_says_what_the_child_of_python_says_here` | verde |
+
+Publicado en la `v0.1.21` (2026-12-20, PR #80 y #81).

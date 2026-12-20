@@ -1,7 +1,7 @@
 # Roadmap
 
 > Estado (2026-12-20): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.20`. Una spec nueva, o un cambio de una hecha,
+> última versión es la `v0.1.21`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -88,6 +88,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   SDK, que cambiaba el contrato (017).
 - **`v0.1.20`** (2026-12-20) — la cara de un bloque delante de una superficie del contexto en su mismo plano
   (015), petición de OGR SupraBlock (su R01-38).
+- **`v0.1.21`** (2026-12-20) — un programa congelado pregunta a un proceso hijo si VTK dibuja (015), petición de
+  OGR SupraBlock (su spec 021, RF-20).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -289,7 +291,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   (antes, dentada o rayada según el lado); compatible, publicado en la `v0.1.20` (PR #77 y #78).
   Cambio del 2026-12-20 (2) **implementado** (T48, RF-15; petición de OGR SupraBlock, su spec 021, RF-20): un
   programa congelado pregunta a un proceso hijo, el propio ejecutable con `--opengl-probe`, si VTK dibuja
-  (`PROBE_OPTION`, `probe_main`); compatible, sin publicar.
+  (`PROBE_OPTION`, `probe_main`); compatible, publicado en la `v0.1.21` (PR #80 y #81).
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de
