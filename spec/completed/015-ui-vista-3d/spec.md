@@ -22,7 +22,7 @@
 > plano, petición de OGR SupraBlock, su R01-38): **implementado** el mismo día (T47) y publicado en la `v0.1.20` (PR #77 y #78).
 >
 > Cambio del 2026-12-20 (2) (RF-15 ampliado: un programa congelado pregunta a un proceso hijo si VTK dibuja, petición
-> de OGR SupraBlock, su spec 021, RF-20): **implementado** el mismo día (T48), sin publicar.
+> de OGR SupraBlock, su spec 021, RF-20): **implementado** el mismo día (T48) y publicado en la `v0.1.21` (PR #80 y #81).
 
 ## Dependencias
 
