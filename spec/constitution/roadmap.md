@@ -94,6 +94,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   de tamaño ni mueven OK (016), petición de OGR SupraBlock (su R01-39, punto 2).
 - **`v0.1.23`** (2026-12-20) — las partes finas se miden (plana por su espesor, cara nula por su anchura) y
   `angle_tol` para la prueba de no acotado (004), petición de OGR InfraBlock (su R01-03); cambia resultados.
+- **`v0.1.24`** (2026-12-21) — sin eficiencia ni corte, un bulón en el modo F no aplica fuerza y falla por compresión
+  (008), petición de OGR SupraBlock (su R02-02); cambia resultados, del lado seguro.
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -183,7 +185,7 @@ Qué fija cada programa está en `docs/consumidores.md`.
   nulas con compresión para el bulón que se acorta con los tres métodos; publicado en la `v0.1.15`.
   Cambio del 2026-12-20 **implementado** (T13–T15, petición de OGR SupraBlock, su R02-02): sin eficiencia ni corte,
   un bulón en el modo F no aplica fuerza y falla por compresión (la verificación 2.2 de rotura plana medida en la
-  referencia).
+  referencia); publicado en la `v0.1.24`.
 - **009** Normas de diseño y coeficientes parciales — 2026-12-07
   (`spec/completed/009-normas-de-diseno/`): `ogr_coreblock.design` (los quince coeficientes con su
   símbolo, grupo y sentido; «none» y el Eurocódigo 7 DA1-C1, DA1-C2, DA2 y DA3 del anejo A de

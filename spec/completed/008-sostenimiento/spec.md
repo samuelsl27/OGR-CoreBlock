@@ -12,7 +12,7 @@
 >
 > Cambio del 2026-12-20 (RF-11 y RF-15 cambiados: sin eficiencia ni corte, un bulón en el modo F no aplica
 > fuerza, a petición de OGR SupraBlock): **hecho** (2026-12-20), decidido por la propietaria y validado con la
-> suite (`tasks.md`, «Validación del cambio (2026-12-20, T15)»).
+> suite (`tasks.md`, «Validación del cambio (2026-12-20, T15)»). Publicado en la `v0.1.24`.
 
 ## Dependencias
 
