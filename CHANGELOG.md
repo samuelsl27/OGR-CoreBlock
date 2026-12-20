@@ -10,6 +10,13 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 015, cambio del 2026-12-20 (petición de OGR SupraBlock, su R01-38): **la cara de un bloque se dibuja delante
+  de una superficie del contexto que está en su mismo plano** (la cara del talud, el terreno, la freática por él, la
+  pared de una excavación). Antes las dos profundidades empataban y cada píxel elegía: la cara salía con dos tonos,
+  en dientes de sierra o rayada, y cambiaba al girar. Cada superficie del contexto se desplaza ahora un poco hacia
+  atrás en la profundidad (`scene.CONTEXT_OFFSET`). Compatible: ningún nombre público cambia. OGR SupraBlock puede
+  quitar su compensación (`GAP`, `_gap`); OGR InfraBlock no tiene nada que hacer.
+
 ## v0.1.19 — 2026-12-19 — compatible
 
 Compatible: sin cambios en `ogr_coreblock`. Sube la fijación de OGR-GUI (aviso de OGR-GUI del 2026-12-19) y
