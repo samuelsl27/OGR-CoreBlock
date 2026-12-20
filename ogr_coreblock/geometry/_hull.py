@@ -9,25 +9,31 @@ parts together (RF-19).
 The method (plan 004, «Decisiones»):
 
 1. The set nᵢ · x ≤ dᵢ is unbounded when the cone {v : nᵢ · v ≤ 0} is not only the origin
-   (:func:`~ogr_coreblock.geometry.blocktheory._cone`, with the angular tolerance of spec 002).
+   (:func:`~ogr_coreblock.geometry.blocktheory._cone`, with the angular tolerance of spec 002, or the
+   ``angle_tol`` the program gives: change of 2026-12-20, RF-17).
 2. The calculation is made about a reference point of the block, the least-squares point of its
    planes (min Σ (nᵢ · x − dᵢ)²), so that a block far from the origin (UTM coordinates) keeps its
    precision.
 3. Every three planes give a candidate vertex (spec 002, RF-15: Goldman 1990). The size L of the
    block is the diameter of the candidates that satisfy every half-space loosely; the tolerance is
-   ``rel_tol`` × L (RF-15). A candidate within it of every half-space is a vertex; the planes
+   ``rel_tol`` × L (RF-15): a length, so every decision below compares a length with it. A candidate
+   within it of every half-space is a vertex; the planes
    within it of a vertex are its planes, and candidates with the same planes are one vertex (a
    vertex where more than three planes meet, or two vertices closer than the tolerance).
 4. The vertices on a plane, ordered by their angle about their mean seen from outside, are its
-   face; a face of no area, or the same face given twice, is redundant (RF-4). Two faces meet on an
-   edge when they share two vertices at more than the tolerance (RF-2). A bounded set with fewer
-   than four faces is flat (RF-16).
+   face; a face no wider than the tolerance (2A/P ≤ tol, A its area and P its perimeter: its inradius
+   when it has one), or the same face given twice, is redundant (RF-4). Two faces meet on an edge
+   when they share two vertices at more than the tolerance (RF-2). A bounded set with fewer than four
+   faces is flat (RF-16).
 5. The area of a face is its vector area, ½ Σ pₖ × pₖ₊₁ · n (Goldman 1991, «Area of planar
    polygons and volume of polyhedra», Graphics Gems II); the volume, by the divergence theorem,
    V = ⅓ Σ A_f (n_f · g_f) (Goldman 1991); the centroids, by the triangles of each face fanned
    from its mean point g_f and the tetrahedra they make with the reference point (Mirtich 1996,
    «Fast and accurate computation of polyhedral mass properties», J. Graphics Tools 1(2)). A
-   bounded block of volume at most ``rel_tol`` × L³ is flat (RF-16).
+   bounded block no thicker than the tolerance (3V/S ≤ tol, S the sum of the areas of its faces: its
+   inradius when it has one) is flat (RF-16). Change of 2026-12-20: the faces and the volume were null
+   below ``rel_tol`` × L² and × L³, which only measure a width for a face or a block as long as L;
+   a needle 1 mm across and 300 m long was flat, and the tail of a tunnel wedge 718 m long was lost.
 """
 
 from __future__ import annotations
@@ -117,7 +123,9 @@ def _faces(u, points, planes, size, rel_tol):
     after = np.take_along_axis(polygon, following[..., None], axis=2)
     cross = np.where(used[..., None], np.cross(polygon, after), 0.0)
     area = 0.5 * np.einsum("nfkd,nfd->nf", cross, u)
-    redundant = area <= rel_tol * size[:, None] ** 2
+    perimeter = np.where(used, np.linalg.norm(after - polygon, axis=3), 0.0).sum(axis=2)
+    # no wider than the tolerance (change of 2026-12-20): 2A/P ≤ rel_tol·L, without dividing
+    redundant = area <= 0.5 * rel_tol * size[:, None] * perimeter
     # the same face given twice: the later one is redundant
     if m >= 2:
         i, j = np.triu_indices(m, 1)
@@ -177,9 +185,11 @@ def _units(normals: np.ndarray, ds: np.ndarray) -> tuple[np.ndarray, np.ndarray]
     return normals / length[..., None], ds / length
 
 
-def convex_part(normals: np.ndarray, ds: np.ndarray, rel_tol: float = REL_TOL) -> Part:
+def convex_part(normals: np.ndarray, ds: np.ndarray, rel_tol: float = REL_TOL,
+                angle_tol: float = DEFAULT_TOL_DEG) -> Part:
     """The convex part nᵢ · x ≤ dᵢ of N blocks: ``normals`` (N, m, 3), finite and not null, of any
-    length, and ``ds`` (N, m), finite. The caller has checked them."""
+    length, and ``ds`` (N, m), finite; ``angle_tol`` in degrees, of the test of unbounded. The caller
+    has checked them."""
 
     u, e = _units(np.asarray(normals, dtype=float), np.asarray(ds, dtype=float))
     n, m, _ = u.shape
@@ -187,7 +197,7 @@ def convex_part(normals: np.ndarray, ds: np.ndarray, rel_tol: float = REL_TOL) -
     capacity = max(2 * m - 4, 4)
 
     # 1. unbounded
-    bounded, direction = _cone(u, _sin_tol(DEFAULT_TOL_DEG))
+    bounded, direction = _cone(u, _sin_tol(angle_tol))
     unbounded = ~bounded
     code[unbounded] = Code.UNBOUNDED_BLOCK
 
@@ -245,7 +255,9 @@ def convex_part(normals: np.ndarray, ds: np.ndarray, rel_tol: float = REL_TOL) -
     safe_size = np.where(np.isfinite(size) & (size > 0.0), size, 1.0)
     faces, area, redundant, face_centroid, volume, centroid = _faces(u, points, planes, safe_size, rel_tol)
     edges, edge_faces, edge_length = _edges(u, points, planes, redundant, safe_size, rel_tol)
-    flat = (code == 0) & (((~redundant).sum(axis=1) < 4) | (volume <= rel_tol * safe_size ** 3))
+    # no thicker than the tolerance (change of 2026-12-20): 3V/S ≤ rel_tol·L, without dividing
+    surface = np.where(redundant, 0.0, area).sum(axis=1)
+    flat = (code == 0) & (((~redundant).sum(axis=1) < 4) | (3.0 * volume <= rel_tol * safe_size * surface))
     code[flat] = Code.FLAT_BLOCK
     face_centroid = face_centroid + reference[:, None, :]
     centroid = centroid + reference

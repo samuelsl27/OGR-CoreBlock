@@ -10,6 +10,14 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+- Spec 004, cambio del 2026-12-20 (petición de OGR InfraBlock, su R01-03): **las partes finas se miden**. Una parte
+  convexa es plana cuando no es más gruesa que la tolerancia de un punto sobre un plano (3V/S ≤ `rel_tol`·L), y una
+  cara nula cuando no es más ancha (2A/P ≤ `rel_tol`·L); antes, con el volumen contra `rel_tol`·L³ y el área contra
+  `rel_tol`·L², una parte larga y fina salía plana (la cola de 718 m de una cuña de túnel, una aguja de 300 m) y
+  los extremos pequeños de una parte larga no eran caras. **Cambia resultados**: lo que se perdía ahora se mide; lo
+  que es de verdad plano lo sigue siendo. `block`, `block_measures` y `scale_block` aceptan `angle_tol` (grados,
+  1e-4° por defecto, como hasta ahora), la tolerancia angular de la prueba de no acotado.
+
 ## v0.1.22 — 2026-12-20 — compatible
 
 Compatible en la interfaz: ningún nombre público cambia y ningún cálculo cambia. Sube la fijación de OGR-GUI (aviso de

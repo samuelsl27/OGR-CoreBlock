@@ -135,6 +135,10 @@ Qué fija cada programa está en `docs/consumidores.md`.
   compuestos de muchas partes en lote, sin cambio de interfaz (60 partes en 9 ms, antes 197).
   Publicado en la `v0.1.2` (2026-12-08), con las suites de los dos programas en verde contra ella
   (la terna de I-005 con 200 vértices, 85–96 ms, antes ~430).
+  Cambio del 2026-12-20 **implementado** (T25–T26; petición de OGR InfraBlock, su R01-03): una parte es plana por su
+  espesor (3V/S) y una cara nula por su anchura (2A/P), no por L³ y L²; la tolerancia angular de la prueba de no
+  acotado, un argumento (`angle_tol`). Las ocho cuñas con cola de la referencia, con la tolerancia por defecto. Sin
+  publicar.
 - **005** Resistencia de juntas — 2026-12-07
   (`spec/completed/005-resistencia-de-juntas/`): `ogr_coreblock.strength` (Mohr-Coulomb,
   Barton-Bandis y curva potencial con ondulación; τ, fuerza por cara con contacto y tracción,
