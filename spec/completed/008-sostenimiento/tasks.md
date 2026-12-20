@@ -126,6 +126,37 @@ Petición de OGR InfraBlock (su R01-18), decidida por la propietaria el 2026-12-
   geometría y las capturas de OGR InfraBlock; los comprueba él al fijar la `v0.1.15`.
 
 
+## Cambio 2026-12-20: sin eficiencia, un bulón en el modo F no aplica fuerza (RF-11, RF-15)
+
+Petición de OGR SupraBlock (su R02-02), decidida por la propietaria el 2026-12-20 (spec, «Cambio 2026-12-20»).
+
+- [x] **T13** La spec: RF-11 y RF-15 cambiados, la decisión del 2026-12-17 corregida para el modo F. — RF-11, RF-15
+- [x] **T14** Tests primero y código: en `_applied` el modo F sin corte da nada con o sin eficiencia, y la marca
+  de compresión de F deja de depender de la eficiencia; la verificación 2.2 de la rotura plana con su bulón a 25°
+  y 60° en `test_support_validation.py`. — RF-11, RF-15
+  - Hecho cuando: `test_the_table_of_the_applied_force_of_the_help` (la casilla F sin eficiencia ni corte, 0),
+    `test_the_failure_mode_of_a_bolt` (compresión en F también sin eficiencia),
+    `test_a_bolt_that_gets_shorter_gives_nothing_with_any_efficiency` (A y C sin eficiencia, como antes) y
+    `test_a_bolt_in_mode_f_without_efficiency_does_not_push_the_planar_block` en verde, y los 18 FS de la
+    tabla 2.1.5 sin cambios.
+- [x] **T15** Validación del cambio.
+
+### Validación del cambio (2026-12-20, T15)
+
+| RF | Test | Resultado |
+|---|---|---|
+| RF-11 | `test_the_table_of_the_applied_force_of_the_help` (la casilla F sin eficiencia ni corte, 0; las otras 23 como la ayuda) y `test_a_bolt_in_mode_f_without_efficiency_does_not_push_the_planar_block` (V: la verificación 2.2 de rotura plana con el bulón a 25°, modo D, y a 60°, modo F, pasivo y activo; FS, motriz y resistente medidos en la referencia) | verde (antes del código, rojo en F: 0,7247) |
+| RF-15 | `test_the_failure_mode_of_a_bolt` (compresión en F con y sin eficiencia; corte con corte; E sin eficiencia, tracción; fuerza simple y bloque quieto, como antes) y el mismo de V | verde |
+| RF-23 | `test_a_bolt_that_gets_shorter_gives_nothing_with_any_efficiency` sin cambios (A y C sin eficiencia, tracción) | verde |
+
+- Los 18 FS de la tabla 2.1.5 y el §7 del manual de túneles, sin cambios (modo D, y D o A/C).
+- El guion de la revisión 02 de OGR SupraBlock (`verificar_R02_02.py nucleo`, con su `.venv` y este árbol por
+  delante en `PYTHONPATH`) da lo mismo que su `R02_02_propuesta.txt` en FS, fuerzas y modo de deformación de las
+  110 filas; difieren solo las diez filas que cambian (las dos de 60° sin eficiencia ni corte y la cuña de 50° a
+  85°), en el modo de fallo, que pasa a `COMPRESSION` como pide la spec (el guion parcheaba solo la fuerza).
+- **Falta por probar**: la captura de los dos casos de 60° en la referencia, el modo E y la cuña inclinada
+  (pruebas a mano de la revisión 02 de OGR SupraBlock). Si dicen otra cosa, se cambia la spec.
+
 Suite entera: `Passed: 486  Failed: 0  Skipped: 0` (en paralelo y en serie). Archivos:
 `tests/test_support_properties.py` (P), `tests/test_support_bolts.py` (B),
 `tests/test_support_surface.py` (S), `tests/test_support_validation.py` (V, los casos externos) y

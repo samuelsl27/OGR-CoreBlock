@@ -9,6 +9,10 @@
 > Cambio del 2026-12-17 (RF-11, RF-12 y RF-15 cambiados, RF-23 nuevo: el eje de la eficiencia «Linear»
 > y la fuerza nula de un bulón que se acorta, a petición de OGR InfraBlock): **hecho** (2026-12-17),
 > validado con la suite (`tasks.md`, «Validación del cambio (2026-12-17, T12)»). Publicado en la `v0.1.15`.
+>
+> Cambio del 2026-12-20 (RF-11 y RF-15 cambiados: sin eficiencia ni corte, un bulón en el modo F no aplica
+> fuerza, a petición de OGR SupraBlock): **hecho** (2026-12-20), decidido por la propietaria y validado con la
+> suite (`tasks.md`, «Validación del cambio (2026-12-20, T15)»).
 
 ## Dependencias
 
@@ -152,10 +156,11 @@ Fuerza aplicada:
   un ángulo menor que el movimiento y C cuando mayor; un bloque estable no tiene modo.
 - **RF-11** (ubicuo): EL SISTEMA aplicará la tabla de fuerza de los programas de referencia: en los
   modos A–C, tracción (multiplicada por la eficiencia si se usa); en D, corte si se usa la
-  resistencia al corte y si no tracción (por la eficiencia si se usa); en E y F, corte si se usa,
-  tracción si no se usan ni corte ni eficiencia, y cero si solo se usa la eficiencia; en A y C, cero
-  si se usa la eficiencia y el bulón se acorta (−b̂ · ŝ < 0, RF-23). Un bloque estable recibe la
-  tracción entera.
+  resistencia al corte y si no tracción (por la eficiencia si se usa); en E, corte si se usa,
+  tracción si no se usan ni corte ni eficiencia, y cero si solo se usa la eficiencia; en F, corte si
+  se usa y si no cero, se use o no la eficiencia (el bulón se acorta: no tira; cambio del 2026-12-20);
+  en A y C, cero si se usa la eficiencia y el bulón se acorta (−b̂ · ŝ < 0, RF-23). Un bloque estable
+  recibe la tracción entera.
 - **RF-12** (ubicuo): EL SISTEMA dará la eficiencia, con b̂ la dirección del bulón hacia la roca y ŝ
   la de movimiento: «Cosine Tension/Shear» e = −b̂ · ŝ; «Linear Tension/Shear» f = −b̂ · ŝ,
   g = |(b̂ × ẑ) · ŝ|, e = f / (f + g), con ẑ el eje que da el programa (el de la excavación; por
@@ -167,8 +172,9 @@ Fuerza aplicada:
   suma de las fuerzas de cada clase para la spec 006 (todas por el centro de gravedad).
 - **RF-15** (ubicuo): EL SISTEMA dará por bulón: Lw y La (RF-1), capacidad a tracción, eficiencia,
   modo de deformación, modo de fallo (arrancamiento, rotura, stripping, corte, compresión, definido
-  por el usuario o fuerza simple; compresión con la eficiencia en F sin corte y en A y C cuando el
-  bulón se acorta (RF-23); corte cuando se aplica el corte) y fuerza aplicada (vector y módulo).
+  por el usuario o fuerza simple; compresión en F sin corte, con o sin la eficiencia (cambio del
+  2026-12-20), y con la eficiencia en A y C cuando el bulón se acorta (RF-23); corte cuando se aplica
+  el corte) y fuerza aplicada (vector y módulo).
 
 Gunita y presión:
 
@@ -285,7 +291,8 @@ seguir. Para su revisión.]
 - **Bulón que se acorta en una junta que se abre** **[SIN FUENTE]**: la figura no lo contempla. Se
   clasifica como A o C y la eficiencia, que sería negativa, se recorta a 0 (las ayudas: «el factor va
   de cero a uno»). [Cambiado el 2026-12-17, ver «Cambio 2026-12-17»: eficiencia y
-  fuerza nulas y compresión con los tres métodos; sin eficiencia, como antes.]
+  fuerza nulas y compresión con los tres métodos; sin eficiencia, como antes. El 2026-12-20 no cambia
+  este caso: ver «Cambio 2026-12-20», que trata solo el modo F.]
 - **Fórmula lineal (anomalía, regla 6, no se corrige)**: las dos ayudas que la dan (taludes y túneles)
   definen g como «la componente de ŝ perpendicular a b̂» pero escriben g = |(b̂ × ẑ) · ŝ|, que solo lo
   es para un bulón horizontal: un bulón vertical da g = 0 y e = 1 con cualquier ŝ. Se implementa tal
@@ -358,7 +365,8 @@ seguir. Para su revisión.]
 
 [DECIDIDO 2026-12-17, propietaria: el eje como argumento, con la vertical por defecto; eficiencia y fuerza
 nulas para el bulón que se acorta con los tres métodos de eficiencia, y sin eficiencia como antes, porque
-ese caso no se ha comprobado en el programa de referencia.] Petición de OGR InfraBlock del 2026-12-17
+ese caso no se ha comprobado en el programa de referencia. **Corregido el 2026-12-20 para el modo F**, ya
+comprobado: ver «Cambio 2026-12-20».] Petición de OGR InfraBlock del 2026-12-17
 (`../../Promps/2026_12_17_infrablock_pide_coreblock_eficiencia_lineal_y_bulon_que_se_acorta.md`), su R01-18,
 que responde también a la anomalía de la fórmula lineal del aviso de sostenimiento a OGR SupraBlock.
 
@@ -394,4 +402,43 @@ que responde también a la anomalía de la fórmula lineal del aviso de sostenim
     con el eje del túnel, la fórmula tal como está escrita da sus tres FS.
   - Que el núcleo deduzca el eje: no sabe qué es un túnel; el eje es un dato de la excavación.
   - Fuerza nula también sin eficiencia (lo que pedía OGR InfraBlock): no hay ningún caso de la referencia
-    que lo diga, y cambiaría FS de modelos sin eficiencia.
+    que lo diga, y cambiaría FS de modelos sin eficiencia. [Revocado el 2026-12-20 para el modo F: ya hay
+    caso, ver «Cambio 2026-12-20». En A y C sigue descartado.]
+
+## Cambio 2026-12-20: sin eficiencia, un bulón en el modo F no aplica fuerza (RF-11, RF-15)
+
+[DECIDIDO 2026-12-20, propietaria: aprobado tal como se pide.] Petición de OGR SupraBlock del 2026-12-20
+(`../../Promps/2026_12_20_suprablock_pide_coreblock_bulon_que_se_acorta_sin_eficiencia.md`), su R02-02,
+prioridad crítica (FS del lado inseguro). OGR InfraBlock pedía lo mismo el 2026-12-17 (punto 2).
+
+- **Lo que había.** RF-11 copiaba la tabla 1 de la ayuda de los programas de referencia: con la eficiencia
+  y el corte apagados, la tracción entera a lo largo de b̂ en los modos E y F, aunque el bulón esté en un
+  modo de corte. En F el bulón se acorta (−b̂ · ŝ < 0) y
+  esa tracción tiene componente **a favor** del deslizamiento: el bulón empuja el bloque.
+- **La evidencia.** El programa de referencia de rotura plana, medido a mano por OGR SupraBlock (notas del
+  2026-12-20, revisión 02 de su carpeta de referencias): su verificación 2.2 (plano de 55°, W = 3311,32 kN,
+  φ = 35°, c = 0) con un bulón de anclaje mecánico de 3000 kN, sin eficiencia ni corte. A 25° (modo D),
+  FS 1,445 pasivo y 1,551 activo, los del núcleo. A 60° (modo F, 65° con ŝ), FS **0,49** pasivo y
+  activo (motriz 2712,48 kN, resistente 1329,9 kN), los del bloque sin bulón; el núcleo daba 0,7247 y
+  0,8124. El programa no hace lo que dice su ayuda; hace lo físico: un bulón de tracción que se acorta no
+  tira. Con eficiencia el núcleo ya daba 0,4903.
+- **La regla.** En F, sin corte, a un bulón que no es de fuerza simple de un bloque que se mueve: fuerza
+  0 y modo de fallo compresión, se use o no la eficiencia (RF-11, RF-15). Con eficiencia ya era así
+  (RF-12: e = 0 en F); solo cambia el caso sin eficiencia.
+- **Lo que no cambia:** el modo E sin eficiencia (tracción entera, como la ayuda; no hay caso medido); el
+  bulón que se acorta por una junta que se abre (A o C) sin eficiencia (tracción, RF-23; no hay caso); el
+  corte; la eficiencia; el bulón de fuerza simple y el bloque que no se mueve. Si las pruebas a mano que
+  quedan en la referencia (el modo E con el bulón normal al plano, la cuña con el bulón inclinado) dicen
+  otra cosa, se cambia esta spec antes que el código.
+- **Compatibilidad.** Sin cambio de interfaz: cambia la fuerza (a 0) y el modo de fallo (de la del
+  diagrama a compresión) de los bulones en F sin eficiencia ni corte. Es la corrección de un FS del lado
+  inseguro: la versión sube Z.
+- **Validación.** La verificación 2.2 con su bulón a 25° y 60°, pasivo y activo, sin eficiencia ni corte:
+  los cuatro FS y sus fuerzas motriz y resistente de las notas, con la geometría de una junta, `bolt_forces`
+  y `block_equilibrium` (`tests/test_support_validation.py`). La captura del programa está pendiente en
+  la revisión de OGR SupraBlock; si da otra cosa, se cambia esta spec.
+- **Alternativas descartadas:**
+  - Seguir la tabla 1 de la ayuda: el programa medido no la sigue, y deja un FS del lado inseguro.
+  - Anular también el modo E sin eficiencia: no hay caso medido, y en E la tracción no empuja el bloque
+    (es normal a ŝ). Se pedirá aparte si la referencia lo anula.
+  - Anular también el bulón que se acorta en A o C sin eficiencia: no hay caso medido.

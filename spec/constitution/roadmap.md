@@ -181,6 +181,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-17 **implementado** (T10–T12, petición de OGR InfraBlock, su R01-18): `axis` en
   `bolt_forces`, el eje ẑ de «Linear» (el de la excavación; la vertical por defecto), y eficiencia y fuerza
   nulas con compresión para el bulón que se acorta con los tres métodos; publicado en la `v0.1.15`.
+  Cambio del 2026-12-20 **implementado** (T13–T15, petición de OGR SupraBlock, su R02-02): sin eficiencia ni corte,
+  un bulón en el modo F no aplica fuerza y falla por compresión (la verificación 2.2 de rotura plana medida en la
+  referencia).
 - **009** Normas de diseño y coeficientes parciales — 2026-12-07
   (`spec/completed/009-normas-de-diseno/`): `ogr_coreblock.design` (los quince coeficientes con su
   símbolo, grupo y sentido; «none» y el Eurocódigo 7 DA1-C1, DA1-C2, DA2 y DA3 del anejo A de

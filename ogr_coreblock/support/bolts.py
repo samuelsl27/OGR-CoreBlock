@@ -381,12 +381,14 @@ def _efficiency(method, mode, b, s, c, moving, z):
 
 def _applied(kind, mode, use_eff, shear, moving):
     """What each bolt applies (RF-11): tension (times the efficiency where it is used), shear or
-    nothing; table 1 of the help of the reference programs. A simple bolt and a block that does not
-    move: tension, whole."""
+    nothing; table 1 of the help of the reference programs, but in F without shear nothing also
+    without the efficiency. A simple bolt and a block that does not move: tension, whole."""
 
     along_sliding = np.isin(mode, [DeformationMode.D, DeformationMode.E, DeformationMode.F])
-    across = np.isin(mode, [DeformationMode.E, DeformationMode.F])
-    what = np.where(along_sliding & shear, _SHEAR, np.where(across & use_eff, _NOTHING, _TENSION))
+    # spec 008, change of 2026-12-20: in F the bolt gets shorter and the tension would push the block
+    # down the joint; the reference program measured applies nothing, against table 1 of its help
+    idle = (mode == DeformationMode.F) | ((mode == DeformationMode.E) & use_eff)
+    what = np.where(along_sliding & shear, _SHEAR, np.where(idle, _NOTHING, _TENSION))
     return np.where((kind == BoltType.SIMPLE) | ~moving, _TENSION, what)
 
 
@@ -403,8 +405,10 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
     (|b̂ · n̂| < |ŝ · n̂|) and C if not (spec 008, «Decisiones»: a reading of the figure). The applied
     force, table 1 of the help: in A–C the tensile capacity of the diagram (:func:`bolt_capacity`),
     times the efficiency if it is used; in D the shear capacity if it is used, else as A–C; in E and
-    F the shear capacity if it is used, else the tension if the efficiency is not used, else
-    nothing; a bolt that gets shorter (c < 0) whose efficiency is used gets nothing in any mode, and
+    F the shear capacity if it is used; else, in E, the tension if the efficiency is not used and
+    nothing if it is, and in F nothing, with or without the efficiency, and the bolt fails by
+    compression (spec 008, change of 2026-12-20: the reference program measured, against table 1 of
+    its help); a bolt that gets shorter (c < 0) whose efficiency is used gets nothing in any mode, and
     fails by compression (spec 008, change of 2026-12-17, RF-23). The tension goes along b̂, the
     shear against ŝ, never both. A simple bolt gives its
     force along b̂ in any mode; a block that does not move (ŝ NaN) gets the whole tension. Without
@@ -484,7 +488,7 @@ def bolt_forces(kind, params, inside, anchored, lengths, directions, normals, mo
         force = np.where((what == _SHEAR)[:, None], -s, b) * size[:, None]
         failure = np.where(~simple & (what == _SHEAR), BoltFailure.SHEAR, failure)
         shorter = (c < -_TOL) & moving & ~np.isin(mode, [DeformationMode.D, DeformationMode.E, DeformationMode.F])
-        compression = ~simple & use_eff & (((mode == DeformationMode.F) & ~sh) | shorter)
+        compression = ~simple & (((mode == DeformationMode.F) & ~sh) | (use_eff & shorter))
         failure = np.where(compression, BoltFailure.COMPRESSION, failure)
         mode = np.where(act, mode, DeformationMode.NONE)
         e = np.where(act, e, np.nan)

@@ -478,7 +478,9 @@ def test_a_falling_block_opens_every_joint_and_a_stable_one_has_no_mode():
 
 
 def test_the_table_of_the_applied_force_of_the_help():
-    """RF-11, RF-13: table 1 of the help of the reference programs, its 24 cells. Mechanically
+    """RF-11, RF-13: table 1 of the help of the reference programs, its 24 cells, but for one: in F
+    without efficiency and shear the bolt gets shorter and applies nothing, as the reference program
+    measured does (spec 008, change of 2026-12-20); the help gives it the whole tension. Mechanically
     anchored, tensile capacity 100 kN, shear capacity 10 kN, «Cosine» efficiency; the tension goes
     along the bolt and the shear against the movement."""
 
@@ -492,7 +494,8 @@ def test_the_table_of_the_applied_force_of_the_help():
             "A": {(0, 0): t, (1, 0): t * e, (1, 1): t * e, (0, 1): t},
             "D": {(0, 0): t, (1, 0): t * e, (1, 1): -s, (0, 1): -s},
             "E": {(0, 0): t, (1, 0): 0.0, (1, 1): -s, (0, 1): -s},
-        }[{"B": "A", "C": "A", "F": "E"}.get(mode, mode)]
+            "F": {(0, 0): 0.0, (1, 0): 0.0, (1, 1): -s, (0, 1): -s},
+        }[{"B": "A", "C": "A"}.get(mode, mode)]
         for (eff, shear), value in expected.items():
             method = EfficiencyMethod.COSINE if eff else EfficiencyMethod.NONE
             result = _forces(BoltType.MECHANICAL, params, bolt, movement, efficiency=method, shear=bool(shear))
@@ -607,8 +610,9 @@ def test_a_bolt_that_gets_shorter_gives_nothing_with_any_efficiency():
 
 
 def test_the_failure_mode_of_a_bolt():
-    """RF-15: compression only in F with the efficiency and without the shear; shear where the shear
-    is applied; otherwise the mode of the diagram."""
+    """RF-15: compression in F without the shear, with or without the efficiency (spec 008, change of
+    2026-12-20); shear where the shear is applied; otherwise the mode of the diagram, also in E
+    without the efficiency."""
 
     from ogr_coreblock.support import BoltFailure, BoltType, EfficiencyMethod
 
@@ -616,8 +620,19 @@ def test_the_failure_mode_of_a_bolt():
     movement, bolt, _ = SIX[5]
     assert _forces(BoltType.MECHANICAL, params, bolt, movement).failure[0, 0] == BoltFailure.COMPRESSION
     off = _forces(BoltType.MECHANICAL, params, bolt, movement, efficiency=EfficiencyMethod.NONE)
-    assert off.failure[0, 0] == BoltFailure.TENSILE
+    assert off.failure[0, 0] == BoltFailure.COMPRESSION and off.magnitude[0, 0] == 0.0
+    assert (off.force[0, 0] == 0.0).all() and off.active.tolist() == off.passive.tolist() == [[0.0] * 3]
     assert _forces(BoltType.MECHANICAL, params, bolt, movement, shear=True).failure[0, 0] == BoltFailure.SHEAR
+    sheared = _forces(BoltType.MECHANICAL, params, bolt, movement, efficiency=EfficiencyMethod.NONE, shear=True)
+    assert sheared.failure[0, 0] == BoltFailure.SHEAR and abs(sheared.magnitude[0, 0] - 10.0) < 1e-12
+    movement, bolt, _ = SIX[4]
+    level = _forces(BoltType.MECHANICAL, params, bolt, movement, efficiency=EfficiencyMethod.NONE)
+    assert level.failure[0, 0] == BoltFailure.TENSILE and abs(level.magnitude[0, 0] - 100.0) < 1e-12
+    movement, bolt, _ = SIX[5]
+    simple = _forces(BoltType.SIMPLE, _params(50.0, s=np.nan), bolt, movement, efficiency=EfficiencyMethod.NONE)
+    assert simple.failure[0, 0] == BoltFailure.SIMPLE_FORCE and np.allclose(simple.force[0, 0], 50.0 * bolt)
+    still = _forces(BoltType.MECHANICAL, params, bolt, [np.nan] * 3, efficiency=EfficiencyMethod.NONE)
+    assert still.failure[0, 0] == BoltFailure.TENSILE and np.allclose(still.force[0, 0], 100.0 * bolt)
     movement, bolt, _ = SIX[0]
     assert _forces(BoltType.MECHANICAL, params, bolt, movement, shear=True).failure[0, 0] == BoltFailure.TENSILE
     table = [[0.0, 30.0], [10.0, 30.0]]
