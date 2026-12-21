@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-20): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.23`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-22): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.25`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -96,6 +96,9 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   `angle_tol` para la prueba de no acotado (004), petición de OGR InfraBlock (su R01-03); cambia resultados.
 - **`v0.1.24`** (2026-12-21) — sin eficiencia ni corte, un bulón en el modo F no aplica fuerza y falla por compresión
   (008), petición de OGR SupraBlock (su R02-02); cambia resultados, del lado seguro.
+- **`v0.1.25`** (2026-12-22) — el extra `[gui]` con `ogr-gui` `v0.2.7` (la entrada X,Y que acepta «264.5 303», la
+  barra de estado que recorta otra vez el mensaje e `install_style` para el estilo de la suite), dos peticiones de
+  OGR InfraBlock a OGR-GUI (su R01-09 y su R01-28).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 

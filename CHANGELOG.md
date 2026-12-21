@@ -10,6 +10,33 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.25 — 2026-12-22 — compatible
+
+Compatible: sin cambios en `ogr_coreblock`; solo sube la fijación de OGR-GUI (aviso de OGR-GUI del 2026-12-21).
+
+Probada contra este árbol, con `ogr-gui` `v0.2.7` en el entorno del núcleo:
+
+- **Este repositorio:** en paralelo, 1295 pasados, 0 fallos, con los 35 de tiempos (1 min 25 s). En serie, antes de
+  escribir esta sección, el único fallo aparte de los dos de la versión sin su sección fue de tiempos (la regla 9:
+  3,13 s para 320 archivos, con 3 s de tope; ya fallaba en la `v0.1.24` en este equipo). Ningún test del núcleo usa
+  la entrada X,Y de OGR-GUI.
+- **OGR SupraBlock** y **OGR InfraBlock**: no se probaron contra este árbol. OGR-GUI probó la `v0.2.7` contra este
+  repositorio (`0d1aa3f`, la `v0.1.24`, en una copia exportada): ningún fallo de `ogr_ui`.
+
+- **El extra `[gui]` fija `ogr-gui` `v0.2.7`** (antes `v0.2.6`). Compatible con la `v0.2.6`. Trae sus specs 014 y 015,
+  las peticiones R01-09 y R01-28 de OGR InfraBlock:
+  - `ogr_ui.point_entry.read_point` lee también dos números separados por blancos (`264.5 303`, `@13 0`); el motivo
+    `WRITE_A_POINT` y la ayuda dicen las dos formas;
+  - `ElidingStatusBar` cuenta todos los widgets de la barra y recorta otra vez el mensaje cuando uno cambia;
+  - `ogr_ui.themes.install_style(app)`, para llamarlo una vez al arrancar, y `remove_style(app)` para los tests: las
+    flechas de los campos numéricos y la fila elegida de una lista o tabla; la pestaña activa y los rótulos apagados,
+    en la hoja, sin hacer nada.
+
+  Los programas: OGR InfraBlock quita sus copias locales (`gui/point_entry.py` y las partes de `gui/status_bar.py` y
+  `gui/theme.py` del §4 del changelog de OGR-GUI `v0.2.7`); los dos llaman a `install_style(app)` al arrancar y a
+  `remove_style(app)` en los tests que lo activen. Para reinstalar el entorno:
+  `python -m pip install --force-reinstall "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.25"`.
+
 ## v0.1.24 — 2026-12-21 — compatible
 
 Compatible en la interfaz: ningún nombre cambia. **Cambia resultados**, del lado seguro: un bulón en el modo F sin
