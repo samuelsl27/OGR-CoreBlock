@@ -24,6 +24,10 @@
 > Cambio del 2026-12-20 (2) (RF-15 ampliado: un programa congelado pregunta a un proceso hijo si VTK dibuja, petición
 > de OGR SupraBlock, su spec 021, RF-20): **implementado** el mismo día (T48) y publicado en la `v0.1.21` (PR #80 y #81).
 
+> Cambio del 2026-12-23 (RF-42 a RF-44 nuevos: rótulos junto al punto que da el programa, contornos con el color de su
+> leyenda y leyenda de los segmentos, a petición de OGR InfraBlock): **implementado** el mismo día (T49 a T51), sin
+> publicar.
+
 ## Dependencias
 
 > **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
@@ -893,6 +897,39 @@ deja la vista con VTK, su renderizador y su modo de transparencias; un hijo que 
 decir nada (`os._exit(5)`), la deja sin VTK y con su motivo; el informe y su carpeta se borran; por defecto el hijo es
 `[sys.executable, "--opengl-probe", informe]`. Y con `probe_main` como hijo de verdad, la respuesta en este equipo es
 la misma que la del hijo de Python; una prueba que se para con un motivo o con un error se lo da al padre.
+
+## Cambio 2026-12-23: rótulos por un punto, contornos planos y leyenda de los segmentos (RF-42 a RF-44)
+
+[PEDIDO por OGR InfraBlock: 2026-12-22 (su R01-10, spec 011, decisiones 65 y 66), en
+`../../Promps/_completados/coreblock/2026_12_22_infrablock_pide_coreblock_rotulos_y_contornos_3d.md`; y 2026-12-20 (su R01-08, punto 3), en
+`../../Promps/_completados/coreblock/2026_12_20_infrablock_pide_coreblock_diagrama_de_bulon.md`. Blandas; copia a OGR SupraBlock. Encargado por la propietaria el 2026-12-23: «Revisa los avisos […] que van referidos a CoreBlock, y realiza los
+cambios necesarios para integrarlos».]
+
+- **RF-42** (opcional): DONDE el programa dé el punto del rótulo de un bloque (`Block3D.label_point`), EL SISTEMA pondrá
+  el rótulo junto a él, con su centro a menos de 20 px si hay sitio, por el lado de fuera del bloque; si está ocupado,
+  alrededor del punto; y no quitará ninguno. El punto se mueve con el bloque. El rótulo lleva un halo del color del
+  fondo y es más pálido CUANDO otro bloque visible tapa el punto. Los bloques sin punto siguen como hasta ahora (RF-2)
+  y dejan sitio a los otros.
+- **RF-43** (opcional): DONDE se pida (`View3DOptions.flat_fields`), MIENTRAS haya campos a la vista, EL SISTEMA dibujará
+  las caras sin luz y las superficies del contexto que no lleven valores como líneas, con al menos 3:1 de contraste con
+  el fondo, de modo que una cara tenga el color exacto de su valor en la leyenda. Una superficie con opacidad 0 sigue
+  sin verse.
+- **RF-44** (opcional): DONDE el programa dé la leyenda de los segmentos (`View3DData.segment_legend`: nombre ya
+  traducido y color), EL SISTEMA la dibujará en el primer panel mientras se vean los segmentos, también en las imágenes.
+
+Decisiones del cambio:
+
+- **Bloques con el mismo punto son piezas de uno solo**: OGR InfraBlock dibuja una cuña y, aparte, sus caras con
+  contornos; esas caras no tapan el punto de su propia cuña. Así no hace falta otro campo.
+- **Contornos planos como opción, apagada**: OGR SupraBlock pinta campos sobre superficies translúcidas del contexto y
+  su aspecto no cambia. Una superficie con valores sigue siendo superficie.
+- **Los sitios alrededor del punto** (ocho giros a 3 y 7 px), los 20 px y el halo de 3 px **[SIN FUENTE]**: los de la
+  copia local de OGR InfraBlock, medidos allí en seis modelos y cuatro vistas.
+- `View3DCanvas.point_labels(panel)` dice qué rótulos hay, dónde y cuáles están detrás, para los tests de los programas.
+
+Validación: cada rótulo a menos de 20 px de la proyección de su punto en las cuatro vistas y sin tapar a otro; el
+«detrás», contra el rayo de la vista (otra cuenta) en 25 bloques al azar en perspectiva; el color de un píxel de una
+cara, el de la leyenda a ±1 nivel, donde sin la opción difiere en más de 5; 200 rótulos en menos de 0,1 s.
 
 ## Dudas abiertas
 

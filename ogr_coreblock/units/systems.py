@@ -150,17 +150,18 @@ class UnitSystem(IntEnum):
         ∞ and -∞, and «—» for NaN, without unit. A value that is not zero but would be written as
         zero gets the decimals of three significant figures, up to 8.
 
-        ``decimals``: a :class:`Decimals`, a whole number from 0 to 8 or ``None`` (the defaults).
+        ``decimals``: a :class:`Decimals`, a whole number from 0 to 8 or ``None`` (those of this
+        system, ``Decimals.of_system``: change of 2026-12-23).
         A ``str`` for a scalar, an array of ``str`` of the same shape for an array.
 
         Units: ``values`` in the internal unit of ``quantity``."""
 
         from ogr_coreblock.units.convert import from_internal
-        from ogr_coreblock.units.display import DEFAULT_DECIMALS, Decimals, check_decimals, write
+        from ogr_coreblock.units.display import Decimals, check_decimals, write
 
         quantity = _quantity(quantity)
         if decimals is None:
-            decimals = DEFAULT_DECIMALS
+            decimals = Decimals.of_system(self)
         places = decimals.of(quantity) if isinstance(decimals, Decimals) else \
             check_decimals(QUANTITIES[quantity].key, decimals)
         return write(from_internal(values, quantity, self), places, self.symbol(quantity))

@@ -102,7 +102,11 @@ class Block3D:
     the palette of :mod:`ogr_coreblock.ui.colours` by its order; ``face_colours``, one per face, wins
     over it (I-011 RF-9). ``direction`` is where the block moves when blocks are separated (RF-8): the
     sliding or falling direction the program knows; None, it does not move. ``tip`` is the data tip,
-    already translated and with its units (RF-11). ``draggable`` lets the user drag it out (RF-9)."""
+    already translated and with its units (RF-11). ``draggable`` lets the user drag it out (RF-9).
+    ``label_point`` (change of 2026-12-23, RF-42), in metres in the global axes: the point its label goes
+    by, as the apex of a wedge, instead of the vertex the view picks; it moves with the block, and the
+    label is never left out. Blocks with the same point are pieces of one (a wedge and its faces with
+    contours): none of them hides the point of the other."""
 
     key: str
     name: str
@@ -113,10 +117,14 @@ class Block3D:
     direction: Optional[np.ndarray] = None
     tip: str = ""
     draggable: bool = False
+    label_point: Optional[np.ndarray] = None
 
     def __post_init__(self):
         _text("key", self.key)
         object.__setattr__(self, "name", str(self.name))
+        if self.label_point is not None:
+            point = _points("label_point", [self.label_point])
+            object.__setattr__(self, "label_point", point[0])
         vertices = _points("vertices", self.vertices)
         object.__setattr__(self, "vertices", vertices)
         object.__setattr__(self, "faces", _faces("faces", self.faces, len(vertices)))
@@ -351,7 +359,8 @@ class View3DData:
     ``ruler_unit`` = (metres to the unit, symbol; an empty symbol is metres) (RF-32). Change of 2026-12-11
     (2): ``ruler_axes``, the program's axes as three (name, unit vector in the global axes), square to one
     another, or None; each ruler then takes the sign and the name of the one most aligned with its edge
-    (RF-38)."""
+    (RF-38). Change of 2026-12-23: ``segment_legend``, what the colours of the segments mean, as (name already
+    translated, colour), drawn over the first panel while the segments are shown (RF-44)."""
 
     blocks: tuple = ()
     surfaces: tuple = ()
@@ -365,6 +374,7 @@ class View3DData:
     ruler_origin: np.ndarray = (0.0, 0.0, 0.0)
     ruler_unit: tuple = (1.0, "")
     ruler_axes: Optional[tuple] = None
+    segment_legend: tuple = ()
 
     def __post_init__(self):
         for name in ("blocks", "surfaces", "segments", "arrows", "fields", "handles"):
@@ -406,6 +416,16 @@ class View3DData:
         if not (math.isfinite(factor) and factor > 0.0):
             raise ValueError(f"ruler_unit must have a finite, positive factor, not {factor!r}")
         object.__setattr__(self, "ruler_unit", (factor, str(symbol)))
+        legend = []
+        for item in self.segment_legend:
+            try:
+                name, colour = item
+            except (TypeError, ValueError):
+                raise ValueError(f"segment_legend must be (name, colour), not {item!r}") from None
+            _text("segment_legend name", name)
+            _text("segment_legend colour", colour)
+            legend.append((name, colour))
+        object.__setattr__(self, "segment_legend", tuple(legend))
         if self.ruler_axes is not None:
             object.__setattr__(self, "ruler_axes", self._checked_axes(self.ruler_axes))
 
@@ -471,7 +491,9 @@ class View3DOptions:
     layout, the opacity of the context (RF-1), the separation of the blocks in [−1, 1] of the diagonal
     of their box (RF-8), the layers shown and the blocks hidden (RF-12); ``frame``, what a framing frames
     (change of 2026-12-16, RF-39): ``"blocks"``, the visible blocks, or ``"all"``, with the surroundings
-    shown and the segments drawn."""
+    shown and the segments drawn. ``flat_fields`` (change of 2026-12-23, RF-43): with values in view the
+    faces have no light and the surroundings without values are lines, so that a face has exactly the
+    colour of its value in the legend; off, as before."""
 
     layout: str = "single"
     view: str = "perspective"
@@ -486,6 +508,7 @@ class View3DOptions:
     hidden: tuple = field(default=())
     show_rulers: bool = False  # change of 2026-12-11 (RF-33): off, the view is as before
     frame: str = "blocks"  # change of 2026-12-16 (RF-39): the block, as before
+    flat_fields: bool = False  # change of 2026-12-23 (RF-43): off, lit and translucent as before
 
     def __post_init__(self):
         if self.layout not in LAYOUTS:
@@ -499,6 +522,7 @@ class View3DOptions:
         for f in fields(self):
             if f.name.startswith("show_"):
                 object.__setattr__(self, f.name, bool(getattr(self, f.name)))
+        object.__setattr__(self, "flat_fields", bool(self.flat_fields))
         object.__setattr__(self, "hidden", tuple(sorted({str(k) for k in self.hidden})))
 
     def to_dict(self) -> dict:

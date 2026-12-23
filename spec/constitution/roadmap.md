@@ -146,6 +146,8 @@ Qué fija cada programa está en `docs/consumidores.md`.
   espesor (3V/S) y una cara nula por su anchura (2A/P), no por L³ y L²; la tolerancia angular de la prueba de no
   acotado, un argumento (`angle_tol`). Las ocho cuñas con cola de la referencia, con la tolerancia por defecto.
   Publicado en la `v0.1.23` (PR #84 y #85).
+  Cambio del 2026-12-23 **implementado** (T27, RF-25; petición de OGR InfraBlock, su R01-13): una llamada a `block` con
+  pocas filas cuesta menos (una fila, de 2,5 a 2,1 ms de mediana y 0,8 la mejor), con los mismos bits; sin publicar.
 - **005** Resistencia de juntas — 2026-12-07
   (`spec/completed/005-resistencia-de-juntas/`): `ogr_coreblock.strength` (Mohr-Coulomb,
   Barton-Bandis y curva potencial con ondulación; τ, fuerza por cara con contacto y tracción,
@@ -189,6 +191,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-20 **implementado** (T13–T15, petición de OGR SupraBlock, su R02-02): sin eficiencia ni corte,
   un bulón en el modo F no aplica fuerza y falla por compresión (la verificación 2.2 de rotura plana medida en la
   referencia); publicado en la `v0.1.24`.
+  Cambio del 2026-12-23 **implementado** (T16, RF-24 a RF-26; petición de OGR InfraBlock, su R01-08): el diagrama de
+  fuerza y la intersección de un bulón como puntos en el espacio (`bolt_diagram`, `intersection_mark`) y los colores
+  de los modos de fallo; sin publicar.
 - **009** Normas de diseño y coeficientes parciales — 2026-12-07
   (`spec/completed/009-normas-de-diseno/`): `ogr_coreblock.design` (los quince coeficientes con su
   símbolo, grupo y sentido; «none» y el Eurocódigo 7 DA1-C1, DA1-C2, DA2 y DA3 del anejo A de
@@ -248,6 +253,8 @@ Qué fija cada programa está en `docs/consumidores.md`.
   cálculo del núcleo importa `units` (test de capas) y los 97 cálculos públicos anteriores dicen sus
   unidades en un párrafo «Units:» (test). Tabla en `docs/unidades.md`. Desbloquea S-001, S-002 e
   I-001 y, como blanda, S-005; los programas la reciben con la `v0.1.0`.
+  Cambio del 2026-12-23 **implementado** (T10, RF-12; petición de OGR InfraBlock, decidido por la propietaria): los
+  decimales por defecto van con la unidad (5 en MPa, 3 en toneladas); sin publicar.
 - **013** Escalado de bloques — 2026-12-07 (`spec/completed/013-escalado-de-bloques/`):
   `ogr_coreblock.geometry` (`block_measures`: traza sobre las caras libres, la mayor o la suma,
   persistencia, volumen, peso, área expuesta, altura de vértice y longitud; `scaled_half_spaces`: el
@@ -308,6 +315,9 @@ Qué fija cada programa está en `docs/consumidores.md`.
   Cambio del 2026-12-20 (2) **implementado** (T48, RF-15; petición de OGR SupraBlock, su spec 021, RF-20): un
   programa congelado pregunta a un proceso hijo, el propio ejecutable con `--opengl-probe`, si VTK dibuja
   (`PROBE_OPTION`, `probe_main`); compatible, publicado en la `v0.1.21` (PR #80 y #81).
+  Cambio del 2026-12-23 **implementado** (T49–T51, RF-42 a RF-44; petición de OGR InfraBlock, su R01-10 y su R01-08):
+  rótulos junto al punto que da el programa (`label_point`), contornos con el color exacto de la leyenda
+  (`flat_fields`) y leyenda de los segmentos (`segment_legend`); sin publicar.
 - **016** Editores comunes — 2026-12-08 (`spec/completed/016-ui-editores-comunes/`):
   `ogr_coreblock.ui.editors` (extra `[gui]`), cada editor como widget y como diálogo no modal, con sus
   datos sin Qt en `ui/editors/model.py`: la tabla de orientaciones de juntas (pegar desde una hoja de
@@ -335,6 +345,8 @@ Qué fija cada programa está en `docs/consumidores.md`.
   `v0.2.6` de OGR-GUI): `EditorDialog` mete su editor en la zona desplazable de OGR-GUI (`hold_buttons`) y ningún
   diálogo de editor cambia de tamaño ni mueve OK cuando cambia su contenido; el extra `[gui]`, en `ogr-gui` `v0.2.6`.
   Publicado en la `v0.1.22` (PR #82 y #83).
+  Cambio del 2026-12-23 **implementado** (T35–T36, RF-39 y RF-40; petición de OGR InfraBlock, su R01-11): la fila de la
+  estadística siempre en su sitio y los métodos de eficiencia en español; sin publicar.
 - **017** Automatización común — 2026-12-14 (`spec/completed/017-automatizacion-comun/`), petición de
   OGR SupraBlock: `ogr_coreblock.automation` (mensajes con código y plantilla inglesa y su traducción,
   ocho códigos comunes; lo que da cada programa y su catálogo; la llamada por nombre con sus errores;

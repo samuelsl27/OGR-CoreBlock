@@ -356,3 +356,21 @@ B `test_geometry_blocks.py`.
 Los tests de validación de la spec (`tests/test_geometry_validation.py`) no se han tocado y siguen en verde.
 
 Publicado en la `v0.1.23` (2026-12-20, PR #84 y #85).
+
+## Cambio del 2026-12-23: una llamada con pocas filas cuesta menos (RF-23, RF-25)
+
+Comprobación (regla 10): C-002 sigue hecha; nada nuevo.
+
+- [x] **T27** `geometry/_small.py` (`cross`, `pairs`) y las ternas guardadas en `_hull.py`; `_cone` y `_faces` los usan.
+  Tests: los mismos bits que NumPy, un bloque solo y en lote a 1e-12, y el tiempo de una fila. — RF-23, RF-25
+  - Hecho cuando: ningún resultado cambia contra la versión anterior y una fila baja de 1 ms.
+  - Hecho el 2026-12-23.
+
+### Validación del cambio del 2026-12-23
+
+B `test_geometry_batches.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-23 | B `test_a_block_alone_and_in_a_batch_differ_only_in_the_last_figures`, `test_the_short_ways_of_the_geometry_give_the_bits_of_numpy` | verde |
+| RF-25 | B `test_one_block_of_two_parts_with_all_its_measures_in_less_than_a_millisecond` | verde |

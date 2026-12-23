@@ -72,6 +72,44 @@ class BoltForceResult(NamedTuple):
     code: np.ndarray
 
 
+class BoltDiagramResult(NamedTuple):
+    """The force diagrams of N bolts placed in space (RF-24).
+
+    ``base`` (N, K, 3), the points of the bolt where it is evaluated, from the head (m); ``up`` (N, 3), the
+    unit vector the diagram rises along; ``capacity`` (N, K) at each point (kN); ``failure`` (N, K − 1), the
+    :class:`BoltFailure` of each stretch between two of them."""
+
+    base: np.ndarray
+    up: np.ndarray
+    capacity: np.ndarray
+    failure: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+    def strokes(self, scale) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(starts, ends, failure) of the K + 1 strokes of each diagram, (N, K + 1, 3) twice and (N, K + 1):
+        the line from the head up to the diagram, the diagram and the line from it down to the end, each with
+        the mode it is coloured by. ``scale``: metres drawn for each kN, one for all or one per bolt (as 0.2 ·
+        the longest bolt / the largest capacity drawn)."""
+
+        scale = np.broadcast_to(np.asarray(scale, dtype=float), self.capacity.shape[:1])
+        points = self.base + (scale[:, None] * self.capacity)[:, :, None] * self.up[:, None, :]
+        starts = np.concatenate([self.base[:, :1], points], axis=1)
+        ends = np.concatenate([points, self.base[:, -1:]], axis=1)
+        return starts, ends, np.concatenate([self.failure[:, :1], self.failure, self.failure[:, -1:]], axis=1)
+
+
+class IntersectionMarkResult(NamedTuple):
+    """The marks of where N bolts cross their joints (RF-25): ``point`` (N, 3) and the three strokes of the
+    cross, ``starts`` and ``ends`` (N, 3, 3), in m."""
+
+    point: np.ndarray
+    starts: np.ndarray
+    ends: np.ndarray
+    valid: np.ndarray
+    code: np.ndarray
+
+
 class ShotcreteResult(NamedTuple):
     """The shotcrete on the faces of a block (RF-16, RF-17).
 

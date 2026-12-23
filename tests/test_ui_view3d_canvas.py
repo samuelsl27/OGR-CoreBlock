@@ -1050,3 +1050,41 @@ def test_a_program_that_brings_its_cameras_to_the_new_size_itself_is_not_brought
         assert program.seen["single"].same(before)  # as it was, not already brought to the new size
         assert canvas.camera().same(kept(before, 1400, 900, 700, 1000))  # once, not twice
         canvas.close()
+
+
+# ------------------------------------------------------------ the legend of the segments (RF-44)
+
+
+def test_the_legend_of_the_segments_says_each_colour_while_they_are_shown():
+    from dataclasses import replace
+
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QColor
+
+    from ogr_coreblock.ui.view3d import View3DData, overlay
+
+    legend = (("Pullout", "#00a000"), ("Tensile", "#e00000"))
+    with _no_vtk():
+        plain, canvas = _canvas(), _canvas(data=_data(segment_legend=legend))
+        rows = overlay.legend_boxes(canvas.font(), QRectF(0.0, 0.0, 600.0, 400.0), legend)
+        assert [r[:2] for r in rows] == list(legend) and not rows[0][2].intersects(rows[1][2].adjusted(0, 1, 0, 0))
+        image, without = canvas.render_image(600, 400), plain.render_image(600, 400)
+        assert image != without
+
+        def has(picture, colour):
+            return any(picture.pixelColor(x, y) == QColor(colour) for x in range(0, 40) for y in range(50, 200))
+
+        assert has(image, "#00a000") and has(image, "#e00000") and not has(without, "#e00000")
+        canvas.set_options(replace(canvas.options(), show_segments=False))  # nothing to explain
+        assert canvas.render_image(600, 400) == without
+        # many rows: other columns, all inside the panel and apart from one another
+        many = overlay.legend_boxes(canvas.font(), QRectF(0.0, 0.0, 600.0, 200.0), [("Name", "red")] * 12)
+        boxes = [box.adjusted(0.5, 0.5, -0.5, -0.5) for _n, _c, box in many]
+        assert len(boxes) == 12 and all(QRectF(0.0, 0.0, 600.0, 200.0).contains(b) for b in boxes)
+        assert not any(a.intersects(b) for i, a in enumerate(boxes) for b in boxes[:i])
+    for bad in ((("Pullout",),), (("", "red"),), (("Pullout", ""),)):
+        try:
+            View3DData(segment_legend=bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"the legend {bad!r} was accepted")

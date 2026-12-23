@@ -564,3 +564,24 @@ S `test_ui_view3d_scene.py`.
 | RF-15 | S `test_a_frozen_program_asks_a_child_and_reads_its_report_not_this_process`, `test_the_child_of_a_frozen_program_says_what_the_child_of_python_says_here` | verde |
 
 Publicado en la `v0.1.21` (2026-12-20, PR #80 y #81).
+
+## Cambio del 2026-12-23: rótulos por un punto, contornos planos y leyenda de los segmentos (RF-42 a RF-44)
+
+Comprobación (regla 10): C-004 y C-008 siguen hechas; nada nuevo de OGR-GUI.
+
+- [x] **T49** `Block3D.label_point`, `place_by_points`, `hidden_points` y `point_anchors` en `mesh.py`, su dibujo en
+  `overlay.py` y `View3DCanvas.point_labels`. — RF-42
+- [x] **T50** `View3DOptions.flat_fields` en `Scene._build` y `readable_colour` en `ui/colours.py`. — RF-43
+- [x] **T51** `View3DData.segment_legend` y su dibujo; los rótulos la dejan libre. — RF-44
+  - Hecho cuando: los tests nuevos pasan y los de antes de la vista, sin tocar, también.
+  - Hechas el 2026-12-23.
+
+### Validación del cambio del 2026-12-23
+
+E `test_ui_view3d_labels.py`, S `test_ui_view3d_scene.py`, V `test_ui_view3d_canvas.py`, M `test_ui_view3d_model.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-42 | E (los diez) | verde |
+| RF-43 | S `test_with_flat_fields_a_face_has_exactly_the_colour_of_its_value_in_the_legend`, `test_flat_fields_leave_the_view_without_values_and_the_surfaces_with_them_as_they_are`; M `test_flat_fields_are_an_option_off_by_default_that_is_kept` | verde |
+| RF-44 | V `test_the_legend_of_the_segments_says_each_colour_while_they_are_shown`; E `test_a_label_leaves_the_legend_of_the_segments_free` | verde |

@@ -19,6 +19,7 @@ from .. import _batch
 from ..orientation._degrees import NUMERIC_ZERO
 from ..orientation.codes import Code
 from ..orientation.planes import DEFAULT_TOL_DEG, _sin_tol
+from ._small import cross, pairs
 from .results import CodeNumberResult, DigitsResult, HalfSpacesResult, PyramidResult, RemovabilityResult
 
 
@@ -48,16 +49,17 @@ def _cone(u: np.ndarray, sin_tol: float) -> tuple[np.ndarray, np.ndarray]:
     n, k, _ = u.shape
     candidates = []
     if k >= 2:
-        i, j = np.triu_indices(k, 1)
-        cross = np.cross(u[:, i], u[:, j])
-        size = np.linalg.norm(cross, axis=2)
-        cross = np.where((size > NUMERIC_ZERO)[..., None], cross / np.where(size > 0.0, size, 1.0)[..., None], np.nan)
-        candidates += [cross, -cross]
+        i, j = pairs(k)
+        lines = cross(u[:, i], u[:, j])
+        size = np.linalg.norm(lines, axis=2)
+        lines = np.where((size > NUMERIC_ZERO)[..., None], lines / np.where(size > 0.0, size, 1.0)[..., None], np.nan)
+        candidates += [lines, -lines]
     first = u[:, 0]
     helper = np.where((np.abs(first[:, 2]) < 0.9)[:, None], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
-    e1 = np.cross(first, helper)
-    e1 = e1 / np.where(np.linalg.norm(e1, axis=1) > 0.0, np.linalg.norm(e1, axis=1), 1.0)[:, None]
-    e2 = np.cross(first, e1)
+    e1 = cross(first, helper)
+    size = np.linalg.norm(e1, axis=1)
+    e1 = e1 / np.where(size > 0.0, size, 1.0)[:, None]
+    e2 = cross(first, e1)
     candidates += [e1[:, None], -e1[:, None], e2[:, None], -e2[:, None]]
     c = np.concatenate(candidates, axis=1)  # (N, Q, 3)
     with np.errstate(invalid="ignore"):

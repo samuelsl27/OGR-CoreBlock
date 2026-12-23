@@ -56,6 +56,47 @@ def test_decimals_cannot_be_changed_but_replaced():
     raise AssertionError("replace let 12 decimals in")
 
 
+def test_the_default_decimals_of_a_system_go_with_its_units():
+    """RF-12, change of 2026-12-23: d = max(d0, ceil(d0 + log10 f)), by hand from the factors: 1000 kPa a
+    MPa, 9.80665 kN a tonne-force, 4.448 kN a kip, 8.896 kN a ton, 14.59 kN/m a kip/ft, 29.19 a ton/ft,
+    47.88 kPa a ksf, 95.76 a tsf, 157.1 kN/m³ a kip/ft³ and 314.2 a ton/ft³."""
+
+    from ogr_coreblock.units import DEFAULT_DECIMALS, Decimals, UnitError, to_internal
+    from ogr_coreblock.units import Quantity as Q
+    from ogr_coreblock.units import UnitSystem as S
+
+    by_unit = (Q.FORCE, Q.WEIGHT, Q.FORCE_PER_LENGTH, Q.STRESS, Q.UNIT_WEIGHT)
+    expected = {S.METRIC_KPA: (2, 2, 2, 2, 2), S.METRIC_MPA: (5, 5, 5, 5, 5), S.METRIC_TONNES: (3, 3, 3, 3, 3),
+                S.IMPERIAL_TONS: (3, 3, 4, 4, 5), S.IMPERIAL_KSF: (3, 3, 4, 4, 5), S.IMPERIAL_PSF: (2, 2, 2, 2, 2)}
+    assert set(expected) == set(S)
+    for system, places in expected.items():
+        decimals = Decimals.of_system(system)
+        assert tuple(decimals.of(q) for q in by_unit) == places, system
+        assert all(decimals.of(q) == DEFAULT_DECIMALS.of(q) for q in Q if q not in by_unit), system
+        assert decimals.chart == DEFAULT_DECIMALS.chart
+        # one step of the last decimal is never larger than one of the internal unit
+        assert all(to_internal(10.0 ** -decimals.of(q), q, system) <= 0.01 * (1 + 1e-12) for q in by_unit), system
+    assert Decimals.of_system(S.METRIC_KPA) == DEFAULT_DECIMALS
+    try:
+        Decimals.of_system("furlongs")
+    except UnitError:
+        return
+    raise AssertionError("an unknown system has decimals")
+
+
+def test_a_stress_reads_the_same_in_mpa_as_in_kpa():
+    """What the change is for: the water of the reference case is not half a unit away in another system."""
+
+    from ogr_coreblock.units import Quantity as Q
+    from ogr_coreblock.units import UnitSystem as S
+
+    assert S.METRIC_MPA.format(24.17, Q.STRESS) == "0.02417 MPa"
+    assert S.METRIC_MPA.format(9.81, Q.UNIT_WEIGHT) == "0.00981 MN/m³"
+    assert S.METRIC_MPA.format(6.0, Q.FORCE) == "0.00600 MN"
+    assert S.METRIC_MPA.format(27.0, Q.UNIT_WEIGHT) == "0.02700 MN/m³"
+    assert S.METRIC_MPA.format(24.17, Q.STRESS, 2) == "0.02 MPa"  # what a program gives, it gets
+
+
 # ------------------------------------------------------------ T4: writing (RF-14, RF-15)
 
 
@@ -70,9 +111,9 @@ def test_a_value_with_its_decimals_and_its_unit():
     assert kpa.format(2.0, Q.SCALE) == "2.00" and kpa.format(0.25, Q.DIMENSIONLESS) == "0.25"
     assert kpa.format(1234567.891, Q.STRESS) == "1234567.89 kPa"  # no thousands separator
     assert S.IMPERIAL_PSF.format(0.08, Q.COORDINATE) == "0.26 ft"  # converted: 0.08 m = 0.2625 ft
-    assert S.METRIC_MPA.format(250.0, Q.STRESS) == "0.25 MPa"
-    assert S.IMPERIAL_KSF.format(4.4482216152605, Q.WEIGHT) == "1.00 kips"
-    assert S.METRIC_TONNES.format(9.80665, Q.UNIT_WEIGHT) == "1.00 tonnes/m³"
+    assert S.METRIC_MPA.format(250.0, Q.STRESS) == "0.25000 MPa"
+    assert S.IMPERIAL_KSF.format(4.4482216152605, Q.WEIGHT) == "1.000 kips"
+    assert S.METRIC_TONNES.format(9.80665, Q.UNIT_WEIGHT) == "1.000 tonnes/m³"
 
 
 def test_the_decimals_move_the_text():
@@ -117,16 +158,16 @@ def test_no_minus_zero_infinities_and_nan():
 def test_a_value_that_is_not_zero_is_never_written_as_zero():
     """RF-15: three significant figures when its decimals would write a zero, up to eight."""
 
+    from ogr_coreblock.units import DEFAULT_DECIMALS
     from ogr_coreblock.units import Quantity as Q
     from ogr_coreblock.units import UnitSystem as S
 
     mpa = S.METRIC_MPA
-    assert mpa.format(S.METRIC_MPA.water_unit_weight, Q.UNIT_WEIGHT) == "0.01 MN/m³"  # not a zero
-    assert mpa.format(S.METRIC_MPA.water_unit_weight, Q.UNIT_WEIGHT, 5) == "0.00981 MN/m³"
-    assert mpa.format(4.0, Q.FORCE) == "0.00400 MN"
-    assert mpa.format(-4.0, Q.FORCE) == "-0.00400 MN"
-    assert mpa.format(6.0, Q.FORCE) == "0.01 MN"  # 0.006 rounds to 0.01: not a zero
-    assert mpa.format(27.0, Q.UNIT_WEIGHT) == "0.03 MN/m³"
+    assert mpa.format(S.METRIC_MPA.water_unit_weight, Q.UNIT_WEIGHT, 2) == "0.01 MN/m³"  # not a zero
+    assert mpa.format(4.0, Q.FORCE, 2) == "0.00400 MN"
+    assert mpa.format(-4.0, Q.FORCE, DEFAULT_DECIMALS) == "-0.00400 MN"
+    assert mpa.format(6.0, Q.FORCE, 2) == "0.01 MN"  # 0.006 rounds to 0.01: not a zero
+    assert mpa.format(0.001, Q.FORCE) == "0.00000100 MN"  # nor with the five of its system
     assert S.METRIC_KPA.format(1e-12, Q.FORCE) == "0.00000000 kN"  # eight at most
     assert S.METRIC_KPA.format(-1e-12, Q.FORCE) == "0.00000000 kN"
     assert S.METRIC_KPA.format(0.0, Q.FORCE) == "0.00 kN"

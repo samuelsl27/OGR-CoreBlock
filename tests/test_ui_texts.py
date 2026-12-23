@@ -15,10 +15,9 @@ UI = Path(__file__).resolve().parent.parent / "ogr_coreblock" / "ui"
 
 #: texts that are the same in both languages, each a decision: the points of the compass, the names of
 #: distributions and the «3σ» that spec 010 fixes the same in both, the models of spec 005, and the bolt
-#: types, failure mode and efficiency methods spec 008 fixes the same in both
+#: types and the failure mode spec 008 fixes the same in both
 SAME_IN_SPANISH = ("N", "E", "S", "Normal", "Triangular", "Beta", "Lognormal", "Gamma", "Fisher", "3σ",
-                   "Mohr-Coulomb", "Barton-Bandis", "Split set", "Swellex", "Stripping", "Cosine Tension/Shear",
-                   "Linear Tension/Shear", "General", "m",  # and the metre of the rulers (spec 015, RF-32)
+                   "Mohr-Coulomb", "Barton-Bandis", "Split set", "Swellex", "Stripping", "General", "m",  # and the metre of the rulers (spec 015, RF-32)
                    "%s (%s)")  # and an axis with its unit on a ruler (spec 015, RF-38)
 
 

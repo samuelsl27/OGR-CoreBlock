@@ -410,10 +410,36 @@ def _headers(table):
     return [model.headerData(c, Qt.Horizontal) for c in range(model.columnCount())]
 
 
-def test_a_deterministic_table_has_no_statistics_and_hides_their_choice():
+def test_the_choice_of_the_statistics_is_always_there_and_grey_with_its_reason():
+    """RF-39: what a mode does not use is grey and says why, instead of coming and going."""
+
     table = _table()
     assert table.statistics() == ("none", "std")
-    assert not table.method_combo.isVisibleTo(table) and not table.fisher_combo.isVisibleTo(table)
+    widgets = (table.method_label, table.method_combo, table.fisher_label, table.fisher_combo)
+    assert all(w.isVisibleTo(table) and not w.isEnabled() for w in widgets)
+    assert {w.toolTip() for w in widgets} == {w.statusTip() for w in widgets} == {"Only in a probabilistic analysis"}
+    table.set_statistics("dip_dip_direction")
+    assert [w.isEnabled() for w in widgets] == [True, True, False, False]
+    assert [w.toolTip() for w in widgets] == ["", ""] + ["Only with the Fisher distribution"] * 2
+    table.set_statistics("fisher")
+    assert all(w.isEnabled() and not w.toolTip() for w in widgets)
+
+
+def test_the_table_is_at_the_same_height_with_every_statistics():
+    """RF-39: measured, the table does not move from one kind of analysis to another."""
+
+    table = _table()
+    table.resize(900, 400)
+    table.show()
+    try:
+        heights = []
+        for statistics in ("none", "dip_dip_direction", "fisher"):
+            table.set_statistics(statistics)
+            QApplication.processEvents()
+            heights.append(table.view.geometry().top())
+        assert len(set(heights)) == 1 and heights[0] > 0, heights
+    finally:
+        table.close()
 
 
 def test_the_distributions_of_dip_and_dip_direction_open_the_distribution_editor():
@@ -423,7 +449,7 @@ def test_the_distributions_of_dip_and_dip_direction_open_the_distribution_editor
     table = _table()
     table.set_statistics("dip_dip_direction")
     assert _headers(table)[3:] == ["Dip distribution", "Dip direction distribution"]
-    assert table.method_combo.isVisibleTo(table) and not table.fisher_combo.isVisibleTo(table)
+    assert table.method_combo.isEnabled() and not table.fisher_combo.isEnabled()
     model = table.view.model()
     assert model.data(_cell(table, 0, 3)) == "No distribution"
     table.view.activated.emit(_cell(table, 0, 3))  # Enter or a double click on the cell
@@ -446,7 +472,7 @@ def test_fisher_takes_a_deviation_or_a_k_for_each_row_and_switching_keeps_the_di
     table = _table()
     table.set_statistics("fisher")
     assert _headers(table)[3:] == ["Std. Dev. (°)"]
-    assert table.fisher_combo.isVisibleTo(table)
+    assert table.fisher_combo.isEnabled()
     model = table.view.model()
     assert model.data(_cell(table, 0, 3)) == "—"  # none given: the orientation is fixed
     assert model.setData(_cell(table, 0, 3), 9.0)

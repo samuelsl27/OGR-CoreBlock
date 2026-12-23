@@ -9,22 +9,27 @@ change of 2026-12-15 (2)): the units of the user and the writing of a cell. ``Va
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Optional
 
 from ogr_ui.numbers import format_number
 
-from ogr_coreblock.units import DEFAULT_DECIMALS, DEFAULT_SYSTEM, Decimals, Quantity, UnitSystem, from_internal, \
-    to_internal
+from ogr_coreblock.units import DEFAULT_SYSTEM, Decimals, Quantity, UnitSystem, from_internal, to_internal
 
 # ------------------------------------------------------------ units (RF-1)
 
 
 @dataclass(frozen=True)
 class Units:
-    """The units a number is shown in (spec 012): the ``system`` of the user and its ``decimals``. The
+    """The units a number is shown in (spec 012): the ``system`` of the user and its ``decimals``,
+    by default those of the system (``Decimals.of_system``: change of 2026-12-23 of spec 012). The
     editors take and give internal values; only what is shown is converted."""
 
     system: UnitSystem = DEFAULT_SYSTEM
-    decimals: Decimals = DEFAULT_DECIMALS
+    decimals: Optional[Decimals] = None
+
+    def __post_init__(self):
+        if self.decimals is None:
+            object.__setattr__(self, "decimals", Decimals.of_system(self.system))
 
     def symbol(self, quantity: Quantity) -> str:
         """The symbol of the unit of ``quantity`` (empty without unit)."""

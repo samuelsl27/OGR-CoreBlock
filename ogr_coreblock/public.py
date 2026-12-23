@@ -156,6 +156,13 @@ def _random_diagram(rng, k=5):
     return kind[0], params[0], length, np.sort(rng.uniform(0.0, length, k)), table[0]
 
 
+def _random_bolt_drawing(rng):
+    """One case of a bolt diagram in space (spec 008): its property, its two ends, three axes and its table."""
+
+    kind, params, table = _random_bolt_property(rng, 1)
+    return kind[0], params[0], rng.uniform(-5.0, 5.0, 3), rng.uniform(6.0, 9.0, 3), rng.normal(size=(3, 3)), table[0]
+
+
 def _random_bolt_forces(rng, m=3):
     """One case of the forces of m bolts (spec 008): their capacity case, their directions, the
     normals of the joints they leave by and the direction of movement of the block."""
@@ -439,6 +446,13 @@ PUBLIC: tuple[Entry, ...] = (
     Entry("ogr_coreblock.support.PressureForceResult", "type"),
     Entry("ogr_coreblock.support.bolt_capacity", "calculation", _random_capacity),
     Entry("ogr_coreblock.support.force_diagram", "calculation", _random_diagram),
+    Entry("ogr_coreblock.support.DIAGRAM_SAMPLES", "constant"),
+    Entry("ogr_coreblock.support.BoltDiagramResult", "type"),
+    Entry("ogr_coreblock.support.IntersectionMarkResult", "type"),
+    Entry("ogr_coreblock.support.bolt_diagram", "calculation", _random_bolt_drawing),
+    Entry("ogr_coreblock.support.intersection_mark", "calculation",
+          lambda rng: (rng.uniform(-5.0, 5.0, 3), rng.uniform(6.0, 9.0, 3), rng.uniform(0.0, 1.5),
+                       rng.normal(size=(3, 3)))),
     Entry("ogr_coreblock.support.bolt_forces", "calculation", _random_bolt_forces),
     Entry("ogr_coreblock.support.shotcrete_force", "calculation", _random_shotcrete),
     Entry("ogr_coreblock.support.pressure_force", "calculation", _random_pressure),
@@ -606,6 +620,7 @@ PUBLIC: tuple[Entry, ...] = (
     # change of 2026-12-15 (2) of spec 016: the palette without Qt, for the core of a program
     Entry("ogr_coreblock.colours.BLOCK_PALETTE", "constant"),
     Entry("ogr_coreblock.colours.block_colour", "type"),
+    Entry("ogr_coreblock.colours.BOLT_FAILURE_COLOURS", "constant"),
     # spec 016: the common editors, only with the [gui] extra, as specs 014 and 015; interface pieces and
     # their data, not calculations: no batches
     Entry("ogr_coreblock.ui.editors.BoltPropertiesDialog", "type"),

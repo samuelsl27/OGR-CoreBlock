@@ -13,6 +13,10 @@
 > Cambio del 2026-12-20 (RF-11 y RF-15 cambiados: sin eficiencia ni corte, un bulón en el modo F no aplica
 > fuerza, a petición de OGR SupraBlock): **hecho** (2026-12-20), decidido por la propietaria y validado con la
 > suite (`tasks.md`, «Validación del cambio (2026-12-20, T15)»). Publicado en la `v0.1.24`.
+>
+> Cambio del 2026-12-23 (RF-24 a RF-26 nuevos: el diagrama de fuerza y la marca de la intersección como puntos en el
+> espacio y los colores de los modos de fallo, a petición de OGR InfraBlock): **implementado** el mismo día (T16), sin
+> publicar.
 
 ## Dependencias
 
@@ -442,3 +446,34 @@ prioridad crítica (FS del lado inseguro). OGR InfraBlock pedía lo mismo el 202
   - Anular también el modo E sin eficiencia: no hay caso medido, y en E la tracción no empuja el bloque
     (es normal a ŝ). Se pedirá aparte si la referencia lo anula.
   - Anular también el bulón que se acorta en A o C sin eficiencia: no hay caso medido.
+
+## Cambio 2026-12-23: el diagrama de un bulón y su intersección en el espacio (RF-24 a RF-26)
+
+[PEDIDO 2026-12-20 por OGR InfraBlock (su R01-08, spec 011, decisión 60), en
+`../../Promps/_completados/coreblock/2026_12_20_infrablock_pide_coreblock_diagrama_de_bulon.md`; blanda; puede tocar a OGR SupraBlock. Encargado por la propietaria el 2026-12-23: «Revisa los avisos […] que van referidos a CoreBlock, y realiza los
+cambios necesarios para integrarlos».]
+
+El cálculo ya era del núcleo (RF-8). Lo que se añade es su geometría, igual en un talud y en un túnel, sin Qt.
+
+- **RF-24** (ubicuo): EL SISTEMA dará de N bulones con cabeza, final y propiedad de cálculo (`bolt_diagram`) los puntos
+  del bulón donde se evalúa su diagrama (41 por defecto), la capacidad en cada uno, el modo de fallo de cada tramo y la
+  dirección en que se levanta: perpendicular al bulón, en el plano que forma con el primero de tres ejes dados que no
+  vaya a lo largo de él. Sus trazos (`strokes`), a la escala que dé el programa (m por kN): el diagrama y las dos
+  líneas que lo cierran. CUANDO el bulón actúe a corte, el diagrama será constante, su fuerza; CUANDO actúe a
+  compresión, el suyo, todo en ese modo **[SIN FUENTE]**.
+- **RF-25** (ubicuo): EL SISTEMA dará de N bulones (`intersection_mark`) el punto a una longitud dada de la cabeza y la
+  cruz de tres trazos que lo marca, a lo largo de tres ejes dados, de un 4 % del bulón por defecto **[SIN FUENTE]**.
+- **RF-26** (ubicuo): EL SISTEMA dará el color de cada modo de fallo (`ogr_coreblock.colours.BOLT_FAILURE_COLOURS`), los
+  que ya usaban los dos programas.
+
+Decisiones del cambio:
+
+- **La escala, del programa**: depende de qué bulones se dibujan juntos. Un quinto del bulón más largo para la mayor
+  capacidad es lo que hace OGR InfraBlock, y así se dice en la ayuda de `strokes`.
+- **El último punto, un millonésimo antes del final**: en el final el anclaje es nulo y la capacidad 0, y el diagrama de
+  un bulón de anclaje mecánico es una línea horizontal.
+- **Los ejes, por orden de preferencia** y no «el del túnel»: en un talud no hay tal eje.
+- La leyenda de estos colores en la vista es de la spec 015 (RF-44).
+
+Validación: el anclaje mecánico, horizontal a min(T, P, A); el Swellex, min(P + B·x, T, B·(L − x)) y sus dos cambios de
+modo en x = (T − P)/B y x = L − T/B; la dirección y la cruz, por geometría plana.

@@ -31,7 +31,8 @@ def _calculations():
 
 def test_every_calculation_of_the_spec_is_checked():
     assert sorted(name for name, _, _ in _calculations()) == [
-        "bolt_capacity", "bolt_crossing", "bolt_forces", "force_diagram", "pressure_force", "shotcrete_force"]
+        "bolt_capacity", "bolt_crossing", "bolt_diagram", "bolt_forces", "force_diagram", "intersection_mark",
+        "pressure_force", "shotcrete_force"]
 
 
 def test_an_empty_batch_gives_empty_results():
@@ -45,7 +46,8 @@ def test_an_empty_batch_gives_empty_results():
 
 #: the argument of each calculation spoilt in the third case, and how
 SPOIL = {"bolt_capacity": (4, -1.0), "force_diagram": (2, -1.0), "bolt_crossing": (0, np.inf),
-         "bolt_forces": (4, -1.0), "shotcrete_force": (1, -1.0), "pressure_force": (2, -1.0)}
+         "bolt_forces": (4, -1.0), "shotcrete_force": (1, -1.0), "pressure_force": (2, -1.0),
+         "bolt_diagram": (2, np.nan), "intersection_mark": (2, -1.0)}
 
 
 def _invalid_row_is_empty(name, field, row):

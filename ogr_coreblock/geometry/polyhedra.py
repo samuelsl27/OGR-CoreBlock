@@ -27,7 +27,8 @@ from .results import BlockResult, CrossingResult, HalfSpacesResult, HeightResult
 #: The most cases (blocks × parts) of one call to :func:`convex_part`: the parts of a block with the
 #: same number of half-spaces are computed together, in pieces of at most this many cases, so that
 #: a large batch of many parts does not multiply the memory of one call (spec 004, change of
-#: 2026-12-08). Every case is computed on its own, so the pieces do not change any number.
+#: 2026-12-08). Every case is computed on its own, so the pieces change no number but, at most, by
+#: the rounding of its sums (RF-23, change of 2026-12-23).
 _PIECE = 100_000
 
 
@@ -95,6 +96,13 @@ def _persistence(case: np.ndarray, face: np.ndarray, points: np.ndarray, n: int,
     return result.reshape(n, m)
 
 
+def _no_nan(values: np.ndarray) -> np.ndarray:
+    """``values`` with 0 for NaN: ``np.nan_to_num`` without what it does for the infinities, which a
+    centroid never has (spec 004, RF-25)."""
+
+    return np.where(np.isnan(values), 0.0, values)
+
+
 def _pad(arrays: list[np.ndarray]) -> np.ndarray:
     """The pieces of one field of :class:`~._hull.Part` joined along the cases, each padded to the
     largest of their shapes with what pads that field (NaN, −1 or False)."""
@@ -117,7 +125,8 @@ def _parts(normals: np.ndarray, ds: np.ndarray, layout: BlockLayout, rel_tol: fl
     """(index, Part) of each convex part of the layout, in its order. The parts with the same number
     k of half-spaces go as one batch of N·G cases (N blocks × G parts) to :func:`convex_part`, in
     pieces of at most ``_PIECE`` cases; each case is computed on its own, so this gives the numbers of
-    one call per part without the fixed cost of each call (spec 004, RF-23, RF-24)."""
+    one call per part, but for the last figure of some areas and centroids (NumPy adds in another order
+    in another size of batch: RF-23, change of 2026-12-23), without the fixed cost of each call (RF-24)."""
 
     n = normals.shape[0]
     rows = [np.asarray(row) for row in layout.parts]
@@ -219,13 +228,13 @@ def block(normals, ds, layout: BlockLayout | None = None, rel_tol: float = REL_T
         edge_faces[:, k, : part.edges.shape[1]] = np.where(real_edge[..., None], global_faces, -1)
         area = np.where(alive[:, None] & keep[None, :], part.face_area, 0.0)
         face_area[:, index] += area
-        face_moment[:, index] += area[..., None] * np.nan_to_num(part.face_centroid)
+        face_moment[:, index] += area[..., None] * _no_nan(part.face_centroid)
         gives_face[:, index] |= alive[:, None] & keep[None, :] & ~part.redundant
         both = keep[:, None] & keep[None, :]
         edge_length[:, index[:, None], index[None, :]] += np.where(
             alive[:, None, None] & both[None], part.edge_length, 0.0)
         volume += np.where(alive, part.volume, 0.0)
-        moment += np.where(alive[:, None], part.volume[:, None] * np.nan_to_num(part.centroid), 0.0)
+        moment += np.where(alive[:, None], part.volume[:, None] * _no_nan(part.centroid), 0.0)
         # the real points of each face of this part, in the global numbering of the half-spaces
         rows, local, corner = np.nonzero(local_faces >= 0)
         point_case.append(rows)

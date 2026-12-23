@@ -392,3 +392,63 @@ def test_the_child_of_a_frozen_program_says_what_the_child_of_python_says_here()
     assert said["_AVAILABLE"] is False and said["_REASON"] == "no OpenGL in this test", said
     said = _asked(True, _child(main.format("scene.PROBE = '1 / 0'")))
     assert said["_AVAILABLE"] is False and "ZeroDivisionError" in said["_REASON"], said
+
+
+def test_with_flat_fields_a_face_has_exactly_the_colour_of_its_value_in_the_legend():
+    """RF-43: seen through the translucent sheet, a lit face has not the colour of the legend (as before);
+    flat, it has it to the last level in every pixel away from its edges, on the faces and the vertices."""
+
+    require_opengl()
+    from dataclasses import replace
+
+    from ogr_ui.contours import ContourMode, ContourSettings
+
+    from ogr_coreblock.ui.view3d import ScalarField3D, View3DOptions
+
+    settings = ContourSettings(mode=ContourMode.FILLED, palette="Viridis", vmin=0, vmax=6, intervals=6)
+    expected = [int(settings.colour_for(2.5)[i:i + 2], 16) for i in (1, 3, 5)]
+    for at, count in (("face", 6), ("vertex", 8)):
+        data = _data(fields=(ScalarField3D("u", "U", "b", np.full(count, 2.5), at=at, settings=settings),))
+        options = View3DOptions(flat_fields=True)
+        patch = _paint(data, options)[H // 2 - 10:H // 2 + 10, W // 2 - 10:W // 2 + 10, :3].astype(int)
+        assert np.abs(patch - expected).max() <= 1, (at, patch[10, 10], expected)
+        lit = _paint(data, replace(options, flat_fields=False))[H // 2, W // 2, :3].astype(int)
+        assert np.abs(lit - expected).max() > 5, (at, lit)  # rule 7: the option moves the picture
+
+
+def test_flat_fields_leave_the_view_without_values_and_the_surfaces_with_them_as_they_are():
+    require_opengl()
+    from ogr_ui.contours import ContourMode, ContourSettings
+
+    from ogr_coreblock.ui.colours import contrast_ratio, readable_colour
+    from ogr_coreblock.ui.view3d import ScalarField3D, View3DOptions
+    from ogr_coreblock.ui.view3d.mesh import BlockMesh
+    from ogr_coreblock.ui.view3d.scene import Look, Scene
+
+    def surfaces(data, **options):
+        """(representation, opacity) of the actor of the sheet, the last one without arrows, and all the lights."""
+
+        mesh, scene = BlockMesh.build(data.blocks), Scene()
+        try:
+            scene.set_state(data, mesh, View3DOptions(**options), mesh.offsets(0.0), None, Look())
+            scene._build()
+            looks = [actor.GetProperty() for actor, _translucent in scene._actors]
+            return (looks[-1].GetRepresentationAsString(), looks[-1].GetOpacity(), any(p.GetLighting() for p in looks),
+                    len(looks))
+        finally:
+            scene.close()
+
+    settings = ContourSettings(mode=ContourMode.FILLED, palette="Viridis", vmin=0, vmax=6, intervals=6)
+    on_block = _data(fields=(ScalarField3D("u", "U", "b", np.arange(6.0), settings=settings),))
+    on_sheet = _data(fields=(ScalarField3D("u", "U", "rock", [2.0], settings=settings),))
+    assert surfaces(on_block, flat_fields=True)[:3] == ("Wireframe", 1.0, False)
+    assert surfaces(on_sheet, flat_fields=True)[:3] == ("Surface", 0.3, False)  # it carries values: not lines
+    for data, options in ((_data(), {"flat_fields": True}), (on_block, {}), (on_block, {"flat_fields": True,
+                                                                                       "show_fields": False})):
+        assert surfaces(data, **options)[:3] == ("Surface", 0.3, True), options
+    # an opacity of 0 still hides the surroundings
+    assert surfaces(on_block, flat_fields=True, opacity=0.0)[3] == surfaces(on_block, flat_fields=True)[3] - 1
+    # a line must be told from the background; a colour that already is stays
+    assert readable_colour("#0000ff", "#fafafa") == "#0000ff"
+    for colour, background in (("#e8e8d0", "#fafafa"), ("#1f4fd8", "#1e1e1e"), ("yellow", "#ffffff")):
+        assert 3.0 <= contrast_ratio(readable_colour(colour, background), background) < 3.1, colour

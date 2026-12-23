@@ -11,11 +11,12 @@ with the ``[gui]`` extra), so it writes the same and ``tests/test_ui_units.py`` 
 from __future__ import annotations
 
 import dataclasses
+import functools
 import math
 
 import numpy as np
 
-from ogr_coreblock.units.systems import QUANTITIES, Quantity, UnitError, _quantity
+from ogr_coreblock.units.systems import QUANTITIES, SYSTEMS, Quantity, UnitError, UnitSystem, _quantity
 
 #: The most decimals a quantity may have (RF-12).
 MAX_DECIMALS = 8
@@ -36,8 +37,9 @@ class Decimals:
     """How many decimals each quantity is written with (RF-12), by the key of each quantity, and those
     of the charts. The defaults are those of the slope reference program (coordinates 2, factor of
     safety 3, charts 4, weight, area, length, force, angle, scale, volume and dimensionless 2); stress,
-    unit weight and force per length, which it has not, 2 as the rest (spec 012, «Decisiones»). Each
-    one from 0 to 8, checked when made; ``dataclasses.replace`` gives another."""
+    unit weight and force per length, which it has not, 2 as the rest (spec 012, «Decisiones»). Those
+    are for the internal units; :meth:`of_system` gives those of another system. Each one from 0 to 8,
+    checked when made; ``dataclasses.replace`` gives another."""
 
     length: int = 2
     coordinate: int = 2
@@ -63,8 +65,33 @@ class Decimals:
 
         return getattr(self, QUANTITIES[_quantity(quantity)].key)
 
+    @classmethod
+    def of_system(cls, system: UnitSystem) -> "Decimals":
+        """The default decimals of a system of units (RF-12, change of 2026-12-23): for each quantity,
+        max(d₀, ⌈d₀ + log₁₀ f⌉), d₀ its default and f one unit of the system in the internal one (1000 kPa
+        per MPa), 8 at most. One step of the last decimal is then never larger than one of the internal
+        unit with its default (0.01 kPa, 0.01 kN): MPa and MN take 5, tonnes 3, tons/ft² and ksf 4, and
+        kPa and the units smaller than the internal one the defaults. They go with the unit and not with
+        the value, so the columns of a table stay aligned."""
 
-#: The decimals of a new project (RF-12).
+        try:
+            return _of_system(UnitSystem(system))
+        except ValueError:
+            raise UnitError(f"unknown system: {system!r}") from None
+
+
+@functools.lru_cache(maxsize=None)
+def _of_system(system: UnitSystem) -> Decimals:
+    places = {}
+    for quantity, factor in SYSTEMS[system].factors.items():
+        default = DEFAULT_DECIMALS.of(quantity)
+        # the 1e-9 keeps an exact power of ten (1000 kPa per MPa) from going up one more by rounding
+        more = math.ceil(default + math.log10(factor) - 1e-9)
+        places[QUANTITIES[quantity].key] = min(MAX_DECIMALS, max(default, more))
+    return dataclasses.replace(DEFAULT_DECIMALS, **places)
+
+
+#: The decimals of a new project in the internal units (RF-12); those of a system, ``Decimals.of_system``.
 DEFAULT_DECIMALS = Decimals()
 
 
