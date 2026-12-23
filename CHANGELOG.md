@@ -10,6 +10,8 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.26 — 2026-12-23 — compatible
+
 Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado. **Cambian textos** en MPa,
 toneladas, tons/ft² y ksf, y la pestaña de orientaciones de un análisis determinista. Seis peticiones de OGR InfraBlock.
 
@@ -32,11 +34,11 @@ toneladas, tons/ft² y ksf, y la pestaña de orientaciones de un análisis deter
 
 OGR InfraBlock puede quitar `gui/view3d_local.py` y su `core/views/diagrams.py`, y sus tests centinela avisarán de ello.
 
-Probado contra este árbol el 2026-12-23, con el equipo ocupado al 59 % por otros trabajos:
+Probada contra este árbol el 2026-12-23, con el equipo ocupado por otros trabajos:
 
-- **Este repositorio:** en paralelo, 1315 pasados y 8 fallos, todos de tiempos. Cuatro se midieron con el código de la
-  `v0.1.25` a la misma carga y tampoco cumplen o están en el límite; los demás miden código que no cambia aquí. Hay que
-  repetir los de tiempos con el equipo libre antes de publicar.
+- **Este repositorio:** en serie, con los 37 de tiempos (5 min 46 s), un solo fallo aparte de la versión del entorno,
+  que pasa al reinstalarlo: es de tiempos (la regla 9: 3,64 s para 324 archivos, con 3 s de tope; ya fallaba en
+  versiones anteriores en este equipo). La propietaria lo da por bueno ese día, por la carga del equipo.
 - **OGR InfraBlock** en `18965c2`, con cambios sin commit en su árbol (`--dev-core`, sin tiempos): 1448 pasados, 3 fallos,
   los que avisan de este cambio: el centinela de los rótulos, las dos claves de eficiencia que ya tienen español aquí y
   la elección de la estadística escondida (`isVisible()`).
