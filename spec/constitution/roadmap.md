@@ -1,7 +1,7 @@
 # Roadmap
 
 > Estado (2026-12-23): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.26`. Una spec nueva, o un cambio de una hecha,
+> última versión es la `v0.1.27`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -103,6 +103,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   rótulos junto a un punto, los contornos sin luz y la leyenda de los segmentos en 3D (015), el diagrama de fuerza de
   un bulón (008), la fila de la estadística siempre a la vista y los métodos de eficiencia en español (016), y `block`
   con pocas filas más barato (004).
+- **`v0.1.27`** (2026-12-23) — el extra `[gui]` con `ogr-gui` `v0.2.8` (su spec 016: la casilla numérica dice por qué
+  rechaza lo que rechaza, y vale siempre lo que muestra).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 

@@ -10,6 +10,27 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.27 — 2026-12-23 — compatible
+
+Compatible: sin cambios en `ogr_coreblock`; solo sube la fijación de OGR-GUI.
+
+Probada contra este árbol, con `ogr-gui` `v0.2.8` en el entorno del núcleo:
+
+- **Este repositorio:** en paralelo, con los 37 de tiempos, 1322 pasados y 1 fallo, de tiempos (la regla 9: 3,29 s para
+  324 archivos, con 3 s de tope, con el equipo al 70 % de carga; ya fallaba en versiones anteriores en este equipo).
+
+- **El extra `[gui]` fija `ogr-gui` `v0.2.8`** (antes `v0.2.7`). Compatible, sin cambios en `ogr_coreblock`. Trae su spec
+  016, y **se nota al teclear** en las casillas numéricas de los editores, la estereográfica y la vista 3D, que heredan de
+  `NumberBox`:
+  - una coma, una cifra que saca el número del rango o un decimal de más no entran, y un aviso bajo la casilla dice por
+    qué;
+  - Intro sobre lo que no es un número de la casilla (`-`, `1e`) lo corrige y no acepta el diálogo; el segundo Intro, sí;
+  - nuevas en `ogr_ui`, para los programas: `PreciseNumberBox`, `keep_value` y `kept_value`, `number_columns` y
+    `ask_number`.
+
+  OGR SupraBlock tiene que cambiar dos tests de `tests/test_typed_cells.py`, que teclean `-3` en una dirección de
+  buzamiento de 0 a 360 (§4 del changelog de OGR-GUI `v0.2.8`). OGR InfraBlock, nada.
+
 ## v0.1.26 — 2026-12-23 — compatible
 
 Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado. **Cambian textos** en MPa,
