@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-22): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.25`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-23): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.26`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -99,6 +99,10 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.25`** (2026-12-22) — el extra `[gui]` con `ogr-gui` `v0.2.7` (la entrada X,Y que acepta «264.5 303», la
   barra de estado que recorta otra vez el mensaje e `install_style` para el estilo de la suite), dos peticiones de
   OGR InfraBlock a OGR-GUI (su R01-09 y su R01-28).
+- **`v0.1.26`** (2026-12-23) — seis peticiones de OGR InfraBlock: los decimales por defecto según la unidad (012), los
+  rótulos junto a un punto, los contornos sin luz y la leyenda de los segmentos en 3D (015), el diagrama de fuerza de
+  un bulón (008), la fila de la estadística siempre a la vista y los métodos de eficiencia en español (016), y `block`
+  con pocas filas más barato (004).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
