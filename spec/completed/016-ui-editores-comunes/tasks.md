@@ -432,3 +432,21 @@ S `test_ui_editors_steady.py`.
 Fuera de este cambio, como dice la spec: el mínimo de `JointPropertiesEditor` antes de enseñarse.
 
 Publicado en la `v0.1.22` (2026-12-20, PR #82 y #83).
+
+## Cambio del 2026-12-23: la fila de la estadística en su sitio y la eficiencia en español (RF-39, RF-40)
+
+Comprobación (regla 10): C-008 y C-010 siguen hechas; nada nuevo de OGR-GUI.
+
+- [x] **T35** `_show_statistics` apaga en vez de esconder, con su motivo; el test que pedía esconderla, cambiado a
+  propósito. — RF-39
+- [x] **T36** Las dos traducciones; sus claves fuera de `SAME_IN_SPANISH`. — RF-40
+  - Hechas el 2026-12-23.
+
+### Validación del cambio del 2026-12-23
+
+O `test_ui_editors_orientations.py`, T `test_ui_texts.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-39 | O `test_the_choice_of_the_statistics_is_always_there_and_grey_with_its_reason`, `test_the_table_is_at_the_same_height_with_every_statistics` | verde |
+| RF-40 | T `test_every_key_has_its_spanish_and_none_is_left_in_english` | verde |

@@ -201,3 +201,22 @@ Suite entera: `Passed: 486  Failed: 0  Skipped: 0` (en paralelo y en serie). Arc
   usuario, el orden del empate de modos de fallo, el ŝ de los bulones activos y qué aristas corta cada
   tramo de gunita; y la anomalía de la fórmula lineal, que se implementa tal como la escriben las
   ayudas.
+
+## Cambio del 2026-12-23: el diagrama de un bulón y su intersección en el espacio (RF-24 a RF-26)
+
+Comprobación (regla 10): C-002, C-004 y C-005 siguen hechas; nada nuevo.
+
+- [x] **T16** `support/drawing.py` (`bolt_diagram`, `intersection_mark`), sus resultados, `BOLT_FAILURE_COLOURS` y los
+  nombres en `public.py`. — RF-24, RF-25, RF-26
+  - Hecho cuando: las formas cerradas salen y los dos cálculos pasan los tests de lotes de la spec.
+  - Hecho el 2026-12-23.
+
+### Validación del cambio del 2026-12-23
+
+D `test_support_drawing.py`, B `test_support_batches.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-24 | D `test_a_mechanically_anchored_bolt_is_a_horizontal_line_along_the_whole_bolt`, `test_a_swellex_strips_then_breaks_then_pulls_out`, `test_the_mode_a_bolt_acts_with_changes_its_diagram_only_in_shear_and_compression`, `test_the_diagram_is_square_to_the_bolt_in_its_plane_with_the_first_axis_that_gives_one`, `test_the_number_of_points_and_the_scale_move_the_strokes`, `test_what_cannot_be_drawn_says_why_and_leaves_the_rest`; B (todos) | verde |
+| RF-25 | D `test_the_mark_is_a_cross_where_the_bolt_leaves_its_block`; B (todos) | verde |
+| RF-26 | D `test_every_failure_mode_has_a_colour_of_its_own` | verde |

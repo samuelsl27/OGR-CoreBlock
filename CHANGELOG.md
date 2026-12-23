@@ -10,6 +10,39 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado. **Cambian textos** en MPa,
+toneladas, tons/ft² y ksf, y la pestaña de orientaciones de un análisis determinista. Seis peticiones de OGR InfraBlock.
+
+- **Los decimales por defecto van con la unidad** (spec 012, RF-12; decidido por la propietaria): sin decimales del
+  programa, `UnitSystem.format` y los editores comunes escriben 5 en MPa y MN, 3 en toneladas, y de 3 a 5 en tons/ft² y
+  ksf («0.02417 MPa», antes «0.02 MPa»). En kPa y psf, nada cambia. `Decimals.of_system(sistema)` los da;
+  `DEFAULT_DECIMALS` y los decimales que da un programa, igual que antes.
+- **Rótulos junto a un punto del programa** (spec 015, RF-42): `Block3D(label_point=…)`, el vértice de una cuña. No se
+  quita ninguno; más pálido si otro bloque tapa el punto. `View3DCanvas.point_labels(panel)` dice cuáles y dónde.
+- **Contornos con el color exacto de la leyenda** (spec 015, RF-43): `View3DOptions(flat_fields=True)`, sin luz y con el
+  contexto en líneas. Apagado por defecto. `ui.colours.readable_colour` da un color con 3:1 sobre un fondo.
+- **El diagrama de fuerza de un bulón en el espacio** (spec 008, RF-24 a RF-26): `support.bolt_diagram` y
+  `support.intersection_mark`, por lotes; `colours.BOLT_FAILURE_COLOURS`; y `View3DData(segment_legend=…)`, la leyenda de
+  esos colores sobre la vista (spec 015, RF-44).
+- **La fila de la estadística de `JointOrientationTable`, siempre a la vista** (spec 016, RF-39): en gris con su motivo
+  en el análisis determinista. Un test que compruebe que está escondida (`isVisible()`) pasa a `isEnabled()`.
+- **Los métodos de eficiencia en español** (spec 016, RF-40): «Coseno (tracción/corte)» y «Lineal (tracción/corte)».
+- **`geometry.block` con pocas filas cuesta menos** (spec 004, RF-25), con los mismos bits: una cuña de 2 partes, de
+  2,5 a 2,1 ms de mediana con el equipo cargado (la mejor, de 1,0–1,3 a 0,8 ms).
+
+OGR InfraBlock puede quitar `gui/view3d_local.py` y su `core/views/diagrams.py`, y sus tests centinela avisarán de ello.
+
+Probado contra este árbol el 2026-12-23, con el equipo ocupado al 59 % por otros trabajos:
+
+- **Este repositorio:** en paralelo, 1315 pasados y 8 fallos, todos de tiempos. Cuatro se midieron con el código de la
+  `v0.1.25` a la misma carga y tampoco cumplen o están en el límite; los demás miden código que no cambia aquí. Hay que
+  repetir los de tiempos con el equipo libre antes de publicar.
+- **OGR InfraBlock** en `18965c2`, con cambios sin commit en su árbol (`--dev-core`, sin tiempos): 1448 pasados, 3 fallos,
+  los que avisan de este cambio: el centinela de los rótulos, las dos claves de eficiencia que ya tienen español aquí y
+  la elección de la estadística escondida (`isVisible()`).
+- **OGR SupraBlock** en `bf53974`, igual: 1602 pasados, 2 fallos: `test_units.py` espera «0.10 MPa» (ahora «0.10000
+  MPa») y `test_report_api.py`, la versión `0.1.24` del núcleo, que ya cambia con la `v0.1.25`.
+
 ## v0.1.25 — 2026-12-22 — compatible
 
 Compatible: sin cambios en `ogr_coreblock`; solo sube la fijación de OGR-GUI (aviso de OGR-GUI del 2026-12-21).

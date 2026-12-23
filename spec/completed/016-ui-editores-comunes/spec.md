@@ -5,6 +5,9 @@
 > documentación, planificarla y hacer todas sus tareas); la propietaria hizo la demostración manual y la
 > cerró el 2026-12-08. Las decisiones de la reevaluación están al final, con su
 > evidencia; las que no tienen fuente están marcadas **[SIN FUENTE]**.
+>
+> Cambio del 2026-12-23 (RF-39 y RF-40 nuevos: la fila de la estadística siempre en su sitio y los métodos de eficiencia
+> en español, a petición de OGR InfraBlock): **implementado** el mismo día (T35 y T36), sin publicar.
 
 ## Dependencias
 
@@ -636,6 +639,27 @@ encogido a su mínimo; abren sin barra y encogidos al máximo el contenido sigue
 no válido aparece sin mover OK. Un editor con una fila de 600 px que aparece en el diálogo encogido da una barra, OK
 no se mueve y la fila se alcanza desplazando; un contenido más alto que la pantalla abre dentro de ella con la barra.
 «Propiedades de junta» abre tan ancho como queda después de enseñar todas sus pestañas.
+
+## Cambio 2026-12-23: la fila de la estadística en su sitio y la eficiencia en español (RF-39, RF-40)
+
+[PEDIDO por OGR InfraBlock: 2026-12-22 (su R01-11), punto 2 de
+`../../Promps/2026_12_22_infrablock_pide_ogr_gui_y_coreblock_botones_de_texto_y_fila_de_estadistica.md` (el punto 1 es de
+OGR-GUI y sigue abierto); y 2026-12-21, en
+`../../Promps/_completados/coreblock/2026_12_21_infrablock_pide_coreblock_metodos_de_eficiencia_en_espanol.md`. Blandas. Encargado por la propietaria el 2026-12-23: «Revisa los avisos […] que van referidos a CoreBlock, y realiza los
+cambios necesarios para integrarlos».]
+
+- **RF-39** (ubicuo): EL SISTEMA mostrará siempre en la tabla de orientaciones la elección de la estadística y la opción
+  de Fisher. MIENTRAS el análisis sea determinista estarán en gris con su motivo («Solo en un análisis
+  probabilístico»); la opción de Fisher, también con otra distribución («Solo con la distribución de Fisher»). La tabla
+  queda a la misma altura en los tres casos (antes, 28 px más arriba o más abajo).
+- **RF-40** (ubicuo): EL SISTEMA escribirá en español los métodos de eficiencia «Coseno (tracción/corte)» y «Lineal
+  (tracción/corte)». El inglés no cambia.
+
+Decisiones del cambio:
+
+- **El motivo, en la ayuda emergente** además de en la barra de estado: un diálogo no tiene barra.
+- **«Asignar propiedad a las filas seleccionadas:»** se queda como está: la petición solo lo mencionaba, y con el borde
+  que pide a OGR-GUI para esos botones (su punto 1) dejará de leerse como un rótulo.
 
 ## Dudas abiertas
 

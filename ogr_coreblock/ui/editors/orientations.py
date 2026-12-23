@@ -546,6 +546,9 @@ class JointOrientationTable(QWidget):
         return tuple(row.replace(dispersion=float(v)) for row, v in zip(rows, values))
 
     def _show_statistics(self) -> None:
+        """The choice of the statistics, always in its place (RF-39): grey with its reason in a deterministic
+        analysis, and the option of Fisher also with another method, so that the table below never moves."""
+
         probabilistic = self._statistics != "none"
         for combo, value in ((self.method_combo, self._statistics), (self.fisher_combo, self._fisher)):
             blocked = combo.blockSignals(True)
@@ -553,10 +556,13 @@ class JointOrientationTable(QWidget):
             if index >= 0:
                 combo.setCurrentIndex(index)
             combo.blockSignals(blocked)
-        for widget in (self.method_label, self.method_combo):
-            widget.setVisible(probabilistic)
-        for widget in (self.fisher_label, self.fisher_combo):
-            widget.setVisible(self._statistics == "fisher")
+        only = "" if probabilistic else tr("Only in a probabilistic analysis")
+        fisher = only or ("" if self._statistics == "fisher" else tr("Only with the Fisher distribution"))
+        for widgets, reason in (((self.method_label, self.method_combo), only),
+                                ((self.fisher_label, self.fisher_combo), fisher)):
+            for widget in widgets:
+                gate(widget, not reason, reason)
+                widget.setToolTip(reason)  # a dialog has no status bar to say it on
 
     def _statistics_chosen(self, *_args) -> None:
         if self._statistics == "none":

@@ -337,3 +337,13 @@ def test_what_the_view_frames_is_the_block_by_default_and_goes_round_as_a_dictio
     older = {k: v for k, v in View3DOptions(opacity=0.4).to_dict().items() if k != "frame"}
     assert View3DOptions.from_dict(older) == View3DOptions(opacity=0.4)
     _raises(lambda: View3DOptions(frame="slope"), "frame")
+
+
+def test_flat_fields_are_an_option_off_by_default_that_is_kept():
+    """RF-43: an older program does not know it and sees the view as before."""
+
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    assert View3DOptions().flat_fields is False
+    assert View3DOptions.from_dict(View3DOptions(flat_fields=True).to_dict()).flat_fields is True
+    assert View3DOptions.from_dict({"view": "plan"}).flat_fields is False

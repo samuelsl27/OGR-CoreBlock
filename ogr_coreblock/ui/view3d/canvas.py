@@ -848,6 +848,7 @@ class View3DCanvas(QWidget):
             overlay.draw_axes(painter, inner, camera, colours)
             overlay.draw_north(painter, inner, camera, colours)
             overlay.draw_cube(painter, rect, camera, colours)
+            overlay.draw_legend(painter, inner, self._legend_in(rect), colours)
             overlay.draw_handles(painter, self._handle_marks(camera, rect), colours)
             overlay.draw_panel_name(painter, inner, self.panel_title(view if key != "single" else camera.view),
                                     colours)
@@ -906,8 +907,25 @@ class View3DCanvas(QWidget):
     def _labels(self, painter, rect, camera, names, offsets, visible, colours) -> None:
         painter.translate(rect.topLeft())
         local = QRectF(0, 0, rect.width(), rect.height())
-        overlay.draw_labels(painter, local, camera, self.mesh, offsets, visible, names, colours)
+        overlay.draw_labels(painter, local, camera, self.mesh, offsets, visible, names, colours,
+                            self.has_rulers(camera), self._legend_in(rect))
         painter.translate(-rect.topLeft())
+
+    def _legend_in(self, rect: QRectF) -> tuple:
+        """The legend of the segments when the panel ``rect`` is the one that has it, the first (RF-44)."""
+
+        first = rect.left() == 0.0 and rect.top() == 0.0
+        return self._data.segment_legend if first and self._options.show_segments else ()
+
+    def point_labels(self, panel: str = "single") -> list:
+        """The labels by the points of the program drawn now in ``panel`` (RF-42): each its ``key``, ``text``,
+        ``box`` in the panel and ``behind``, whether another block hides its point."""
+
+        rect = next(r for key, _view, r in self.panels() if key == panel)
+        camera = self.camera(panel)
+        return overlay.point_labels(self.font(), QRectF(0.0, 0.0, rect.width(), rect.height()), camera, self.mesh,
+                                    self.offsets(), self.visible(), self._names, self.has_rulers(camera),
+                                    self._legend_in(rect))
 
     def _camera_for(self, key: str, rect: QRectF):
         if key not in self._cameras:

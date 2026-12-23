@@ -7,18 +7,22 @@ messages (RF-15, RF-18), with the fonts and the colours of the theme and every t
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 import numpy as np
 from ogr_ui.i18n import tr
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen, QPolygonF
 
 from .camera import Camera, cube_polygons, north_on_screen, screen_axes
-from .mesh import BlockMesh, label_anchors, label_box, place_labels
+from .mesh import BlockMesh, label_anchors, label_box, place_by_points, place_labels, point_anchors
 from .rulers import axis_ticks, edge_axes, edge_coordinates
 
 #: the half side of the view cube on the screen and its centre from the top right corner, in px
 CUBE_SIZE = 22.0
 CUBE_INSET = 48.0
+#: the width of the halo of a label by the point of its block, px (RF-42) [SIN FUENTE]
+LABEL_HALO = 3.0
 AXES_LENGTH = 30.0
 AXES_INSET = 44.0
 NORTH_RADIUS = 18.0
@@ -50,7 +54,11 @@ def axis_text(axis: str) -> str:
 
 
 def _small(painter: QPainter, delta: float = -1.0) -> QFont:
-    font = QFont(painter.font())
+    return _smaller(painter.font(), delta)
+
+
+def _smaller(font: QFont, delta: float = -1.0) -> QFont:
+    font = QFont(font)
     if font.pointSizeF() > 0:
         font.setPointSizeF(max(6.5, font.pointSizeF() + delta))
     return font
@@ -149,10 +157,54 @@ def draw_north(painter: QPainter, rect: QRectF, camera: Camera, colours: dict) -
     painter.restore()
 
 
-def label_boxes(painter: QPainter, rect: QRectF, camera: Camera, mesh: BlockMesh, offsets, visible, names) -> list:
-    """(text, box) of the labels drawn in a panel (RF-2): one that would cover another is not."""
+class PointLabel(NamedTuple):
+    """A label by the point its program gives (RF-42): the ``key`` of its block, its ``text``, its ``box``
+    in the panel and whether another block hides the point (``behind``)."""
+
+    key: str
+    text: str
+    box: QRectF
+    behind: bool
+
+
+def furniture(rect: QRectF, rulers: bool) -> tuple:
+    """(what is left of a panel beside its rulers, [the boxes of the cube and of the North]) (RF-42)."""
+
+    inner = rect.adjusted(RULER_BAND, 0.0, 0.0, -RULER_BAND) if rulers else QRectF(rect)
+    half = 1.75 * CUBE_SIZE  # a cube of half side 1 seen along its diagonal, √3
+    centre = cube_centre(rect)
+    cube = QRectF(centre.x() - half, centre.y() - half, 2.0 * half, 2.0 * half)
+    half = NORTH_RADIUS + 2.0
+    north = QRectF(inner.left() + NORTH_INSET - half, inner.top() + NORTH_INSET - half, 2.0 * half, 2.0 * half)
+    return inner, [cube, north]
+
+
+def point_labels(font: QFont, rect: QRectF, camera: Camera, mesh: BlockMesh, offsets, visible, names,
+                 rulers: bool = False, legend=()) -> list:
+    """The :class:`PointLabel` of the blocks whose program gives the point of their label (RF-42), in the
+    order of the blocks, for a panel ``rect`` with its corner at the origin, with ``rulers`` or not and with
+    the ``legend`` of the segments drawn in it (RF-44)."""
+
+    metrics = QFontMetricsF(font)
+    anchors = point_anchors(camera, rect.width(), rect.height(), mesh, offsets, visible, [bool(n) for n in names])
+    if not anchors:
+        return []
+    area, others = furniture(rect, rulers)
+    others = others + [box for _name, _colour, box in legend_boxes(_smaller(font), area, legend)]
+    sizes = [(metrics.horizontalAdvance(names[b]) + 4.0, metrics.height()) for b, _xy, _away, _behind in anchors]
+    boxes = place_by_points([(xy, away) for _b, xy, away, _behind in anchors], sizes, area.getRect(),
+                            [box.getRect() for box in others])
+    return [PointLabel(mesh.keys[b], names[b], QRectF(*box), behind)
+            for (b, _xy, _away, behind), box in zip(anchors, boxes)]
+
+
+def label_boxes(painter: QPainter, rect: QRectF, camera: Camera, mesh: BlockMesh, offsets, visible, names,
+                taken=()) -> list:
+    """(text, box) of the labels of the blocks without a point of their own in a panel (RF-2): one that
+    would cover another, or one of the boxes ``taken``, is not drawn."""
 
     metrics = QFontMetricsF(painter.font())
+    visible = np.asarray(visible, dtype=bool) & ~np.isfinite(mesh.label_points).all(axis=1)
     anchors = label_anchors(camera, rect.width(), rect.height(), mesh, offsets, visible)
     boxes, texts = [], []
     for b, anchor, outward in anchors:
@@ -163,18 +215,31 @@ def label_boxes(painter: QPainter, rect: QRectF, camera: Camera, mesh: BlockMesh
         x, y, w, h = label_box(anchor, outward, size)
         boxes.append((x + rect.left(), y + rect.top(), w, h))
         texts.append(text)
-    return [(texts[k], QRectF(*boxes[k])) for k in place_labels(boxes)]
+    return [(texts[k], QRectF(*boxes[k])) for k in place_labels(boxes, taken)]
 
 
 def draw_labels(painter: QPainter, rect: QRectF, camera: Camera, mesh: BlockMesh, offsets, visible, names,
-                colours: dict) -> list:
+                colours: dict, rulers: bool = False, legend=()) -> list:
+    """Draw the labels of a panel with its corner at the origin; returns (text, box) of each. Those by the
+    point of their program (RF-42) go first, with a halo of the background, paler when another block hides
+    the point; the rest (RF-2) go where these leave room."""
+
     painter.save()
-    placed = label_boxes(painter, rect, camera, mesh, offsets, visible, names)
+    by_point = point_labels(painter.font(), rect, camera, mesh, offsets, visible, names, rulers, legend)
+    placed = label_boxes(painter, rect, camera, mesh, offsets, visible, names,
+                         [label.box.getRect() for label in by_point])
     painter.setPen(QColor(colours["ink"]))
     for text, box in placed:
         painter.drawText(box, Qt.AlignCenter, text)
+    ascent = QFontMetricsF(painter.font()).ascent()
+    for label in by_point:
+        path = QPainterPath()
+        path.addText(QPointF(label.box.left() + 2.0, label.box.top() + ascent), painter.font(), label.text)
+        painter.strokePath(path, QPen(QColor(colours["background"]), LABEL_HALO, Qt.SolidLine, Qt.RoundCap,
+                                      Qt.RoundJoin))
+        painter.fillPath(path, QColor(colours["muted" if label.behind else "ink"]))
     painter.restore()
-    return placed
+    return [(label.text, label.box) for label in by_point] + placed
 
 
 #: spec 015, change of 2026-12-11 [SIN FUENTE]: the side of a handle, and of one snapped to a vertex (RF-26, RF-28)
@@ -309,6 +374,51 @@ def draw_rulers(painter: QPainter, rect: QRectF, camera: Camera, origin, factor:
         painter.drawText(QRectF(rect.left(), rect.bottom() - band, band, band), Qt.AlignCenter, symbol)
     painter.restore()
     return rect.adjusted(band, 0.0, 0.0, -band)
+
+
+#: spec 015, change of 2026-12-23 (RF-44) [SIN FUENTE]: the length of the stroke of a colour in the legend of
+#: the segments and the space round it, px
+LEGEND_STROKE = 18.0
+LEGEND_PAD = 6.0
+
+
+def legend_boxes(font: QFont, rect: QRectF, legend) -> list:
+    """(name, colour, box) of each row of the legend of the segments in a panel ``rect`` (RF-44): under the
+    North, down to the axes, and then in another column."""
+
+    if not legend:
+        return []
+    metrics = QFontMetricsF(font)
+    height = metrics.height() + 2.0
+    top = rect.top() + 2.0 * NORTH_INSET + LEGEND_PAD
+    room = rect.bottom() - AXES_INSET - AXES_LENGTH - 2.0 * LEGEND_PAD - top
+    rows = max(1, int(room // height))
+    out, x = [], rect.left() + LEGEND_PAD
+    for first in range(0, len(legend), rows):
+        column = legend[first:first + rows]
+        width = LEGEND_STROKE + LEGEND_PAD + max(metrics.horizontalAdvance(name) for name, _ in column) + 2.0
+        out += [(name, colour, QRectF(x, top + k * height, width, height)) for k, (name, colour) in enumerate(column)]
+        x += width + 2.0 * LEGEND_PAD
+    return out
+
+
+def draw_legend(painter: QPainter, rect: QRectF, legend, colours: dict) -> list:
+    """Draw the legend of the segments (RF-44), each name in the ink of the theme after a stroke of its
+    colour, on the background, so that it reads over a block; returns its rows."""
+
+    painter.save()
+    font = _small(painter)
+    painter.setFont(font)
+    rows = legend_boxes(font, rect, legend)
+    for name, colour, box in rows:
+        painter.fillRect(box, QColor(colours["background"]))
+        painter.setPen(QPen(QColor(colour), 3.0, Qt.SolidLine, Qt.FlatCap))
+        y = box.center().y()
+        painter.drawLine(QPointF(box.left(), y), QPointF(box.left() + LEGEND_STROKE, y))
+        painter.setPen(QColor(colours["ink"]))
+        painter.drawText(box.adjusted(LEGEND_STROKE + LEGEND_PAD, 0.0, 0.0, 0.0), Qt.AlignLeft | Qt.AlignVCenter, name)
+    painter.restore()
+    return rows
 
 
 def draw_panel_name(painter: QPainter, rect: QRectF, name: str, colours: dict) -> None:

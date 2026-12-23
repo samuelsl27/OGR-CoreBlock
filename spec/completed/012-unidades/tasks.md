@@ -127,3 +127,21 @@ Veredicto: **completa**. Queda para la propietaria revisar las decisiones de la 
 «Decisiones»), en especial las marcadas **[SIN FUENTE]** (los decimales de tensión, peso específico y
 fuerza por longitud; la regla del cero falso), los símbolos de la suite («lbs», «tonnes») frente a los
 del SI («lbf», «tf») y la frase de capas añadida a `AGENTS.md`.
+
+## Cambio del 2026-12-23: los decimales por defecto van con la unidad (RF-12)
+
+Comprobación (regla 10): C-001 sigue hecha; nada nuevo.
+
+- [x] **T10** `Decimals.of_system`, `UnitSystem.format` y `Units` de los editores sin decimales; los tests que esperaban 2
+  decimales en MPa, toneladas y kips, cambiados a propósito. — RF-12
+  - Hecho cuando: la tabla del cambio sale de los factores y kPa no cambia.
+  - Hecho el 2026-12-23.
+
+### Validación del cambio del 2026-12-23
+
+D `test_units_display.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-12 | D `test_the_default_decimals_of_a_system_go_with_its_units`, `test_a_stress_reads_the_same_in_mpa_as_in_kpa`, `test_the_default_decimals_of_each_quantity_and_of_the_charts` | verde |
+| RF-15 | D `test_a_value_that_is_not_zero_is_never_written_as_zero` | verde |

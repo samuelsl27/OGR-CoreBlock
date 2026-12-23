@@ -4,6 +4,9 @@
 > mismo día a petición de la propietaria (adaptarla al estado del código, de la bibliografía y de la
 > documentación, planificarla y hacer todas sus tareas). Las decisiones de la reevaluación están al final, con su
 > evidencia, para su revisión; las que no tienen fuente están marcadas **[SIN FUENTE]**.
+>
+> Cambio del 2026-12-23 (RF-12 cambiado: los decimales por defecto van con la unidad, a petición de OGR InfraBlock):
+> decidido por la propietaria e **implementado** el mismo día (T10), sin publicar.
 
 ## Dependencias
 
@@ -270,6 +273,41 @@ seguir. Para su revisión.]
   de finalización pide un test: se añade a cada uno un párrafo «Units:» con las unidades internas.
 - **El de túneles y psf**: su diálogo no ofrece psf; su ayuda lo pone en la tabla. El núcleo da los
   seis; cada programa ofrece los que quiera.
+
+## Cambio 2026-12-23: los decimales por defecto van con la unidad (RF-12)
+
+[PEDIDO 2026-12-20 por OGR InfraBlock, en
+`../../Promps/_completados/coreblock/2026_12_20_infrablock_pide_coreblock_decimales_segun_unidad.md`. Encargado por la propietaria el 2026-12-23: «Revisa los avisos […] que van referidos a CoreBlock, y realiza los
+cambios necesarios para integrarlos».
+DECIDIDO 2026-12-23, propietaria: «Por defecto según unidad». Cierra C-012, que dejaba 2 decimales en tensión.]
+
+Con 2 decimales en todos los sistemas, una tensión de 24,17 kPa se escribía «0.02 MPa»: un paso de la última cifra eran
+10 kPa.
+
+- **RF-12**, cambiado: CUANDO el programa no dé decimales, EL SISTEMA usará los del sistema de unidades
+  (`Decimals.of_system`): para cada magnitud, máx(d₀, ⌈d₀ + log₁₀ f⌉), con d₀ el decimal por defecto de antes y f el
+  factor de la unidad (1000 kPa por MPa), 8 como mucho. Un paso de la última cifra nunca es mayor que en la unidad
+  interna.
+
+| Sistema | Fuerza, peso | Fuerza por longitud | Tensión | Peso específico |
+|---|---|---|---|---|
+| `metric_mpa` | 5 | 5 | 5 | 5 |
+| `metric_kpa` | 2 | 2 | 2 | 2 |
+| `metric_tonnes` | 3 | 3 | 3 | 3 |
+| `imperial_tons` | 3 | 4 | 4 | 5 |
+| `imperial_ksf` | 3 | 4 | 4 | 5 |
+| `imperial_psf` | 2 | 2 | 2 | 2 |
+
+Longitudes, áreas, volúmenes, ángulos, factor de seguridad, escala, números sin unidad y gráficas, como antes.
+
+Decisiones del cambio:
+
+- **Con la unidad y no con el valor**: las columnas de una tabla quedan alineadas. Es la regla que OGR InfraBlock ya
+  usa. Descartado: cifras significativas para todo.
+- **`DEFAULT_DECIMALS` y `Decimals()` no cambian**: son los de las unidades internas, y los que un programa guarda en
+  sus proyectos siguen siendo los suyos. Un programa que da sus decimales recibe los que da.
+- **Los editores comunes** (`Units` sin decimales, spec 016) toman los de su sistema.
+- La regla del cero falso (RF-15) sigue igual; se aplica menos.
 
 ## Dudas abiertas
 

@@ -30,6 +30,10 @@ def state_colour(state: str, theme: str = "light") -> str:
     return colours.get(theme, colours["light"])
 
 
+#: WCAG 2.1, 1.4.11: the least contrast of a graphic with its background
+LEAST_CONTRAST = 3.0
+
+
 def _channel(value: int) -> float:
     c = value / 255.0
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -48,3 +52,25 @@ def contrast_ratio(first: str, second: str) -> float:
 
     a, b = sorted((relative_luminance(first), relative_luminance(second)), reverse=True)
     return (a + 0.05) / (b + 0.05)
+
+
+def readable_colour(colour: str, background: str, least: float = LEAST_CONTRAST) -> str:
+    """``colour`` as ``#rrggbb`` when it contrasts ``least`` with ``background``; else mixed with white (on a
+    dark background) or black just enough to do it (spec 015, RF-43: the lines of a context surface)."""
+
+    from matplotlib.colors import to_hex, to_rgb
+
+    base = to_rgb(colour)
+    if contrast_ratio(to_hex(base), background) >= least:
+        return to_hex(base)
+    # white gives the more contrast below this luminance, black above: (1.05/(L + 0.05) = (L + 0.05)/0.05)
+    end = 1.0 if relative_luminance(background) < 0.179 else 0.0
+
+    def mixed(t: float) -> str:
+        return to_hex(tuple(c + (end - c) * t for c in base))
+
+    low, high = 0.0, 1.0
+    for _ in range(24):  # bisection: the contrast grows with the share of the mix from where it is too little
+        middle = (low + high) / 2.0
+        low, high = (low, middle) if contrast_ratio(mixed(middle), background) >= least else (middle, high)
+    return mixed(high)

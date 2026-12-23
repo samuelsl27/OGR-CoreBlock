@@ -38,6 +38,7 @@ The method (plan 004, «Decisiones»):
 
 from __future__ import annotations
 
+from functools import lru_cache
 from itertools import combinations
 from typing import NamedTuple
 
@@ -46,6 +47,7 @@ import numpy as np
 from ..orientation._degrees import NUMERIC_ZERO
 from ..orientation.codes import Code
 from ..orientation.planes import DEFAULT_TOL_DEG, _sin_tol
+from ._small import cross, pairs
 from .blocktheory import _cone
 
 #: The default relative tolerance of the geometric decisions of a block (spec 004, RF-15): a point
@@ -60,6 +62,17 @@ _LOOSE = 1e-6
 #: A key larger than that of any set of planes (at most 62 of them): the candidates that are not
 #: vertices.
 _NO_KEY = np.iinfo(np.int64).max
+
+
+@lru_cache(maxsize=64)
+def _triples(m: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Every three of m planes, in order, as three read-only arrays of indices (kept for each m:
+    change of 2026-12-23, RF-25)."""
+
+    out = tuple(np.array(column, dtype=np.intp) for column in zip(*combinations(range(m), 3)))
+    for column in out:
+        column.setflags(write=False)
+    return out
 
 
 class Part(NamedTuple):
@@ -90,9 +103,9 @@ def _face_axes(u: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     anticlockwise seen from outside, from where u points."""
 
     helper = np.where((np.abs(u[..., 2]) < 0.9)[..., None], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
-    a = np.cross(helper, u)
+    a = cross(helper, u)
     a = a / np.linalg.norm(a, axis=-1)[..., None]
-    return a, np.cross(u, a)
+    return a, cross(u, a)
 
 
 def _faces(u, points, planes, size, rel_tol):
@@ -121,14 +134,14 @@ def _faces(u, points, planes, size, rel_tol):
     k = np.arange(width)
     following = np.where(k[None, None, :] + 1 < count[..., None], k[None, None, :] + 1, 0)
     after = np.take_along_axis(polygon, following[..., None], axis=2)
-    cross = np.where(used[..., None], np.cross(polygon, after), 0.0)
-    area = 0.5 * np.einsum("nfkd,nfd->nf", cross, u)
+    twice_area = np.where(used[..., None], cross(polygon, after), 0.0)
+    area = 0.5 * np.einsum("nfkd,nfd->nf", twice_area, u)
     perimeter = np.where(used, np.linalg.norm(after - polygon, axis=3), 0.0).sum(axis=2)
     # no wider than the tolerance (change of 2026-12-20): 2A/P ≤ rel_tol·L, without dividing
     redundant = area <= 0.5 * rel_tol * size[:, None] * perimeter
     # the same face given twice: the later one is redundant
     if m >= 2:
-        i, j = np.triu_indices(m, 1)
+        i, j = pairs(m)
         same = (on[:, i] == on[:, j]).all(axis=2) & (np.einsum("nqd,nqd->nq", u[:, i], u[:, j]) > 0.0)
         twice = np.zeros_like(redundant)
         np.logical_or.at(twice, (slice(None), j), same & ~redundant[:, i])
@@ -137,12 +150,12 @@ def _faces(u, points, planes, size, rel_tol):
     area = np.where(redundant, 0.0, area)
     # the triangles (g, pₖ, pₖ₊₁) of each face and the tetrahedra (0, g, pₖ, pₖ₊₁)
     keep = ~redundant[..., None]
-    triangle = np.where(keep, 0.5 * np.einsum("nfkd,nfd->nfk", cross, u), 0.0)
+    triangle = np.where(keep, 0.5 * np.einsum("nfkd,nfd->nfk", twice_area, u), 0.0)
     triangle_centre = mean[:, :, None, :] + (polygon + after) / 3.0
     weighted = np.einsum("nfk,nfkd->nfd", triangle, np.where(used[..., None], triangle_centre, 0.0))
     with np.errstate(invalid="ignore", divide="ignore"):
         face_centroid = np.where(redundant[..., None], np.nan, weighted / area[..., None])
-    tetra = np.where(keep, np.einsum("nfd,nfkd->nfk", mean, cross) / 6.0, 0.0)
+    tetra = np.where(keep, np.einsum("nfd,nfkd->nfk", mean, twice_area) / 6.0, 0.0)
     volume = tetra.sum(axis=(1, 2))
     tetra_centre = (3.0 * mean[:, :, None, :] + polygon + after) / 4.0
     moment = np.einsum("nfk,nfkd->nd", tetra, np.where(used[..., None], tetra_centre, 0.0))
@@ -156,9 +169,9 @@ def _edges(u, points, planes, redundant, size, rel_tol):
     of each pair of faces (N, m, m), 0 where they share none (RF-2, RF-6)."""
 
     n, capacity, m = planes.shape
-    i, j = np.triu_indices(m, 1)
+    i, j = pairs(m)
     shared = planes[:, :, i] & planes[:, :, j]  # (N, V, Q)
-    along = np.cross(u[:, i], u[:, j])  # (N, Q, 3)
+    along = cross(u[:, i], u[:, j])  # (N, Q, 3)
     zeroed = np.where(np.isnan(points), 0.0, points)
     t = np.einsum("nvd,nqd->nvq", zeroed, along)
     low = np.argmin(np.where(shared, t, np.inf), axis=1)  # (N, Q)
@@ -211,10 +224,10 @@ def convex_part(normals: np.ndarray, ds: np.ndarray, rel_tol: float = REL_TOL,
     planes = np.zeros((n, capacity, m), dtype=bool)
     size = np.full(n, np.nan)
     if m >= 3:
-        triples = np.array(list(combinations(range(m), 3)))
-        a, b, c = u[:, triples[:, 0]], u[:, triples[:, 1]], u[:, triples[:, 2]]
-        ea, eb, ec = e[:, triples[:, 0]], e[:, triples[:, 1]], e[:, triples[:, 2]]
-        bc, ca, ab = np.cross(b, c), np.cross(c, a), np.cross(a, b)
+        first_plane, second_plane, third_plane = _triples(m)
+        a, b, c = u[:, first_plane], u[:, second_plane], u[:, third_plane]
+        ea, eb, ec = e[:, first_plane], e[:, second_plane], e[:, third_plane]
+        bc, ca, ab = cross(b, c), cross(c, a), cross(a, b)
         det = np.einsum("ntk,ntk->nt", a, bc)
         regular = np.abs(det) > NUMERIC_ZERO
         safe = np.where(regular, det, 1.0)

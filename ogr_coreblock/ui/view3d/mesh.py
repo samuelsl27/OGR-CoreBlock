@@ -39,7 +39,8 @@ class BlockMesh:
     ``keys`` (B); ``points`` (P, 3) and ``point_block`` (P); ``faces`` (polygons of point indices),
     ``face_block`` (F) and ``face_rgb`` (F, 3); ``triangles`` (T, 3) and ``triangle_block`` (T), the
     fans of the faces; ``edges`` (E, 2) and ``edge_block`` (E); ``directions`` (B, 3), zero for a
-    block that does not move; ``vertex_ranges`` (B, 2), the points of each block."""
+    block that does not move; ``vertex_ranges`` (B, 2), the points of each block; ``label_points`` (B, 3),
+    where the program puts the label of each block, NaN where it does not say (RF-42)."""
 
     keys: tuple
     points: np.ndarray
@@ -54,6 +55,7 @@ class BlockMesh:
     edge_block: np.ndarray
     directions: np.ndarray
     vertex_ranges: np.ndarray
+    label_points: np.ndarray
 
     @classmethod
     def build(cls, blocks) -> "BlockMesh":
@@ -62,6 +64,7 @@ class BlockMesh:
 
         keys, points, point_block, faces, face_block, face_rgb = [], [], [], [], [], []
         triangles, triangle_block, triangle_face, edges, edge_block, directions, ranges = [], [], [], [], [], [], []
+        label_points = []
         offset = 0
         for order, block in enumerate(blocks):
             if not block.drawable:
@@ -91,6 +94,7 @@ class BlockMesh:
                         edges.append((pair[0] + offset, pair[1] + offset))
                         edge_block.append(b)
             directions.append(block.direction if block.direction is not None else np.zeros(3))
+            label_points.append(block.label_point if block.label_point is not None else np.full(3, np.nan))
             offset += n
 
         def array(values, shape, dtype=float):
@@ -101,7 +105,8 @@ class BlockMesh:
                    array(face_block, (-1,), int), array(face_rgb, (-1, 3), np.uint8),
                    array(triangles, (-1, 3), int), array(triangle_block, (-1,), int),
                    array(triangle_face, (-1,), int), array(edges, (-1, 2), int), array(edge_block, (-1,), int),
-                   array(directions, (-1, 3)), array(ranges, (-1, 2), int))
+                   array(directions, (-1, 3)), array(ranges, (-1, 2), int),
+                   array(label_points, (-1, 3)))
 
     def face_cells(self, keep=None) -> np.ndarray:
         """VTK's flat cell array of the faces (all, or those of the mask ``keep``): [n, i0, …]."""
@@ -244,15 +249,131 @@ def label_box(anchor, outward, size) -> tuple:
     return (float(x), float(y), float(w), float(h))
 
 
-def place_labels(boxes) -> list:
-    """Which labels to draw, in order: one that would touch one already placed is not (RF-2). With a
-    grid of cells, so thousands of labels take milliseconds."""
+#: spec 015, change of 2026-12-23 (RF-42) [SIN FUENTE]: how near the point of a block the middle of its
+#: label stays, px; the gaps between the point and the box of the label that are tried, px, and the turns
+#: from the side away from the block, degrees
+LABEL_REACH = 20.0
+LABEL_GAPS = (3.0, 7.0)
+LABEL_TURNS = (0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0)
+
+
+def _overlap(boxes, others) -> np.ndarray:
+    """(n): how much of each of the ``boxes`` (n, 4) the ``others`` (m, 4) cover, px²; each (x, y, w, h)."""
+
+    a, b = np.asarray(boxes, dtype=float)[:, None, :], np.asarray(others, dtype=float).reshape(-1, 4)[None, :, :]
+    low = np.maximum(a[..., :2], b[..., :2])
+    high = np.minimum(a[..., :2] + a[..., 2:], b[..., :2] + b[..., 2:])
+    return np.maximum(high - low, 0.0).prod(axis=2).sum(axis=1)
+
+
+def place_by_points(anchors, sizes, area, furniture=()) -> list:
+    """The box (x, y, w, h) of each label of ``sizes`` ((w, h)) by the point of its block (RF-42).
+    ``anchors``: (pixel, unit vector away from the block). It takes the first of the places round the
+    point that is inside ``area`` and covers neither a label placed before nor the ``furniture`` (boxes:
+    the cube, the North); with none free, the one that covers least of the labels, then of the rest. No
+    label is left out."""
+
+    turns = np.radians(LABEL_TURNS)
+    gaps = np.repeat(LABEL_GAPS, len(turns))
+    c, s = np.tile(np.cos(turns), len(LABEL_GAPS)), np.tile(np.sin(turns), len(LABEL_GAPS))
+    placed = np.zeros((len(sizes), 4))
+    for k, ((anchor, away), size) in enumerate(zip(anchors, sizes)):
+        size = np.asarray(size, dtype=float)
+        out = np.stack([c * away[0] - s * away[1], s * away[0] + c * away[1]], axis=1)
+        middle = out * (gaps[:, None] + size / 2.0)  # from the point
+        boxes = np.hstack([np.asarray(anchor, dtype=float) + middle - size / 2.0, np.tile(size, (len(c), 1))])
+        outside = size.prod() - _overlap(boxes, [area])
+        labels = np.round(_overlap(boxes, placed[:k]), 6)
+        rest = np.round(outside + _overlap(boxes, furniture), 6)
+        far = np.hypot(middle[:, 0], middle[:, 1]) >= LABEL_REACH
+        placed[k] = boxes[np.lexsort((far, rest, labels))[0]]  # stable: of the equal ones, the first
+    return [tuple(float(v) for v in box) for box in placed]
+
+
+def hidden_points(mesh: BlockMesh, xy, depth, pixels, depths, own, visible, parallel: bool) -> np.ndarray:
+    """Whether each point, drawn at ``pixels`` (n, 2) with its ``depths``, is behind a face of a visible
+    block that is not its own (RF-42). ``xy`` and ``depth``: of every point of the mesh; ``own`` (n, B): the
+    blocks of each point. On the screen the barycentric coordinates in a triangle interpolate the depth in
+    a parallel view and its inverse in a perspective one."""
+
+    pixels, depths = np.asarray(pixels, dtype=float), np.asarray(depths, dtype=float)
+    out = np.zeros(len(pixels), dtype=bool)
+    shown = np.nonzero(np.asarray(visible, dtype=bool)[mesh.triangle_block])[0]
+    if len(shown) == 0:
+        return out
+    triangles, owner = mesh.triangles[shown], mesh.triangle_block[shown]
+    corners = depth[triangles]
+    a, b, c = (xy[triangles[:, k]] for k in range(3))
+    ab, ac = b - a, c - a
+    double = ab[:, 0] * ac[:, 1] - ab[:, 1] * ac[:, 0]
+    usable = np.abs(double) > 1e-9
+    if not parallel:
+        usable &= (corners > 0.0).all(axis=1)
+    step = max(1, 500_000 // len(shown))  # so many points at once that the arrays stay small
+    with np.errstate(divide="ignore", invalid="ignore"):
+        values = corners if parallel else 1.0 / corners
+        for first in range(0, len(pixels), step):
+            part = slice(first, first + step)
+            ap = pixels[part, None, :] - a[None, :, :]
+            v = (ap[..., 0] * ac[:, 1] - ap[..., 1] * ac[:, 0]) / double
+            w = (ab[:, 0] * ap[..., 1] - ab[:, 1] * ap[..., 0]) / double
+            u = 1.0 - v - w
+            there = u * values[:, 0] + v * values[:, 1] + w * values[:, 2]
+            there = there if parallel else 1.0 / there
+            reach = depths[part, None]
+            nearer = (usable & (u >= 0.0) & (v >= 0.0) & (w >= 0.0)
+                      & (there < reach - 1e-6 * np.maximum(1.0, np.abs(reach))))
+            out[part] = (nearer & ~np.asarray(own, dtype=bool)[part][:, owner]).any(axis=1)
+    return out
+
+
+def point_anchors(camera: Camera, width: float, height: float, mesh: BlockMesh, offsets, visible, named) -> list:
+    """(block, pixel, outward unit, behind) of each block of ``named`` (a mask) with a point for its label
+    in a panel of ``width`` × ``height`` (RF-42): those visible, in front of the eye and with the point in
+    the panel. The outward unit goes from the middle of the block to the point on the screen; seen along
+    it, up. ``behind``: another block hides the point."""
+
+    given = np.isfinite(mesh.label_points).all(axis=1)
+    wanted = np.nonzero(given & np.asarray(named, dtype=bool) & np.asarray(visible, dtype=bool))[0]
+    if len(wanted) == 0:
+        return []
+    offsets = np.asarray(offsets, dtype=float)
+    spots = mesh.label_points[wanted] + offsets[wanted]
+    n = len(wanted)
+    every, depth = project(camera, np.vstack([spots, mesh.moved(offsets)]), width, height)
+    pixels, xy = every[:n], every[n:]
+    inside = ((pixels >= 0.0) & (pixels <= [width, height])).all(axis=1)
+    if not camera.parallel:
+        inside &= depth[:n] > 0.0
+    # blocks with the same point are pieces of one, as a wedge and its faces with contours
+    own = (mesh.label_points[wanted][:, None, :] == mesh.label_points[None, :, :]).all(axis=2)
+    own[np.arange(n), wanted] = True
+    keep = np.nonzero(inside)[0]
+    behind = hidden_points(mesh, xy, depth[n:], pixels[keep], depth[:n][keep], own[keep], visible, camera.parallel)
+    out = []
+    for k, hidden in zip(keep, behind):
+        first, last = mesh.vertex_ranges[wanted[k]]
+        away = pixels[k] - xy[first:last].mean(axis=0)
+        length = float(np.hypot(*away))
+        out.append((int(wanted[k]), pixels[k].copy(), away / length if length > 1.0 else np.array([0.0, -1.0]),
+                    bool(hidden)))
+    return out
+
+
+def place_labels(boxes, taken=()) -> list:
+    """Which labels to draw, in order: one that would touch one already placed, or one of ``taken``, is
+    not (RF-2). With a grid of cells, so thousands of labels take milliseconds."""
 
     if not boxes:
         return []
     cell = max(max(b[2], b[3]) for b in boxes) or 1.0
     grid: dict = {}
     keep = []
+    for box in taken:
+        x, y, w, h = box
+        for i in range(int(x // cell), int((x + w) // cell) + 1):
+            for j in range(int(y // cell), int((y + h) // cell) + 1):
+                grid.setdefault((i, j), []).append((x, y, w, h))
     for k, (x, y, w, h) in enumerate(boxes):
         cells = [(i, j) for i in range(int(x // cell), int((x + w) // cell) + 1)
                  for j in range(int(y // cell), int((y + h) // cell) + 1)]

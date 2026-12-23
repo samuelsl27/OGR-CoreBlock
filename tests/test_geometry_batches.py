@@ -21,6 +21,7 @@ TIMED = (
     "test_two_hundred_thousand_segments_cross_their_blocks_in_less_than_half_a_second",
     "test_a_block_of_sixty_parts_with_all_its_measures_in_less_than_twenty_milliseconds",
     "test_a_block_of_a_hundred_parts_with_all_its_measures_in_less_than_thirty_five_milliseconds",
+    "test_one_block_of_two_parts_with_all_its_measures_in_less_than_a_millisecond",
 )
 
 
@@ -178,6 +179,57 @@ def test_a_block_of_a_hundred_parts_with_all_its_measures_in_less_than_thirty_fi
     normals, ds, layout = fan_block(100)
     assert block(normals, ds, layout=layout).valid[0]
     assert (seconds := _best_of_three(lambda: block(normals, ds, layout=layout))) < 0.035, seconds
+
+
+def _roof_wedge():
+    """A wedge over a roof of two sides: three joints that meet at its apex, two free sides and the
+    partition between its two convex parts, 6 half-spaces in all (spec 004, RF-25)."""
+
+    from ogr_coreblock.geometry import BlockLayout, FaceKind
+
+    dip, ways = np.radians(55.0), np.radians([90.0, 210.0, 330.0])
+    joints = np.stack([np.sin(dip) * np.cos(ways), np.sin(dip) * np.sin(ways), np.full(3, np.cos(dip))], axis=1)
+    normals = np.vstack([joints, [[0.3, 0.0, -1.0], [-0.3, 0.0, -1.0], [1.0, 0.0, 0.0]]])
+    normals /= np.linalg.norm(normals, axis=1)[:, None]
+    kinds = [FaceKind.JOINT] * 3 + [FaceKind.FREE] * 2 + [FaceKind.PARTITION]
+    layout = BlockLayout(kinds, parts=[[1, 1, 1, 1, 0, -1], [1, 1, 1, 0, 1, 1]])
+    return normals, np.array([1.7, 1.7, 1.7, 0.0, 0.0, 0.0]), layout
+
+
+def test_one_block_of_two_parts_with_all_its_measures_in_less_than_a_millisecond():
+    """Spec 004, RF-25: the fixed cost of a call, which a sequential search pays every time. The best of
+    many calls, because each is short."""
+
+    normals, ds, layout = _roof_wedge()
+    assert block(normals, ds, layout=layout).valid[0]
+    seconds = min(_best_of_three(lambda: block(normals, ds, layout=layout)) for _ in range(100))
+    assert seconds < 0.001, seconds
+
+
+def test_the_short_ways_of_the_geometry_give_the_bits_of_numpy():
+    """RF-25: what is written for a few rows changes no number, not even its last figure."""
+
+    from ogr_coreblock.geometry._small import cross, pairs
+
+    rng = np.random.default_rng(25)
+    for shape_a, shape_b in (((3,), (3,)), ((7, 3), (7, 3)), ((4, 1, 3), (4, 5, 3)), ((0, 3), (0, 3))):
+        a, b = rng.normal(size=shape_a) * 1e6, rng.normal(size=shape_b)
+        assert np.array_equal(cross(a, b), np.cross(a, b)), (shape_a, shape_b)
+    for m in (0, 1, 2, 6, 20):
+        assert all(np.array_equal(got, want) for got, want in zip(pairs(m), np.triu_indices(m, 1))), m
+
+
+def test_a_block_alone_and_in_a_batch_differ_only_in_the_last_figures():
+    """RF-23, change of 2026-12-23: the same numbers at 1e-12 relative; not promised to the last bit."""
+
+    normals, ds, layout = _roof_wedge()
+    alone = block(normals, ds, layout=layout)
+    assert alone.valid[0]
+    for n in (2, 9, 64):
+        batch = block(np.repeat(normals[None], n, axis=0), np.repeat(ds[None], n, axis=0), layout=layout)
+        for field in ("volume", "face_area", "centroid", "persistence"):
+            one, many = np.asarray(getattr(alone, field))[0], np.asarray(getattr(batch, field))
+            assert np.allclose(many, one, rtol=1e-12, atol=1e-12, equal_nan=True), (field, n)
 
 
 def test_a_cut_does_not_move_what_it_does_not_cut():

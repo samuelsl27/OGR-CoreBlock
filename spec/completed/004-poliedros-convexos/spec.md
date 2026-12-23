@@ -9,6 +9,9 @@
 >
 > Cambio del 2026-12-20 (RF-15 y RF-16 cambiados, RF-17 ampliado: partes finas, a petición de OGR InfraBlock, su
 > R01-03): **implementado** el mismo día (T25 y T26) y publicado en la `v0.1.23` (PR #84 y #85).
+>
+> Cambio del 2026-12-23 (RF-25 nuevo y RF-23 precisado: el coste de una llamada con pocas filas, a petición de OGR
+> InfraBlock): **implementado** el mismo día (T27), sin publicar.
 
 ## Dependencias
 
@@ -451,6 +454,42 @@ Validación:
   lotes del programa de referencia), medidas con la tolerancia por defecto, sin el paso fino de InfraBlock: volumen a
   1e-6 y longitud z a 1e-3 de la referencia en las ocho (358,02 m en la cuña [3] de la terna 1-2-4). La púa de la
   muestra 936, con `angle_tol` 1e-6°: 3,65e-13 m³, lo mismo con `rel_tol` 1e-9 que con 1e-13.
+
+## Cambio 2026-12-23: una llamada con pocas filas cuesta menos (RF-23, RF-25)
+
+[PEDIDO 2026-12-20 por OGR InfraBlock (su R01-13, spec 012, decisión 48), en
+`../../Promps/_completados/coreblock/2026_12_20_infrablock_pide_coreblock_block_mas_barato.md`; blanda. Encargado por la propietaria el 2026-12-23: «Revisa los avisos […] que van referidos a CoreBlock, y realiza los
+cambios necesarios para integrarlos».]
+
+- **RF-25** (ubicuo): EL SISTEMA dará todas las medidas de un bloque de 2 partes de 6 semiespacios (N = 1) en menos de
+  1 ms en el PC de desarrollo, sin cambiar ningún número respecto a la versión anterior.
+- **RF-23**, precisado: los mismos números son los de la tolerancia que ya decía (1e-12 relativo). Un bloque solo y el
+  mismo dentro de un lote pueden diferir en la última cifra: las sumas de NumPy cambian de orden con el tamaño del
+  lote. Los comentarios del código que prometían los mismos números, sin más, lo dicen ahora.
+
+Decisiones del cambio:
+
+- **El producto vectorial escrito por componentes y los índices de pares y ternas guardados por m**
+  (`geometry/_small.py`), en vez de `np.cross` y `np.triu_indices` en cada llamada. Dan los mismos bits.
+- **El punto de referencia sigue con `pinv`.** La petición proponía saltarlo con la matriz de Gram regular; ahorra unos
+  15 µs y cambiaría la última cifra de los resultados. Descartado.
+
+Medido el 2026-12-23 con una cuña de techo de 6 semiespacios y 2 partes, con el equipo ocupado por otros trabajos (dos
+corridas de cada versión):
+
+| Filas | Mejor, antes | Mejor, ahora | Mediana, antes | Mediana, ahora |
+|---|---|---|---|---|
+| 1 | 1,0–1,3 ms | 0,8 ms | 2,5–2,6 ms | 2,1 ms |
+| 4 | 1,3–1,4 ms | 0,9 ms | 2,9 ms | 2,4–2,6 ms |
+| 16 | 1,7–2,2 ms | 1,3–1,6 ms | 3,7–4,3 ms | 3,3–3,4 ms |
+| 64 | 6,5 ms | 4,2–4,4 ms | 8,4–8,8 ms | 7,5–7,9 ms |
+| 256 | 16–19 ms | 15–16 ms | 27–28 ms | 25–26 ms |
+
+La meta de 1 ms se cumple en el mejor caso, que es lo que mide el test; con el equipo cargado una llamada sigue costando
+unos 2 ms. Lo que queda está repartido entre muchas operaciones, sin ninguna que destaque.
+
+Validación: 55 lotes (esa cuña de techo, abanicos de 1 a 60 partes, bloques al azar, desplazados 10⁶ m, no acotados, planos, vacíos y
+pirámides), la versión anterior contra esta: ningún campo distinto, bit a bit.
 
 ## Dudas abiertas
 

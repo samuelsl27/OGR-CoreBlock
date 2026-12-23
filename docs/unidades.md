@@ -68,12 +68,17 @@ Coordenada y peso tienen las unidades de longitud y fuerza.
 
 ## Decimales y escritura
 
-Decimales por defecto (`DEFAULT_DECIMALS`): coordenada 2, factor de seguridad 3,
+Decimales por defecto en las unidades internas (`DEFAULT_DECIMALS`): coordenada 2, factor de seguridad 3,
 gráficas 4 y 2 todos los demás (los del programa de referencia de taludes; él
 no tiene tensión, peso específico ni fuerza por longitud, que llevan 2), cada
-uno de 0 a 8. Se escribe con punto decimal y sin separador de miles, como
+uno de 0 a 8. En otro sistema, si el programa no da los suyos, van con la
+unidad (`Decimals.of_system`): máx(d₀, ⌈d₀ + log₁₀ f⌉), con f el factor de la
+tabla de arriba, para que un paso de la última cifra no sea mayor que en kPa y
+kN. Fuerza y peso, fuerza por longitud, tensión y peso específico llevan 5 en
+`metric_mpa`; 3 en `metric_tonnes`; 3, 4, 4 y 5 en `imperial_tons` e
+`imperial_ksf`; 2 en los otros dos («0.02417 MPa»). Se escribe con punto decimal y sin separador de miles, como
 `ogr_ui.numbers` de OGR-GUI, un espacio y el símbolo («12.50 kN»; el grado
 pegado, «45.00°»; sin unidad, solo el número); «∞», «-∞» y «—» (NaN), sin
 unidad. Un valor que no es cero pero se escribiría como cero lleva los
-decimales de tres cifras significativas, hasta 8 («0.00400 MN»). Dónde guarda
+decimales de tres cifras significativas, hasta 8. Dónde guarda
 cada programa el sistema y los decimales elegidos lo decide él.

@@ -29,6 +29,7 @@ from vtkmodules.vtkRenderingCore import (
     vtkWindowToImageFilter,
 )
 
+from ..colours import readable_colour
 from .camera import Camera
 from .mesh import BlockMesh, rgb
 from .model import View3DData, View3DOptions
@@ -386,6 +387,7 @@ class Scene:
         visible = self._visible()
         points = mesh.moved(self._offsets) if mesh.count else np.zeros((0, 3))
         fields = data.fields if options.show_fields else ()
+        flat = options.flat_fields and bool(fields)  # RF-43
         vertex_fields = {f.target: f for f in fields if f.at == "vertex"}
         face_fields = {f.target: f for f in fields if f.at == "face"}
         # static in VTK: the same offset for every mapper, so it alone breaks no tie between a block and the
@@ -460,8 +462,20 @@ class Scene:
                 # spec 015, change of 2026-12-20 (RF-41): where a face of a block lies in the plane of a
                 # surface, the surface goes behind it, or the depth ties and each pixel picks its own winner
                 actor.GetMapper().SetRelativeCoincidentTopologyPolygonOffsetParameters(*CONTEXT_OFFSET)
-                if opacity > 0.0:
+                if flat and surface.key not in vertex_fields and surface.key not in face_fields:
+                    # RF-43: a translucent surface over a face changes its colour; its lines do not
+                    look = actor.GetProperty()
+                    look.SetRepresentationToWireframe()
+                    look.SetLineWidth(1.0)
+                    look.SetColor(*_unit_rgb(readable_colour(surface.colour, self._look.background)))
+                    if opacity > 0.0:
+                        look.SetOpacity(1.0)
+                        self._actors.append((actor, False))
+                elif opacity > 0.0:
                     self._actors.append((actor, opacity < 1.0))
+        if flat:
+            for actor, _translucent in self._actors:
+                actor.GetProperty().LightingOff()
 
         # arrows (RF-3), with their block when they are tied to one; the segments are apart
         if options.show_arrows:
