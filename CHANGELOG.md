@@ -10,6 +10,22 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.29 — 2026-12-24 — compatible
+
+Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado.
+
+- **Un proyecto de juntas dañado da un error claro** (spec 011, RF-7): con un ZIP cortado, dañado o que no se puede
+  descomprimir, `JointImport.from_file` lanza `JointImportError` con el motivo `archive_damaged`, que ya existía para el
+  archivo de resultados, y no la excepción de la biblioteca. Un programa que ya traduce ese motivo no tiene que cambiar nada.
+
+Probada el 2026-12-24, con el equipo ocupado por otros trabajos:
+
+- **Este repositorio:** en serie, sin los 38 de tiempos, 1311 pasados, 0 fallos. En paralelo, con ellos, 5 fallos, todos de
+  tiempos; repetidos a solas, sigue el de la regla 9 (3,26 s, con 3 s de tope).
+- **OGR SupraBlock** en `92164b8`, con el núcleo instalado desde el commit del cambio (`--dev-core`, sin tiempos, en una copia
+  aparte): 1780 pasados y 1 fallo, un test que lleva escrita la versión del núcleo que fija.
+- **OGR InfraBlock** en `9328ff8`, igual: 1538 pasados y 1 fallo, el test que pide cambiar la `v0.1.28`.
+
 ## v0.1.28 — 2026-12-24 — compatible
 
 Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado. Una petición de OGR SupraBlock.

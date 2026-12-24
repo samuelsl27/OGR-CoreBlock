@@ -10,7 +10,7 @@ Lo comprueba `tests/test_release.py` (spec 001, RF-25).
 | Programa | Repositorio | Fija | Desde | Suite |
 |---|---|---|---|---|
 | OGR SupraBlock | samuelsl27/OGR-SupraBlock | `v0.1.27` | 2026-12-23, `3ec718f` (unida a su `main` en `f34c3e0`; suite contra ella: 1683 pasados, 0 fallos). Antes fijó la `v0.1.16` desde `de78e0d`, la `v0.1.17` desde `83f45bf`, la `v0.1.18` desde `8ce3b68`, la `v0.1.19` desde `7bb742a` y la `v0.1.24` desde `49dd563`. Adoptó la automatización común (spec 017) en `9579085`, su spec 019 | `python tests/_runner.py` |
-| OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.25` | 2026-12-22, `323be58` (unida a su `main` en `875fa35`; suite contra ella: 1393 pasados, 0 fallos). Antes fijó la `v0.1.14` desde `a6baba8`, la `v0.1.19` desde `64c8b9b` y la `v0.1.24` desde `ccbda47`. Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015 | `python tests/_runner.py` |
+| OGR InfraBlock | samuelsl27/OGR-InfraBlock | `v0.1.27` | 2026-12-24, `d632b74` (unida a su `main` en `ed0af27`). Antes fijó la `v0.1.14` desde `a6baba8`, la `v0.1.19` desde `64c8b9b`, la `v0.1.24` desde `ccbda47` y la `v0.1.25` desde `323be58`. Adoptó la automatización común (spec 017) en `2531611`, su cambio de la spec 015 | `python tests/_runner.py` |
 
 - **La verdad es el `pyproject.toml` de cada programa**
   (`ogr-coreblock @ git+https://github.com/samuelsl27/OGR-CoreBlock@vX.Y.Z`,
