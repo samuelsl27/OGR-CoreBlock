@@ -10,6 +10,8 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.28 — 2026-12-24 — compatible
+
 Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado. Una petición de OGR SupraBlock.
 
 - **Juntas de las versiones 7 y 9 del programa de redes estereográficas** (spec 011, RF-1 y RF-16 a RF-19).
@@ -29,6 +31,15 @@ Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de res
 
   OGR InfraBlock tiene que cambiar `test_a_file_that_is_not_of_joints_is_refused_with_its_reason`, que usa la versión 7 como
   ejemplo de lo que no se lee (vale la 6), y su mensaje «only version 8 is read». OGR SupraBlock, ningún test.
+
+Probada el 2026-12-24, con el equipo ocupado por otros trabajos:
+
+- **Este repositorio:** en paralelo, con los 38 de tiempos, 1347 pasados, 0 fallos; en serie, sin ellos, 1309 pasados, 0
+  fallos. El de la regla 9 está en su límite (de 2,8 a 3,1 s, con 3 s de tope) y falló en otra corrida.
+- **OGR SupraBlock** en `92164b8`, con el núcleo instalado desde el commit del cambio (`--dev-core`, sin tiempos): 1798
+  pasados, 0 fallos. Los FS publicados del tutorial 8 salen desde su archivo de resultados.
+- **OGR InfraBlock** en `3df2bfd`, igual: 1533 pasados y 4 fallos. Uno es de este cambio, el test de arriba; los otros
+  tres avisan de la `v0.1.26`, que ese commit no recoge todavía (fija la `v0.1.25`).
 
 ## v0.1.27 — 2026-12-23 — compatible
 

@@ -180,3 +180,5 @@ E `test_io_stereonet.py`, R `test_io_results.py`, V `test_io_validation.py` (las
   / 0,342 / 0,880.
 - **Archivos dañados** (fuera de la suite): unas 14 000 copias del tutorial 8 cortadas o con bytes cambiados al azar; todas
   se leen o dan un motivo de RF-19, ninguna otra excepción.
+
+Publicado en la `v0.1.28` (2026-12-24, PR #92).
