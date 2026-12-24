@@ -182,3 +182,18 @@ E `test_io_stereonet.py`, R `test_io_results.py`, V `test_io_validation.py` (las
   se leen o dan un motivo de RF-19, ninguna otra excepción.
 
 Publicado en la `v0.1.28` (2026-12-24, PR #92).
+
+## Cambio del 2026-12-24: el ZIP dañado de un proyecto (RF-7)
+
+- [x] **T16** `_archive` da `archive_damaged` con lo que la biblioteca no puede abrir o descomprimir. — RF-7
+  - Hecho cuando: un ZIP cortado, con un archivo dañado, cifrado o de un método no admitido da ese motivo y el nombre de lo
+    que falla, y miles de copias dañadas al azar no dan ninguna otra excepción.
+
+Validación (2026-12-24), en `test_io_stereonet.py`; los dos fallan con el lector anterior:
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-7 | `test_a_damaged_archive_says_so_and_what_fails`, `test_an_archive_damaged_at_random_is_read_or_gives_its_error` (los cuatro métodos de compresión) | verde |
+
+Fuera de la suite, 9682 copias dañadas al azar de cuatro proyectos de muestra: 9544 dan `archive_damaged`, 44
+`archive_too_large` y 94 se leen, porque el byte cambiado no toca nada que se lea; ninguna otra excepción.

@@ -10,6 +10,12 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado.
+
+- **Un proyecto de juntas dañado da un error claro** (spec 011, RF-7): con un ZIP cortado, dañado o que no se puede
+  descomprimir, `JointImport.from_file` lanza `JointImportError` con el motivo `archive_damaged`, que ya existía para el
+  archivo de resultados, y no la excepción de la biblioteca. Un programa que ya traduce ese motivo no tiene que cambiar nada.
+
 ## v0.1.28 — 2026-12-24 — compatible
 
 Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado. Una petición de OGR SupraBlock.

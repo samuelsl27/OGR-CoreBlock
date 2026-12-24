@@ -6,7 +6,8 @@
 > final, con su evidencia, para su revisión; las que no tienen fuente están marcadas **[SIN FUENTE]**.
 >
 > Cambio del 2026-12-24 (RF-1 y RF-7 cambiados, RF-16 a RF-19 nuevos: los proyectos de la versión 7 y el archivo de
-> resultados de la versión 9, petición de OGR SupraBlock): al final, «Cambio 2026-12-24».
+> resultados de la versión 9, petición de OGR SupraBlock): al final, «Cambio 2026-12-24». Otro del mismo día en RF-7: el
+> ZIP dañado.
 
 ## Dependencias
 
@@ -122,7 +123,7 @@ Lectura del formato de proyecto:
   un código del motivo, sin detener la importación. Las filas vacías se saltan sin aviso.
 - **RF-7** (no deseado): SI el archivo es de un tipo, versión o formato de orientación que no se
   reconoce, o es un ZIP con rutas absolutas o con «..», o que descomprimido pasa de 256 MiB o de 100
-  veces su tamaño, ENTONCES EL SISTEMA no importará nada y dirá el motivo y lo que encontró. El
+  veces su tamaño, o que está dañado o cortado o no se puede descomprimir, ENTONCES EL SISTEMA no importará nada y dirá el motivo y lo que encontró. El
   archivo de resultados, con RF-19 (cambio del 2026-12-24).
 
 Estadística (también para familias que no vienen de un archivo):
@@ -338,8 +339,8 @@ Decisiones del cambio:
 - **Sin dependencia nueva**: BSON se lee con un lector propio, solo con los tipos de datos ordinarios; otro tipo es un
   archivo que no se sabe leer.
 
-Hallazgo, sin corregir (regla 6): un ZIP dañado o cortado de un proyecto no da hoy un error de RF-7, sino la excepción de
-la biblioteca. Es anterior a este cambio, que no toca la lectura de los proyectos de la versión 8.
+Hallazgo (regla 6): un ZIP dañado o cortado de un proyecto no daba un error de RF-7, sino la excepción de la biblioteca. Es
+anterior a este cambio y se corrige aparte, en el siguiente.
 
 Validación, con muestras de terceros que no se versionan (los tests se omiten con motivo si no están):
 
@@ -354,6 +355,18 @@ Validación, con muestras de terceros que no se versionan (los tests se omiten c
   ejemplo de espaciado, que la tienen (4 y 1) en el archivo de la 7 y no en el de la 8.
 
 Rendimiento: el límite de 10⁴ polos en menos de 1 s vale también para el archivo de resultados.
+
+## Cambio 2026-12-24: el ZIP dañado de un proyecto (RF-7)
+
+[PEDIDO por la propietaria el 2026-12-24, tras el hallazgo del cambio anterior.]
+
+- **RF-7** (cambiado): un ZIP dañado o cortado, o que no se puede descomprimir (cifrado o con un método que no se admite), da
+  el motivo `archive_damaged`, el mismo que un archivo de resultados dañado (RF-19). Lo que encontró es el nombre del
+  archivo de dentro que falla o, si no se puede abrir el ZIP, el detalle técnico.
+- **Un archivo de dentro dañado basta para rechazarlo todo**, aunque sea un dibujo que no se importa: es señal de que la copia
+  está mal, y ya era así (saltaba la excepción).
+
+No cambia la lectura de ningún archivo sano.
 
 ## Dudas abiertas
 

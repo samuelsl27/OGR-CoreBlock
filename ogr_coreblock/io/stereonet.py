@@ -20,8 +20,12 @@ Version 9 has another project format, which is not read, and exports a results f
 from __future__ import annotations
 
 import io
+import lzma
 import re
+import struct
 import zipfile
+import zlib
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -316,6 +320,10 @@ class _Views:
 _ARCHIVE_LIMIT = 256 * 2 ** 20
 _ARCHIVE_RATIO = 100
 _PICTURES = (".png", ".jpg", ".jpeg", ".bmp", ".gif")
+#: what the library raises with an archive that is cut, damaged, encrypted or of an unknown method: its
+#: own error is only one of them (a name that is not text is a ValueError, damaged bzip2 an OSError…)
+_UNREADABLE = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, struct.error, EOFError, OSError, RuntimeError,
+               ValueError)
 
 
 def _decode(raw: bytes) -> str:
@@ -336,12 +344,25 @@ def _unsafe(name: str) -> bool:
     return name.startswith(("/", "\\")) or bool(re.match(r"^[A-Za-z]:", name)) or ".." in parts
 
 
+@contextmanager
+def _unpacking(member: str | None = None):
+    """Says ``archive_damaged`` for what the library cannot open or unpack: the ``member`` or, without
+    it, the detail (RF-7). Only for calls to the library: :class:`JointImportError` is a ValueError."""
+
+    try:
+        yield
+    except _UNREADABLE as error:
+        raise JointImportError("archive_damaged", member or str(error)) from error
+
+
 def _archive(raw: bytes) -> tuple[str | None, str | None, set[str], list[str]]:
     """The data text, the views text and the keys of the other members of a ZIP archive, read in
     memory; its names, for the error. Unsafe names and a size out of proportion raise
-    :class:`JointImportError` before anything is unpacked."""
+    :class:`JointImportError` before anything is unpacked, and so does any damaged member."""
 
-    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+    with _unpacking():
+        archive = zipfile.ZipFile(io.BytesIO(raw))
+    with archive:
         infos = archive.infolist()
         for info in infos:
             if _unsafe(info.filename):
@@ -352,7 +373,9 @@ def _archive(raw: bytes) -> tuple[str | None, str | None, set[str], list[str]]:
         data = views = None
         others: set[str] = set()
         for info in infos:
-            text = _decode(archive.read(info))
+            with _unpacking(info.filename):
+                content = archive.read(info)
+            text = _decode(content)
             first = _first_line(text)
             if data is None and _DATA_HEAD.match(first):
                 data = text
@@ -377,9 +400,9 @@ def read_joint_file(path, views=None, declination=None, min_bias=None) -> JointI
     minimum bias angle). Every pole keeps its row, its set, its quantity and its Terzaghi weight; the
     sets are those of the views and of the set column, named by the views; the rows that cannot be read
     are left out with their line and code, and the notices are listed apart (RF-6). A file that is not
-    one of these, of another version or orientation format, or an archive that is unsafe or unpacks to
-    too much, raises :class:`JointImportError` with its reason and what was found (RF-7). The archive is
-    read in memory: nothing is written to the disk.
+    one of these, of another version or orientation format, or an archive that is damaged, unsafe or
+    unpacks to too much, raises :class:`JointImportError` with its reason and what was found (RF-7). The
+    archive is read in memory: nothing is written to the disk.
 
     A results file brings its weights computed and has no views text, so ``min_bias`` or ``views`` with it
     raise :class:`JointImportError`; ``declination``, if given, is added to its azimuths."""

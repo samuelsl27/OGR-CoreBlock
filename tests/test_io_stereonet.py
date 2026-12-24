@@ -388,6 +388,51 @@ def test_an_unsafe_or_too_large_archive_is_refused_without_reading_it():
     assert reason == "archive_too_large" and int(found) > 20_000_000
 
 
+def test_a_damaged_archive_says_so_and_what_fails():
+    """RF-7: never the exception of the library. With the damage in a member, its name; if the archive
+    cannot be opened, the detail."""
+
+    text = data_text([["1", "2"]])
+    good = archive([("a.txt", text), ("b.png", b"picture" * 9)], zipfile.ZIP_STORED)
+    assert _error(good[:len(good) // 2])[0] == "archive_damaged", "cut: without its directory"
+    assert _error(good.replace(b"version: 8.027", b"version: 8.028", 1)) == ("archive_damaged", "a.txt")
+    assert _error(good.replace(b"picture", b"pictura", 1)) == ("archive_damaged", "b.png")
+
+    # bytes of the entry of «a.txt» in the directory: 8, its flags (1, encrypted); 10, its method
+    entry = good.index(b"PK\x01\x02")
+    for offset, value in ((8, 1), (10, 99)):
+        changed = bytearray(good)
+        changed[entry + offset] = value
+        assert _error(bytes(changed)) == ("archive_damaged", "a.txt")
+
+
+def test_an_archive_damaged_at_random_is_read_or_gives_its_error():
+    """RF-7, with every compression method: cut or with bytes changed, only :class:`JointImportError`."""
+
+    import random
+
+    from ogr_coreblock.io import JointImport, JointImportError
+
+    chance = random.Random(7)
+    members = [("a.txt", data_text([[str(i % 90), str(i)] for i in range(40)])), ("ñ.png", b"picture" * 9)]
+    damaged = 0
+    for method in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+        good = archive(members, method)
+        for i in range(150):
+            changed = bytearray(good)
+            if i % 3 == 0:
+                changed = changed[:chance.randrange(4, len(good))]
+            else:                                          # anywhere, or in the directory at the end
+                first = 4 if i % 3 == 1 else len(good) - 150
+                changed[chance.randrange(first, len(good))] = chance.randrange(256)
+            with written("p.zip", bytes(changed)) as path:
+                try:
+                    JointImport.from_file(path)
+                except JointImportError as error:
+                    damaged += error.reason == "archive_damaged"
+    assert damaged > 300
+
+
 # ------------------------------------------------------------ T6: statistics, duplicates and summary (RF-11–RF-14)
 
 
