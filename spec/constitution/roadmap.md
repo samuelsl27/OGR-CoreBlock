@@ -1,7 +1,7 @@
 # Roadmap
 
 > Estado (2026-12-24): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.28`. Una spec nueva, o un cambio de una hecha,
+> última versión es la `v0.1.29`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -107,6 +107,7 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   rechaza lo que rechaza, y vale siempre lo que muestra).
 - **`v0.1.28`** (2026-12-24) — las juntas de los proyectos de la versión 7 y del archivo de resultados de la versión 9 del
   programa de redes estereográficas (011), petición de OGR SupraBlock (su R02-18).
+- **`v0.1.29`** (2026-12-24) — un proyecto de juntas dañado (ZIP) da su error, y no el de la biblioteca (011).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
@@ -252,7 +253,8 @@ Qué fija cada programa está en `docs/consumidores.md`.
   fuente que la reproduzca). Desbloquea, como blanda, S-003, S-012, I-004 e I-012; los programas la
   reciben con la `v0.1.0`.
   Cambio del 2026-12-24 **implementado** (PR #92) y publicado en la `v0.1.28` (petición de OGR SupraBlock, su R02-18): los proyectos de la versión
-  7 y el archivo de resultados de la versión 9 (RF-1, RF-7, RF-16 a RF-19); compatible.
+  7 y el archivo de resultados de la versión 9 (RF-1, RF-7, RF-16 a RF-19); compatible. Otro del mismo día (PR #93), en la
+  `v0.1.29`: el error de un ZIP dañado (RF-7).
 - **012** Unidades — 2026-12-07 (`spec/completed/012-unidades/`): `ogr_coreblock.units` (las trece
   magnitudes y los seis sistemas de los programas de referencia con sus claves y símbolos, los de la
   suite; factores exactos desde el pie, la libra y g_n; peso específico del agua de cada sistema;

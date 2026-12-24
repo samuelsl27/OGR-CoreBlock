@@ -197,3 +197,5 @@ Validación (2026-12-24), en `test_io_stereonet.py`; los dos fallan con el lecto
 
 Fuera de la suite, 9682 copias dañadas al azar de cuatro proyectos de muestra: 9544 dan `archive_damaged`, 44
 `archive_too_large` y 94 se leen, porque el byte cambiado no toca nada que se lea; ninguna otra excepción.
+
+Publicado en la `v0.1.29` (2026-12-24, PR #93).
