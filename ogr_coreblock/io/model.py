@@ -29,6 +29,8 @@ class JointSource(IntEnum):
     DATA = 2
     #: a CSV table
     CSV = 3
+    #: the results file that version 9 of the stereonet program exports (RF-16)
+    RESULTS = 4
 
 
 class OrientationFormat(IntEnum):
@@ -48,8 +50,9 @@ class OrientationFormat(IntEnum):
 class JointImportError(ValueError):
     """A file that is not imported at all (RF-7): ``reason``, a key the interface translates
     (``not_a_joint_file``, ``version_unknown``, ``orientation_format_unknown``, ``archive_unsafe``,
-    ``archive_too_large``, ``no_data``, ``csv_columns_unknown``), and ``found``, what was found instead
-    (a first line, a version, a format, a member of the archive), or None."""
+    ``archive_too_large``, ``archive_damaged``, ``no_data``, ``option_not_applicable``,
+    ``csv_columns_unknown``), and ``found``, what was found instead
+    (a first line, a version, a format, a member of the archive, an argument), or None."""
 
     def __init__(self, reason: str, found: str | None = None):
         super().__init__(f"{reason}: {found}" if found is not None else reason)
@@ -60,7 +63,7 @@ class JointImportError(ValueError):
 @dataclass(frozen=True)
 class JointSet:
     """A set of joints of the file (RF-3, RF-11): its number ``id`` (≥ 1, the one in the set column of
-    each pole) and its ``name`` ("" when the file gives none)."""
+    each pole, or its position in a file that names them) and its ``name`` ("" when the file gives none)."""
 
     id: int
     name: str
@@ -78,7 +81,8 @@ class UserPlane:
 
 @dataclass(frozen=True)
 class RowIssue:
-    """A row left out or a notice (RF-6): its ``line`` in the text (from 1), its ``code`` (a
+    """A row left out or a notice (RF-6): its ``line`` in the text, or its position among the poles of a
+    results file (from 1), its ``code`` (a
     :class:`~ogr_coreblock.orientation.Code`) and the ``text`` of what was read."""
 
     line: int
@@ -108,7 +112,8 @@ class JointImport:
 
     ``source`` (:class:`JointSource`), ``version`` (of the stereonet file, "" for CSV),
     ``orientation_format`` (the global one, :class:`OrientationFormat`), ``declination`` (added to
-    every azimuth) and ``min_bias`` (the minimum bias angle of the Terzaghi weights), in degrees. Per
+    every azimuth) and ``min_bias`` (the minimum bias angle of the Terzaghi weights; NaN for a results
+    file, which brings them computed), in degrees. Per
     pole, (P,) each: its plane ``dip`` and ``dip_direction``; its ``quantity``; its ``terzaghi`` weight
     (1 without a traverse, NaN if its traverse has no orientation that can be read); its ``set_id`` (0 when it has no set); the ``line`` of its row; and its
     ``traverse`` (a tuple of P identifiers, "" without one). ``sets`` and ``user_planes``, tuples of
@@ -135,8 +140,9 @@ class JointImport:
 
     @classmethod
     def from_file(cls, path, views=None, declination=None, min_bias=None) -> "JointImport":
-        """The joints of a project of the stereonet program, version 8: see
-        :func:`ogr_coreblock.io.stereonet.read_joint_file` (RF-1–RF-4, RF-6, RF-7, RF-10, RF-14)."""
+        """The joints of a project of the stereonet program, version 7 or 8, or of the results file of its
+        version 9: see :func:`ogr_coreblock.io.stereonet.read_joint_file` (RF-1–RF-4, RF-6, RF-7, RF-10,
+        RF-14, RF-16–RF-19)."""
 
         from .stereonet import read_joint_file
 

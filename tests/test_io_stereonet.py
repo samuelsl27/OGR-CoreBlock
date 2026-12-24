@@ -13,7 +13,8 @@ import dataclasses
 def test_the_enums_of_the_plan_have_no_value_zero():
     from ogr_coreblock.io import JointSource, OrientationFormat
 
-    assert [(k.name, int(k)) for k in JointSource] == [("ARCHIVE", 1), ("DATA", 2), ("CSV", 3)]
+    assert [(k.name, int(k)) for k in JointSource] == [("ARCHIVE", 1), ("DATA", 2), ("CSV", 3),
+                                                          ("RESULTS", 4)]
     assert [(k.name, int(k)) for k in OrientationFormat] == [
         ("DIP_DIRECTION", 1), ("STRIKE_RIGHT", 2), ("POLE_TREND_PLUNGE", 3), ("STRIKE_LEFT", 4)]
 
@@ -328,6 +329,27 @@ def test_the_declination_and_the_minimum_bias_angle_given_by_the_program_move_th
     assert abs(corrected.dip_direction[0] - 95.0) < 1e-12 and corrected.declination == 0.0
     assert abs(from_file.terzaghi[0] - 1.0 / np.sin(np.radians(15.0))) < 1e-12
     assert abs(other_bias.terzaghi[0] - 2.0) < 1e-12 and other_bias.min_bias == 30.0
+
+
+def test_a_project_of_version_7_is_read_like_one_of_version_8():
+    """RF-1, change of 2026-12-24: the same texts, in the archive, alone and with the views apart."""
+
+    from ogr_coreblock.io import JointImport, JointSet
+
+    read_as = {}
+    for version in ("7.001", "8.027"):
+        data = data_text(SET_ROWS, columns=SET_COLUMNS, declination=7.5, version=version)
+        views = views_text(sets=((1, "Bedding", 1),), user_planes=((1, "slope", 315, 45),), version=f'"{version}"')
+        with written("p.zip", archive([("d", data), ("v", views)])) as path, written("d.txt", data) as alone, \
+                written("v.txt", views) as apart:
+            results = JointImport.from_file(path), JointImport.from_file(alone, views=apart)
+        for result in results:
+            assert result.version == version and result.sets[0] == JointSet(1, "Bedding")
+        read_as[version] = results
+    for old, new in zip(read_as["7.001"], read_as["8.027"]):
+        for field in dataclasses.fields(old):
+            if field.name != "version":
+                assert np.array_equal(getattr(old, field.name), getattr(new, field.name)), field.name
 
 
 def _error(content, name="f.txt", **kwargs):

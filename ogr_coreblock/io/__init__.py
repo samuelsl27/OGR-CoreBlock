@@ -3,8 +3,8 @@
 """Importing joints (spec 011).
 
 The orientations of the joints measured in the field, grouped into sets with a stereonet program,
-come from the project format of that program (version 8: an archive with a data text and a views
-text) or from a CSV table. The core reads them, recognising each text by its content and never by
+come from the project format of that program (versions 7 and 8: an archive with a data text and a views
+text), from the results file that its version 9 exports, or from a CSV table. The core reads them, recognising each text by its content and never by
 the name of the file (:meth:`JointImport.from_file`, :meth:`JointImport.from_csv`), and gives every pole with its plane, set, quantity and Terzaghi weight, the sets
 and the user planes, the rows it left out and why, and the statistics of each set (with
 :func:`ogr_coreblock.statistics.set_statistics`). What each program does with them is its own.

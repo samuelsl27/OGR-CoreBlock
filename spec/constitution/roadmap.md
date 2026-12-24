@@ -249,6 +249,8 @@ Qué fija cada programa está en `docs/consumidores.md`.
   filas de testigos orientados, sondeos curvos y clinorregla no se importan (la clinorregla, sin
   fuente que la reproduzca). Desbloquea, como blanda, S-003, S-012, I-004 e I-012; los programas la
   reciben con la `v0.1.0`.
+  Cambio del 2026-12-24 **implementado**, sin publicar (petición de OGR SupraBlock, su R02-18): los proyectos de la versión
+  7 y el archivo de resultados de la versión 9 (RF-1, RF-7, RF-16 a RF-19); compatible.
 - **012** Unidades — 2026-12-07 (`spec/completed/012-unidades/`): `ogr_coreblock.units` (las trece
   magnitudes y los seis sistemas de los programas de referencia con sus claves y símbolos, los de la
   suite; factores exactos desde el pie, la libra y g_n; peso específico del agua de cada sistema;

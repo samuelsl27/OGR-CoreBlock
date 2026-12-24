@@ -143,3 +143,40 @@ cubren la suite sin ellas).
 Veredicto: **completa**. Queda para la propietaria revisar las decisiones de la reevaluación (spec,
 «Decisiones»), en especial la marcada **[SIN FUENTE]** (clinorregla), y decidir si se pide una muestra
 con rumbo de mano izquierda en los archivos del programa.
+
+## Cambio del 2026-12-24: los proyectos de la versión 7 y el archivo de resultados (RF-1, RF-7, RF-16 a RF-19)
+
+Comprobación (regla 10): C-002 y C-010 siguen hechas; sin blandas. Aprobadas por encargo de la propietaria.
+
+- [x] **T11** La versión 7 en los textos de datos y de vistas. — RF-1
+  - Hecho cuando: un proyecto sintético de la 7 da lo mismo que el de la 8, y la 6 y la 9 siguen dando `version_unknown`.
+- [x] **T12** `io/_bson.py`. — RF-16, RF-19
+  - Hecho cuando: cada tipo se lee y un documento cortado, con un tamaño falso, un tipo desconocido o demasiados niveles
+    da su error.
+- [x] **T13** `io/results.py` y `JointSource.RESULTS`; `SET_NAME_AMBIGUOUS`. — RF-16 a RF-19
+  - Hecho cuando: están en verde los tests sintéticos de polos, familias, pesos, no importado, errores y límites.
+- [x] **T14** Validación con las muestras y rendimiento. — RF-1, RF-16 a RF-18
+  - Hecho cuando: salen las cifras de la spec y 10⁴ polos se leen con sus estadísticas en menos de 1 s.
+- [x] **T15** Documentación (changelog, roadmap, módulos) y validación final. — todos
+  - Hecho cuando: la suite entera está en verde y cada RF tiene su test.
+
+### Validación del cambio del 2026-12-24
+
+E `test_io_stereonet.py`, R `test_io_results.py`, V `test_io_validation.py` (las muestras, todas presentes), B
+`test_io_batches.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-1 | E `test_a_project_of_version_7_is_read_like_one_of_version_8`; V `test_the_examples_of_version_7_are_those_of_version_8` (11 ejemplos; las mismas filas omitidas, 115, 356 y 650) | verde |
+| RF-7 | E `test_a_file_that_is_not_read_says_why_and_what_it_found` (la 6 y la 9, sin tocar); R `test_the_project_of_version_9_and_other_binary_files_are_still_refused`; V `test_the_projects_of_version_9_are_still_refused` | verde |
+| RF-16 | R `test_a_results_file_is_read_by_its_content`, `test_a_file_without_poles_gives_empty_arrays`, `test_the_declination_given_by_the_program_is_added` (regla 7), `test_a_set_that_is_not_in_the_list_is_added_and_a_repeated_name_is_not_guessed`, `test_an_orientation_out_of_its_range_is_normalised_but_the_rounding_of_the_radians_is_not_said`, `test_every_ordinary_type_of_bson_is_read`; V los dos tutoriales | verde |
+| RF-17 | R `test_the_weights_of_the_file_move_the_statistics_of_its_sets` (regla 7), `test_a_weight_that_is_not_a_positive_number_is_not_defined_and_is_said`; V `test_the_poles_and_weights_of_the_results_file_are_those_of_the_project_of_version_8` | verde |
+| RF-18 | R `test_what_the_file_brings_and_is_not_imported_is_said` | verde |
+| RF-19 | R `test_a_results_file_that_is_not_read_says_why_and_what_it_found`, `test_a_damaged_results_file_says_so`, `test_an_unsafe_or_too_large_results_file_is_refused`, `test_the_options_that_a_results_file_cannot_use_are_refused` (regla 7), `test_a_pole_that_cannot_be_read_is_skipped_with_its_position_and_code`, `test_a_bson_document_that_is_cut_lies_or_is_too_deep_is_an_error` | verde |
+| Rendimiento | B `test_ten_thousand_poles_of_a_results_file_in_less_than_a_second` | verde |
+
+- **Los FS publicados del tutorial 8**, con este núcleo en OGR SupraBlock (fuera de la suite, 2026-12-24): 0,3415 / 0,3415 /
+  0,8135 con todas las familias y 0,3568 / 0,3415 / 0,8804 con la 2, la 4 y la 6; publicados, 0,342 / 0,342 / 0,814 y 0,357
+  / 0,342 / 0,880.
+- **Archivos dañados** (fuera de la suite): unas 14 000 copias del tutorial 8 cortadas o con bytes cambiados al azar; todas
+  se leen o dan un motivo de RF-19, ninguna otra excepción.
