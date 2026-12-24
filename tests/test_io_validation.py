@@ -244,3 +244,136 @@ def test_the_oriented_core_and_curved_boreholes_are_not_imported_and_said():
         assert len(result.dip) == 0 and len(result.skipped) == rows, stem
         assert {issue.code for issue in result.skipped} == {Code.TRAVERSE_NOT_IMPORTED}
         assert "oriented_core" in result.not_imported
+
+
+# ------------------------------------------------------------ change of 2026-12-24: version 7 and the results file
+
+
+def sample_of(where: str, folder: str, stem: str, starts: bytes) -> Path:
+    """As :func:`sample`, for a file that begins with ``starts``; the case of the name is ignored."""
+
+    base = REFERENCES[where]
+    if base.is_dir():
+        for path in sorted(base.rglob("*")):
+            if path.stem.lower() == stem.lower() and path.parent.name.startswith(folder) and path.is_file() \
+                    and path.read_bytes()[:len(starts)] == starts:
+                return path
+    raise unittest.SkipTest(f"the sample {stem!r} is not under {base}")
+
+
+def _results(stem: str):
+    from ogr_coreblock.io import JointImport, JointSource
+
+    result = JointImport.from_file(sample_of("slopes", "Resultados", stem, b"data.bson\0"))
+    assert result.source == JointSource.RESULTS and result.skipped == () and result.notices == ()
+    return result
+
+
+def test_the_results_file_of_the_tutorial_of_importing_is_its_project_of_version_8():
+    """RF-16: 114 poles without sets, exported by version 9.1, against the project of version 8 of the same
+    tutorial, which is read by its own reader (its report is checked above)."""
+
+    from ogr_coreblock.io import JointImport
+
+    result = _results("Tutorial 2")
+    project = JointImport.from_file(sample("slopes", "Tutorial 2 - Importing", "Tutorial 2"))
+    assert len(result.dip) == 114 and result.sets == () and (result.set_id == 0).all() and result.version == "9.1"
+    for name in ("dip", "dip_direction", "quantity", "terzaghi"):
+        assert np.abs(getattr(result, name) - getattr(project, name)).max() <= 1e-12, name
+    assert result.not_imported == ("other_files",)
+
+
+#: the statistics without weights that version 9.2 wrote in the results file of the tutorial of multiple
+#: joint sets: mean plane (radians) and Fisher K; the third set is a single pole, without K
+RESULTS_SETS = {1: (0.984365698124801, 2.1912608758788803, 64.2826839069787),
+                2: (0.8848819307611251, 4.463330496125099, 28.322414043363562),
+                4: (1.2149236923132527, 3.028669850985761, 68.3107813791438),
+                6: (1.2342968470103894, 0.6965609044709371, 88.65458884033768),
+                7: (1.2534954687823276, 5.600587036724605, 29.832295416799667)}
+RESULTS_K5 = 19.31202373940938
+
+
+def test_the_results_file_of_the_tutorial_of_multiple_sets_and_its_statistics():
+    """RF-16: 303 poles in seven sets, with the K and the means the file carries. The means agree to
+    0.004° (they look rounded in the file). The fifth set is the next test."""
+
+    result = _results("Tutorial 8")
+    assert len(result.dip) == 303 and result.version == "9.2"
+    assert [int(np.sum(result.set_id == k)) for k in range(8)] == [51, 24, 16, 1, 46, 60, 16, 89]
+    assert [s.id for s in result.sets] == list(range(1, 8)) and all(s.name.endswith(str(s.id)) for s in result.sets)
+    stats = result.set_statistics()
+    for number, (dip, dip_direction, k) in RESULTS_SETS.items():
+        i = number - 1
+        assert abs(stats.k[i] / k - 1.0) <= 1e-12, (number, stats.k[i])
+        assert abs(stats.dip[i] - math.degrees(dip)) <= 0.004, (number, stats.dip[i])
+        assert abs(stats.dip_direction[i] - math.degrees(dip_direction)) <= 0.004, (number, stats.dip_direction[i])
+    assert stats.count[2] == 1.0 and np.isnan(stats.k[2])
+    assert result.not_imported == ("other_files", "set_statistics")
+
+
+def test_the_fifth_set_differs_because_its_program_does_not_turn_a_pole():
+    """The K of the file for the fifth set (19.31) is that of its poles summed in the lower hemisphere as
+    they are; turned to the side of the main axis (RF-8, Woodcock 1977), as here, it is 52.22."""
+
+    result = _results("Tutorial 8")
+    mine = result.set_id == 5
+    d, a = np.radians(result.dip[mine]), np.radians(result.dip_direction[mine])
+    normals = np.stack([np.sin(d) * np.sin(a), np.sin(d) * np.cos(a), np.cos(d)], axis=-1)
+    n = len(normals)
+    assert abs((n - 1) / (n - np.linalg.norm(normals.sum(axis=0))) / RESULTS_K5 - 1.0) <= 1e-12
+    assert abs(result.set_statistics().k[4] - 52.22) <= 0.005
+
+
+def test_the_poles_and_weights_of_the_results_file_are_those_of_the_project_of_version_8():
+    """RF-16, RF-17: the weights of the file, computed by version 9, are the Terzaghi weights that spec 011
+    computes from the project of version 8 (Terzaghi 1965; planar traverse), except for the 189th pole,
+    whose dip is 53° in one file and 54° in the other."""
+
+    from ogr_coreblock.io import JointImport
+
+    result = _results("Tutorial 8")
+    project = JointImport.from_file(sample("slopes", "Tutorial 8 - Multiple", "Tutorial 8"))
+    same = result.line != 189
+    for name in ("dip", "dip_direction", "quantity", "terzaghi"):
+        assert np.abs(getattr(result, name) - getattr(project, name))[same].max() <= 1e-12, name
+    assert abs(result.dip[188] - 53.0) <= 1e-12 and abs(project.dip[188] - 54.0) <= 1e-12
+
+
+#: the examples of version 7 and the rows that are left out of each (oriented core, clinorule, curved borehole)
+VERSION_7 = {"EXAMPCAV": 0, "EXAMPFLD": 0, "EXAMPLE": 0, "EXAMPMIN": 0, "EXAMPPIT": 0, "EXAMPROS": 0, "EXAMPSTR": 0,
+             "Joint Spacing": 0, "Curved Borehole": 115, "EXAMCLIN": 356, "EXAMPBHQ": 650}
+
+
+def test_the_examples_of_version_7_are_those_of_version_8():
+    """RF-1: the eleven examples of version 7.018 against the same ones installed by version 8.029: the
+    same poles, and the same rows left out. In the example of joint spacing two rows have a set in the
+    file of version 7 and none in the one of version 8: it is what each file says."""
+
+    from ogr_coreblock.io import JointImport
+
+    for stem, left_out in VERSION_7.items():
+        old = JointImport.from_file(sample_of("slopes", "Version_7", stem, b"PK\x03\x04"))
+        new = JointImport.from_file(sample_of("core", "Instalados", stem, b"PK\x03\x04"))
+        assert old.version.startswith("7.") and new.version.startswith("8."), stem
+        assert len(old.skipped) == len(new.skipped) == left_out and (len(old.dip) > 0) == (left_out == 0), stem
+        assert [i.code for i in old.skipped] == [i.code for i in new.skipped], stem
+        for name in ("dip", "dip_direction", "quantity", "terzaghi"):
+            assert np.array_equal(getattr(old, name), getattr(new, name)), (stem, name)
+        differ = np.flatnonzero(old.set_id != new.set_id)
+        if stem == "Joint Spacing":
+            assert list(differ + 1) == [269, 274]
+            assert list(old.set_id[differ]) == [4, 1] and list(new.set_id[differ]) == [0, 0]
+        else:
+            assert len(differ) == 0, stem
+
+
+def test_the_projects_of_version_9_are_still_refused():
+    from ogr_coreblock.io import JointImport, JointImportError
+
+    for stem in ("Tutorial 2", "Tutorial 8"):
+        try:
+            JointImport.from_file(sample_of("slopes", "Resultados", stem, b"\r\0\0\0"))
+        except JointImportError as error:
+            assert error.reason == "not_a_joint_file", stem
+        else:
+            raise AssertionError(stem)

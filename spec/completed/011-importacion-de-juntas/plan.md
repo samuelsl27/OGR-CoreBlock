@@ -98,3 +98,33 @@ Resultados por lotes ((M,) o (N,) primero; NaN en un caso inválido): `SetStatis
   diciéndolo; con una muestra se añaden en un cambio de la spec.
 - **Archivos de muestra fuera del repositorio**: los tests de validación se omiten si no están; la
   suite sigue cubierta por los archivos sintéticos.
+
+---
+
+## Cambio del 2026-12-24: los proyectos de la versión 7 y el archivo de resultados (RF-1, RF-7, RF-16 a RF-19)
+
+> Estado: aprobado por encargo (2026-12-24): la propietaria pidió cambiar la spec, planificar, hacer las tareas y pedirle
+> el visto bueno antes de la etiqueta. Sin código.
+
+Comprobación (regla 10): C-002 y C-010 siguen hechas; sin blandas.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **La versión 7, en el lector de la 8**: `_version` acepta 7 y 8, en los dos textos. | Un lector aparte: sería el mismo código. | RF-1 |
+| **`io/results.py`** lee el archivo de resultados y **`io/_bson.py`** el BSON; `read_joint_file` mira primero los bytes: ZIP, TAR o texto. `JointSource.RESULTS` = 4. | Otra función pública: los programas ya mandan a `from_file` todo lo que no es CSV y no tienen que cambiar. | RF-16 |
+| **El TAR se reconoce por la suma de control de su primera cabecera** (`tarfile.TarInfo.frombuf`): las muestras son del formato antiguo, sin la marca «ustar». Dentro, los documentos BSON se reconocen porque sus cuatro primeros bytes son su tamaño; el de datos, por su tipo; el índice, por su versión. | Por el nombre de los miembros: el proyecto tampoco se lee por nombres (RF-1). | RF-16, RF-19 |
+| **BSON propio**: número, texto, documento, lista, binario, identificador, booleano, fecha, nulo y enteros de 32 y 64 bits; cada lectura comprueba que cabe en su documento; 32 niveles de anidamiento como mucho. | `pymongo`/`bson`: una dependencia nueva para 60 líneas. Saltarse los tipos raros: sin saber su tamaño no se puede seguir. | RF-19 |
+| **Motivos nuevos de `JointImportError`**: `archive_damaged` (TAR cortado, BSON que no se puede leer) y `option_not_applicable` (`views` o `min_bias` con este archivo). Los demás, los que hay: `not_a_joint_file`, `version_unknown`, `archive_unsafe`, `archive_too_large` y `no_data`. | Usar `not_a_joint_file` para un archivo cortado: diría al usuario que se equivocó de archivo. | RF-19 |
+| **Código nuevo `SET_NAME_AMBIGUOUS`** (109, aviso): el nombre es de varias familias. Lo demás, con los que hay: `ORIENTATION_NOT_NUMERIC`, `QUANTITY_INVALID`, `SET_ID_INVALID` (la familia no es un texto), `TERZAGHI_WEIGHT_INVALID` y `ORIENTATION_NORMALIZED`. | `SET_ID_INVALID` también para eso: los programas lo traducen como «no es un número entero desde 1». | RF-16, RF-17, RF-19 |
+| **Claves nuevas de `not_imported`**: `user_planes`, `traverses`, `set_statistics`, `spacing_statistics`, `persistence_statistics` y `other_data`. Las que hay: `extra_columns` (X, Y, Z, persistencia, distancia u otro campo de un polo, si alguno no es nulo ni cero) y `other_files` (la base de datos). | Decir X, Y y Z siempre: en las muestras son todos cero y no se pierde nada. | RF-18 |
+| **De radianes a grados, con el redondeo recogido**: un valor que se sale de su rango menos de 1e-9° se lleva al límite antes de normalizar. | Avisar de un buzamiento de 90,00000000000001°: es la conversión, no el dato. | RF-16 |
+
+Archivos: `io/results.py` y `io/_bson.py` (nuevos), `io/stereonet.py`, `io/model.py`, `io/__init__.py`,
+`orientation/codes.py`. Sin nombres públicos nuevos. Interfaz: solo se añade; compatible.
+
+Tests: `tests/test_io_results.py` (nuevo; archivos sintéticos que escribe el test, con su propio codificador de BSON),
+`tests/test_io_stereonet.py` (versión 7), `tests/test_io_validation.py` (muestras), `tests/test_io_batches.py`
+(rendimiento) y `tests/test_orientation_batches.py` (el código 109).
+
+Riesgo: un archivo con planos de usuario, tramos o espaciado puede traer algo que las muestras no enseñan. Se dice en
+`not_imported`; para leerlos hará falta una muestra.

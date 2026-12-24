@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 
 #: the tests that measure time: the runner runs them at the end, on their own (spec 001, RF-29)
-TIMED = ("test_ten_thousand_poles_read_with_the_statistics_of_their_sets_in_less_than_a_second",)
+TIMED = ("test_ten_thousand_poles_read_with_the_statistics_of_their_sets_in_less_than_a_second",
+         "test_ten_thousand_poles_of_a_results_file_in_less_than_a_second")
 
 
 def test_the_calculations_of_the_spec_are_in_the_public_table():
@@ -59,6 +60,31 @@ def test_ten_thousand_poles_read_with_the_statistics_of_their_sets_in_less_than_
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "big.txt"
         path.write_text(text, encoding="utf-8")
+        for _ in range(3):
+            start = time.perf_counter()
+            result = JointImport.from_file(path)
+            result.set_statistics()
+            result.set_statistics(weighted=True)
+            best = min(best, time.perf_counter() - start)
+    assert len(result.dip) == n and len(result.sets) == 5
+    assert best < 1.0, best
+
+
+def test_ten_thousand_poles_of_a_results_file_in_less_than_a_second():
+    """The same limit for a results file (change of 2026-12-24)."""
+
+    from ogr_coreblock.io import JointImport
+    from test_io_results import data, pole, results
+
+    rng = np.random.default_rng(1110)
+    n = 10_000
+    names = tuple(f"S{i}" for i in range(5))
+    content = results(data([pole(rng.uniform(0, 90), rng.uniform(0, 360), names[i % 5], rng.uniform(1, 4))
+                            for i in range(n)], sets=names))
+    best = np.inf
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "big"
+        path.write_bytes(content)
         for _ in range(3):
             start = time.perf_counter()
             result = JointImport.from_file(path)

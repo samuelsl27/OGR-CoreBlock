@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""The project format of the stereonet program, version 8 (spec 011, RF-1–RF-4, RF-6, RF-7, RF-14).
+"""The project format of the stereonet program, versions 7 and 8 (spec 011, RF-1–RF-4, RF-6, RF-7, RF-14).
 
 There is no public description of the format: this reads what the 37 sample files of versions 8.002 to
-8.029 show. A project is a ZIP archive with a data text, a views text, a report and pictures; the
+8.029 show, and the 11 of version 7, which writes the same texts with fewer keys. A project is a ZIP archive with a data text, a views text, a report and pictures; the
 views text is also kept loose next to the data. Each text is recognised by its first line («… Data
 File:», «… View States File:») and its version, never by the name of the file.
 
@@ -12,6 +12,9 @@ format, the declination, the minimum bias angle), «traverses» (items «n Key: 
 type, data format and orientation of each traverse), «columns» (their names) and the data, where a row
 is as many lines «row: value» as there are columns. The first two columns are the orientation; the
 quantity, traverse and set columns are found by their names.
+
+Version 9 has another project format, which is not read, and exports a results file, which is: see
+:mod:`ogr_coreblock.io.results`. :func:`read_joint_file` tells them apart by their content.
 """
 
 from __future__ import annotations
@@ -25,7 +28,7 @@ import numpy as np
 
 from ..orientation.codes import Code
 from ..statistics.sets import DEFAULT_MIN_BIAS, TraverseKind, terzaghi_weights
-from . import _rows
+from . import _rows, results
 from .model import JointImport, JointImportError, JointSet, JointSource, OrientationFormat, RowIssue, UserPlane
 
 #: the first line of a data text and of a views text, whatever the name of the program before it
@@ -56,7 +59,7 @@ def _value(text: str) -> str:
 
 def _version(lines: list[str], head: re.Pattern) -> str:
     """The version of a text whose first line matches ``head``; :class:`JointImportError` if it is not
-    such a text or not of version 8."""
+    such a text or not of version 7 or 8."""
 
     first = next((line.strip() for line in lines if line.strip()), "")
     if not head.match(first):
@@ -67,7 +70,7 @@ def _version(lines: list[str], head: re.Pattern) -> str:
         major = int(float(version))
     except ValueError:
         major = None
-    if major != 8:
+    if major not in (7, 8):
         raise JointImportError("version_unknown", version)
     return version
 
@@ -365,8 +368,8 @@ def _archive(raw: bytes) -> tuple[str | None, str | None, set[str], list[str]]:
 
 
 def read_joint_file(path, views=None, declination=None, min_bias=None) -> JointImport:
-    """The joints of a project of the stereonet program, version 8 (spec 011, RF-1–RF-4, RF-6, RF-7,
-    RF-10, RF-14).
+    """The joints of a project of the stereonet program, version 7 or 8, or of the results file that its
+    version 9 exports (spec 011, RF-1–RF-4, RF-6, RF-7, RF-10, RF-14, RF-16–RF-19).
 
     ``path``, the project archive (ZIP) or its data text alone, recognised by their content; ``views``,
     a views text given apart, which replaces the one of the archive (RF-1); ``declination`` and
@@ -376,9 +379,17 @@ def read_joint_file(path, views=None, declination=None, min_bias=None) -> JointI
     are left out with their line and code, and the notices are listed apart (RF-6). A file that is not
     one of these, of another version or orientation format, or an archive that is unsafe or unpacks to
     too much, raises :class:`JointImportError` with its reason and what was found (RF-7). The archive is
-    read in memory: nothing is written to the disk."""
+    read in memory: nothing is written to the disk.
+
+    A results file brings its weights computed and has no views text, so ``min_bias`` or ``views`` with it
+    raise :class:`JointImportError`; ``declination``, if given, is added to its azimuths."""
 
     raw = Path(path).read_bytes()
+    if results.is_archive(raw):
+        for name, value in (("views", views), ("min_bias", min_bias)):
+            if value is not None:
+                raise JointImportError("option_not_applicable", name)
+        return results.read_results(raw, _ARCHIVE_LIMIT, _unsafe, declination)
     not_imported: set[str] = set()
     views_text = None
     if raw.startswith(b"PK\x03\x04"):

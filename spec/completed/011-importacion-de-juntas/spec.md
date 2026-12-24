@@ -4,6 +4,9 @@
 > mismo día a petición de la propietaria (adaptarla al estado del código, de la bibliografía y de la
 > documentación, planificarla y hacer todas sus tareas). Las decisiones de la reevaluación están al
 > final, con su evidencia, para su revisión; las que no tienen fuente están marcadas **[SIN FUENTE]**.
+>
+> Cambio del 2026-12-24 (RF-1 y RF-7 cambiados, RF-16 a RF-19 nuevos: los proyectos de la versión 7 y el archivo de
+> resultados de la versión 9, petición de OGR SupraBlock): al final, «Cambio 2026-12-24».
 
 ## Dependencias
 
@@ -27,7 +30,9 @@ repositorio; no se versiona).
 La necesitan (dependencia dura): ninguna. Como blanda: S-003, S-012, I-004 e I-012 (roadmap de
 Block; coincide con esta tabla).
 
-Última reevaluación: 2026-12-07 (`/sdd-clarify` contra las terminadas de las que depende —002 (el
+Última reevaluación: 2026-12-24, para el cambio del mismo día (contra `io/stereonet.py`, `io/model.py` y
+`statistics/sets.py` en la `v0.1.27`, las muestras de los dos formatos y lo que usan de `JointImport` los dos
+programas): C-002 y C-010 siguen hechas y no hace falta nada nuevo de ellas. La anterior: 2026-12-07 (`/sdd-clarify` contra las terminadas de las que depende —002 (el
 convenio de planos y polos, `apply_declination`, `dip_direction_from_strike`, `plane_from_pole`, los
 códigos `Code`) y 010 (`normalize_plane`, `fisher_orientations`, `fisher_deviation` con 81°/√K de
 Butler, el último código, 94)—; la documentación del programa de redes estereográficas de referencia
@@ -95,7 +100,7 @@ Lectura del formato de proyecto:
   su versión 8 (las muestras van de la 8.002 a la 8.029): el archivo ZIP con el texto de datos y, si
   lo trae, el de vistas; el texto de datos suelto; y el texto de vistas suelto que lo acompaña,
   dado aparte. Reconocerá cada texto por su contenido (su primera línea y su versión), nunca por el
-  nombre ni la extensión del archivo.
+  nombre ni la extensión del archivo. También en su versión 7 (cambio del 2026-12-24).
 - **RF-2** (ubicuo): EL SISTEMA interpretará las dos columnas de orientación según el formato global
   del archivo (dip/dip direction, rumbo/buzamiento con la regla de la mano derecha o trend/plunge del
   polo) o, en las filas de un tramo de muestreo con su propio formato de datos, según el del tramo; y
@@ -117,7 +122,8 @@ Lectura del formato de proyecto:
   un código del motivo, sin detener la importación. Las filas vacías se saltan sin aviso.
 - **RF-7** (no deseado): SI el archivo es de un tipo, versión o formato de orientación que no se
   reconoce, o es un ZIP con rutas absolutas o con «..», o que descomprimido pasa de 256 MiB o de 100
-  veces su tamaño, ENTONCES EL SISTEMA no importará nada y dirá el motivo y lo que encontró.
+  veces su tamaño, ENTONCES EL SISTEMA no importará nada y dirá el motivo y lo que encontró. El
+  archivo de resultados, con RF-19 (cambio del 2026-12-24).
 
 Estadística (también para familias que no vienen de un archivo):
 
@@ -206,8 +212,10 @@ sets» / «Conservar las familias», «Import unassigned poles» / «Importar lo
 ## Fuera de alcance
 
 - Escribir archivos en el formato del programa de redes estereográficas.
-- El formato de texto anterior a la versión 6, el de resultados exportados de la versión 9 y el
-  acompañante de familias de la versión 5: no hay muestras (se rechazan por RF-7 diciendo qué son).
+- El formato de texto anterior a la versión 6, los proyectos de la versión 6 y el acompañante de
+  familias de la versión 5: no hay muestras (se rechazan por RF-7). El proyecto de la versión 9, un
+  formato binario distinto: tampoco se lee; su programa exporta para esto el archivo de resultados,
+  que sí se lee (cambio del 2026-12-24).
 - Rumbo con la regla de la mano izquierda y los códigos de formato de datos de un tramo distintos de
   dip/dip direction (0) y rumbo derecho (1): no hay muestras (el archivo o las filas se rechazan
   diciendo el formato encontrado).
@@ -283,6 +291,69 @@ seguir. Para su revisión.]
 - **Estadísticas aparte de la lectura (RF-15)**: el programa puede calcular las estadísticas de una
   familia que el usuario edita; por eso son funciones por lotes de `ogr_coreblock.statistics`, no solo
   parte de la importación.
+
+## Cambio 2026-12-24: los proyectos de la versión 7 y el archivo de resultados (RF-1, RF-7, RF-16 a RF-19)
+
+[PEDIDO 2026-12-21 por OGR SupraBlock (su R02-18, prioridad alta), en
+`../../Promps/2026_12_21_suprablock_pide_coreblock_juntas_de_otras_versiones.md`, activa desde el 2026-12-24, cuando
+llegaron las muestras. Encargado por la propietaria ese día: spec, plan, tareas e implementación seguidos, con su visto
+bueno antes de la etiqueta. OGR InfraBlock lo recibe a la vez.]
+
+La versión 7 guarda el mismo ZIP y los mismos textos que la 8, con menos claves. Desde la versión 9 el proyecto es otro
+formato, y lo que otros programas importan es un archivo de resultados que hay que exportar: un TAR sin comprimir con un
+documento de datos y un índice en BSON (formato público, bsonspec.org) y una base de datos.
+
+- **RF-1** (cambiado): la versión 7 se lee igual que la 8, en el texto de datos y en el de vistas.
+- **RF-16** (ubicuo): EL SISTEMA leerá el archivo de resultados de la versión 9 del programa de redes estereográficas,
+  reconocido por su contenido, y dará lo mismo que de un proyecto (RF-11): cada polo con su plano, su cantidad, su
+  familia y su tramo (el nombre); las familias en el orden del archivo, numeradas desde 1, con su nombre; y como línea de
+  un polo, su posición en la lista, desde 1. Los ángulos del archivo están en radianes.
+- **RF-17** (ubicuo): EL SISTEMA dará como peso de Terzaghi de cada polo el que trae el archivo de resultados. SI no es
+  un número finito mayor que 0, ENTONCES el polo se importa sin peso (NaN) y se avisa.
+- **RF-18** (ubicuo): EL SISTEMA dirá, como en RF-14, lo que el archivo de resultados trae y no se importa: planos de
+  usuario, tramos, estadísticas de familia, de espaciado y de persistencia, los campos de un polo distintos de los de
+  RF-16 y RF-17 si alguno tiene valor, cualquier otro dato que no se conozca y los demás archivos que lleva dentro.
+- **RF-19** (no deseado): SI el archivo de resultados es de otra versión, está dañado o cortado, no trae la lista de
+  polos, contiene nombres inseguros, enlaces u otras entradas que no sean archivos o carpetas, o declara más de 256 MiB,
+  ENTONCES EL SISTEMA no importará nada y dirá el motivo y lo que encontró. SI un polo no se puede leer, ENTONCES lo
+  omitirá con su posición y su código (RF-6).
+
+Decisiones del cambio:
+
+- **Declinación 0**: `declination` es lo que se suma a los acimutes, y al leer este archivo no se suma nada. El archivo no
+  dice cuál tenía el proyecto. Si el programa da una, se suma, como en un CSV.
+- **Ángulo mínimo sin definir (NaN)**: el archivo no lo da y los pesos ya vienen calculados. No se pone el de por defecto,
+  que haría creer que es el usado. Dar un ángulo mínimo o un texto de vistas con este archivo es un error, no un argumento
+  que no hace nada (regla 7).
+- **Formato de orientación, dip/dip direction**: es como el archivo guarda los planos, sea cual sea el del proyecto.
+- **Familias por su nombre**: un polo cita su familia por el nombre. Si cita una que no está en la lista, se añade al
+  final, como ya se hace con un número de la columna que no está en las vistas (RF-3). Si dos familias se llaman igual,
+  no se puede saber cuál es: sus polos quedan sin familia, con un aviso propio, y las dos familias se dan.
+- **Solo la versión 9**: es la que enseñan las muestras (9.1 y 9.2). Una posterior se rechaza diciendo su versión.
+- **Planos de usuario, tramos y espaciado, sin leer**: vienen vacíos en todas las muestras. Con contenido se dicen; no se
+  adivinan sus campos.
+- **Estadísticas de familia, siempre calculadas aquí** (RF-8, RF-9): las del archivo se dicen como no importadas. En una
+  familia del tutorial 8 no coinciden, porque su programa no lleva un polo (90/265) al hemisferio de la familia: K da 52,22
+  aquí y 19,31 en el archivo. Sin girarlo sale 19,312024, lo del archivo; RF-8 (Woodcock 1977) no cambia.
+- **Sin dependencia nueva**: BSON se lee con un lector propio, solo con los tipos de datos ordinarios; otro tipo es un
+  archivo que no se sabe leer.
+
+Hallazgo, sin corregir (regla 6): un ZIP dañado o cortado de un proyecto no da hoy un error de RF-7, sino la excepción de
+la biblioteca. Es anterior a este cambio, que no toca la lectura de los proyectos de la versión 8.
+
+Validación, con muestras de terceros que no se versionan (los tests se omiten con motivo si no están):
+
+- Resultados, tutorial 2: 114 polos sin familias; planos, cantidades y pesos como el proyecto de la versión 8 del mismo
+  tutorial, a 1e-12°.
+- Resultados, tutorial 8: 303 polos en familias de 24, 16, 1, 46, 60, 16 y 89, y 51 sin familia; planos y pesos, los del
+  proyecto de la versión 8, salvo un polo (el 189: 53° en vez de 54°).
+- Estadísticas sin pesos del tutorial 8 contra las del archivo: K a 1e-12 relativo en las familias 1, 2, 4, 6 y 7 y planos
+  medios a 0,004°; la 5, explicada arriba.
+- Versión 7: 11 ejemplos contra los mismos de la versión 8. En los 8 con polos que se importan, planos, cantidades y pesos
+  iguales; en los otros 3, las mismas filas omitidas (115, 356 y 650). Las familias también, salvo las filas 269 y 274 del
+  ejemplo de espaciado, que la tienen (4 y 1) en el archivo de la 7 y no en el de la 8.
+
+Rendimiento: el límite de 10⁴ polos en menos de 1 s vale también para el archivo de resultados.
 
 ## Dudas abiertas
 

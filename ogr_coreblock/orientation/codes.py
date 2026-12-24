@@ -248,3 +248,7 @@ class Code(IntEnum):
     # spec 010, change of 2026-12-13: the best fit
     #: values for which no candidate of the best fit can be defined: a range that overflows (RF-19)
     FIT_UNDEFINED = 108
+
+    # spec 011, change of 2026-12-24: the results file of the stereonet program
+    #: a notice, not an error: a pole names its set and several sets have that name, so it has none (RF-16)
+    SET_NAME_AMBIGUOUS = 109
