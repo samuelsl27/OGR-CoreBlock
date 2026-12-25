@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The shotcrete dialog (spec 016, RF-17) and the list of shotcrete properties (RF-26).
 
 Thickness, shear strength and unit weight (spec 008), in the units of the user, and a help that

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """A toy program of Block for the tests of spec 017 (plan, «Estrategia de tests»). Not a file of
 tests: the runner only loads ``test_*.py``.
 

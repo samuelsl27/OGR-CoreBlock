@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Reading a BSON document (bsonspec.org, version 1.1), for the results file of spec 011 (not public).
 
 Only the ordinary types of data: number, text, document, array, binary, identifier, boolean, date (as

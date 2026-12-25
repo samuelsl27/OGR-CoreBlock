@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, change of 2026-12-17: columns and lists that read whole (RF-32, RF-33), off screen.
 
 Measured with what OGR-GUI gives the programs to check it (``ogr_ui.testing.columns``: ``cuts``, the measure of

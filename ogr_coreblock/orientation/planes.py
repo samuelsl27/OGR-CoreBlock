@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Operations on planes and lines (spec 002, RF-11 to RF-17, RF-21).
 
 Planes and lines enter as vectors (normals and directions, of any non-zero length, scaled to 1

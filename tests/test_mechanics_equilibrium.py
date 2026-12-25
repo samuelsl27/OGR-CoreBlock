@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 006: the factors of safety of a rigid block, its support pressure and the filter of modes
 (RF-6 to RF-22), on closed forms and identities. The external cases are in
 ``test_mechanics_validation.py``."""

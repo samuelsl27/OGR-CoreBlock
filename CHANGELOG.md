@@ -10,6 +10,12 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: ningún nombre cambia. **Al fijarla, cada programa cambia la cabecera de sus archivos en el mismo commit.**
+
+- **La cabecera de licencia nombra solo al autor** (spec 001, RF-23): la segunda línea pasa a
+  `# Copyright (C) 2026 Samuel Sáez López`, sin la universidad, que es solo donde se hace el doctorado.
+  `ogr_coreblock.testing.header.COPYRIGHT` da el texto nuevo y `header_problems` lo exige.
+
 ## v0.1.31 — 2026-12-25 — compatible
 
 Compatible: ningún nombre cambia ni desaparece, pero **cambia lo que hace el ratón** en la vista 3D de los dos programas.

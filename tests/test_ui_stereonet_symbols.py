@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014, change of 2026-12-25: the shape and the size of the symbols of the poles and the
 intersections (RF-23 to RF-25). The painted area of a symbol is checked against its closed form."""
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014, RF-8, RF-9 and RF-20: the data the programs give the stereonet, checked when it is built,
 and its options, with the defaults of the reference programs and their dictionary."""
 

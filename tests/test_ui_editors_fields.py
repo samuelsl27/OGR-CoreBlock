@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, T2: the pieces every editor shares, off screen.
 
 RF-1 (the unit next to each number, the values in internal units), RF-2 (each field checked as it is

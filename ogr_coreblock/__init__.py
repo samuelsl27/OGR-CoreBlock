@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """OGR CoreBlock: shared core of the OpenGeoRock rock-block programs.
 
 Nothing is implemented yet: see spec/constitution/roadmap.md. The public

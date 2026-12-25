@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017: the MCP server made from the table of operations of a program (RF-32 to RF-46, RF-54,
 RF-55), with the toy program and a client in memory of the SDK. Without the [mcp] extra, skipped
 with its reason."""

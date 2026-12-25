@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015, change of 2026-12-23: the labels by a point of the program (RF-42). Where a label must be is
 checked against the camera's projection of the point, tested against VTK's in test_ui_view3d_scene.py."""
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The integration of a pressure on triangles, exactly (spec 007, RF-8, RF-9, RF-11).
 
 On a triangle with the nominal pressures u₁, u₂, u₃ at its vertices, u is linear, and the pressure

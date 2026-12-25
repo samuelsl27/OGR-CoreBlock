@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Why a case of a batch has no result (spec 002, RF-7, RF-12, RF-14, RF-15, RF-21).
 
 The core has no interface texts (AGENTS.md, rule 2): it gives these codes and the interface

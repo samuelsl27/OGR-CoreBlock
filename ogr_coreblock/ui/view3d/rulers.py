@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The numbers of the rulers of the orthogonal panels (spec 015, change of 2026-12-11, RF-32). Numbers
 only: no Qt and no VTK; whoever paints passes the width of a text.
 

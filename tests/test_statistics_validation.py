@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 010: «Validación numérica» — the samples against the theory and the published cases (RF-2–RF-4,
 RF-8, RF-10, RF-13, RF-15, RF-17, RF-19). Every statistical check has a fixed seed: the suite is not
 random. The reference programs are not named (rule 9)."""

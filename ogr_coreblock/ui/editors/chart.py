@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The chart of the editors: matplotlib inside the editor (spec 016, RF-11, RF-14, RF-18, RF-19,
 RF-23; the owner's decision of 2026-12-06).
 

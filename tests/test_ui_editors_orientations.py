@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, T4 and T6: the table of joint orientations, off screen.
 
 RF-5 (the columns, the colour of the property, the program's columns), RF-6 (copy, paste, add one, add

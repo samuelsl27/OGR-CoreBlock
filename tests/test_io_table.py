@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011: reading joints from a CSV table with ``ogr_coreblock.io.read_joint_csv`` (RF-5, RF-6)."""
 
 from __future__ import annotations

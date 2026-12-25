@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Support of a block: bolts, shotcrete and pressure (spec 008).
 
 How each bolt crosses its block (spec 004) and its length on each side of the joint; its tensile

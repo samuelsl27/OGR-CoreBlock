@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Test runner of OGR-CoreBlock: the runner of ``ogr_coreblock.testing``, pointed at this
 repository (spec 001, RF-40).
 

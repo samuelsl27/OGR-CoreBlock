@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014: the stereonet as an image (RF-15) and how fast it paints and drags («Rendimiento»)."""
 
 from __future__ import annotations

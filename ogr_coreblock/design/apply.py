@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The design values of the data of a block, in batches (spec 009, RF-11–RF-13, RF-16, RF-19).
 
 The partial factors are applied before the calculation, to give the design values the calculation

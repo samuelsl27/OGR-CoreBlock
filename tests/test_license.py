@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001, RF-23: every Python file and every YAML file of the continuous
 integration starts with the licence and the copyright of the suite, and the
 packaging says the same licence (AGENTS.md, rule 4).
@@ -52,6 +52,15 @@ def test_a_file_that_cannot_be_read_is_named_not_raised():
         (folder / "good.py").write_bytes(f"{SPDX}\r\n{COPYRIGHT}\r\nx = 1\r\n".encode("utf-8"))
         problems = header_problems(folder, sorted(folder.iterdir()))
     assert problems == ["bom.py: starts with a byte order mark", "cp1252.py: not UTF-8"], problems
+
+
+def test_the_copyright_names_the_author_and_no_institution():
+    # spec 001, change of 2026-12-25: the university is only where the doctorate is done
+    assert COPYRIGHT == "# Copyright (C) 2026 Samuel Sáez López"
+    with tempfile.TemporaryDirectory() as tmp:
+        old = Path(tmp) / "old.py"
+        old.write_text(f"{SPDX}\n{COPYRIGHT} — Any University\n", encoding="utf-8")
+        assert header_problems(Path(tmp), [old]) == [f"old.py: line 2 is not «{COPYRIGHT}»"]
 
 
 def test_every_code_file_starts_with_the_licence_and_the_copyright():

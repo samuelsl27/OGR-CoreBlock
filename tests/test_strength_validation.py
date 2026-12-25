@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 005: the strength of joints against external references («Validación numérica»).
 
 Each test says its source. The reference programs are not named (AGENTS.md, rule 9). The formulas

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011, «Validación numérica»: the sample files of the stereonet program against the reports they
 carry (RF-1–RF-4, RF-8–RF-10, RF-14).
 

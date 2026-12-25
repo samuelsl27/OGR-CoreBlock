@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The colours of the states of a block or a joint, the same in every view of Block (B4 of the
 interface guide; spec 014, RF-5 and RF-16; spec 015, RF-10: the selection), and the colours a block
 takes when its program gives none (spec 015; they live in :mod:`ogr_coreblock.colours`, without Qt).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The statistical distributions of the random variables (spec 010, RF-1–RF-7, RF-21).
 
 A distribution is a kind (:class:`Distribution`) and four parameters, ``params`` (4,) in the order of

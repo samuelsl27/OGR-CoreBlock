@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The codes of a failure mode and of a definition of the factor of safety (spec 006, RF-5, RF-13).
 
 The core has no interface texts (AGENTS.md, rule 2): the interface translates these codes, with

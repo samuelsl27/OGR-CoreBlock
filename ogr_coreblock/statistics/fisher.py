@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Random orientations of planes (spec 010, RF-8, RF-9): the Fisher distribution about a mean
 orientation, and the planes of a dip and a dip direction sampled apart. Angles in degrees, planes with
 the convention of spec 002 (x East, y North, z up; dip in [0°, 90°], dip direction in [0°, 360°))."""

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The blocks of the 3D view as one mesh, and what the view asks of it with numbers only (spec 015):
 where each block is when separated (RF-8, RF-9), which block a line of sight meets (RF-10, RF-11),
 what to frame (RF-6) and where the labels go (RF-2). No Qt and no VTK here.

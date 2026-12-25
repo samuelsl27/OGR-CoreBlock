@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 002: operations on planes and lines (RF-11 to RF-17, RF-21).
 
 The external reference cases are in ``test_orientation_validation.py``; here are the closed-form

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What a program gives the 3D view and the options of the view (spec 015). No Qt and no VTK here.
 
 Coordinates in metres in the global axes x East, y North, z up (spec 002); azimuths in degrees,

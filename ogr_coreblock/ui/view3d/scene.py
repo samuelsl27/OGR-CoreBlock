@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The VTK side of the 3D view (spec 015): the actors of a view's data, painted off screen into an
 array of pixels that Qt paints (plan: «VTK pinta fuera de pantalla y Qt pinta la imagen»). No Qt here.
 

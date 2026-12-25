@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001, change of 2026-12-14: the runner deletes each window with what it owns (RF-15, RF-52).
 
 OGR SupraBlock saw a process die now and then when the cleanup between tests deleted the menu of a

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The convention of the block suite and the conversions to and from it (spec 002, RF-1 to RF-10,
 RF-22, RF-23).
 

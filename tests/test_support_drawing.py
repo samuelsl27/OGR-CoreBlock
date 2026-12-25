@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 008, change of 2026-12-23: the force diagram of a bolt and the mark of its joint in space (RF-24 to
 RF-26), against closed forms: the diagrams of RF-4 and RF-6 and plane geometry."""
 

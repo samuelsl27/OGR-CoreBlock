@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015: the canvas of the 3D view — its panels and what is drawn over the picture (RF-2, RF-4,
 RF-5, RF-15, RF-18) and the mouse and the keyboard (RF-4, RF-7, RF-9 to RF-11, RF-20).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 002, «Validación numérica»: every calculation against an EXTERNAL reference (AGENTS.md,
 rule 1). Each test names its source; the material is in ``../Referencias/`` and in the
 ``Referencias/`` of the two programs (not published).

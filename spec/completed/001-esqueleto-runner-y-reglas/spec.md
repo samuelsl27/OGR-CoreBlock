@@ -297,9 +297,10 @@ Licencia y versiones:
 
 - **RF-23** (ubicuo): EL SISTEMA empezará cada archivo Python versionado, y cada archivo YAML de la
   integración continua, con estas dos líneas, y un test lo comprobará (decisión S-3 del 2026-12-06;
+  sin la universidad desde el cambio del 2026-12-25;
   la regla 4 de `AGENTS.md` se corrige para mostrarlas):
   `# SPDX-License-Identifier: AGPL-3.0-or-later`
-  `# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena`
+  `# Copyright (C) 2026 Samuel Sáez López`
 - **RF-24** (ubicuo): EL SISTEMA publicará cada versión como una etiqueta `vX.Y.Z` con su entrada
   en el registro de cambios (`CHANGELOG.md`), que dirá si rompe la interfaz pública (mientras X sea 0, un cambio que
   rompe sube Y; uno que no rompe sube Z).
@@ -627,6 +628,20 @@ testear. En esa versión corregimos».]
     hasta 15 min a un trabajo que no dice nada, y un fallo de verdad se confundía con uno sin máquina.
   - macOS solo en las etiquetas `v*`: una etiqueta del núcleo no es una versión con instalador, y un fallo
     allí llegaría con la versión ya publicada.
+
+## Cambio 2026-12-25: la cabecera nombra solo al autor (RF-23)
+
+[DECIDIDO 2026-12-25, propietaria: «Sí, en todo»: la línea de copyright pasa a
+`# Copyright (C) 2026 Samuel Sáez López` en todos los archivos de la suite.]
+
+- **Por qué.** La cabecera ponía a la universidad detrás del autor, como si fuera titular o institución
+  del programa. La universidad es solo donde se hace el doctorado y no tiene otra vinculación con la suite.
+- **RF-23** y la regla 4 de `AGENTS.md` cambian la segunda línea; la primera, no. `testing.header.COPYRIGHT`
+  da el texto nuevo; la función `header_problems` y lo que comprueba siguen igual (RF-43, RF-44).
+- Igual en `LICENSE` (solo el aviso de copyright del final), los README y la cita. El doctorado se sigue
+  diciendo en el equipo de los README.
+- **Los programas** cambian sus cabeceras en el mismo commit en que fijan la versión que lleve esto; antes
+  o después, su test de la cabecera falla.
 
 ## Dudas abiertas
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018: the program of the tests of the watch, which opens a pool and dies as a scenario says.
 
 Run as ``python _parent_program.py <scenario> <folder>``. It opens a pool of two processes started with

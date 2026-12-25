@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The project format of the stereonet program, versions 7 and 8 (spec 011, RF-1–RF-4, RF-6, RF-7, RF-14).
 
 There is no public description of the format: this reads what the 37 sample files of versions 8.002 to

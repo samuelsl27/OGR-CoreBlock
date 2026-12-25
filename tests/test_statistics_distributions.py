@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 010: the distributions of ``ogr_coreblock.statistics`` and the results of the spec (RF-1–RF-7,
 RF-21, RF-22)."""
 

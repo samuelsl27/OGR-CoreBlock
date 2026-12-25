@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018: the watch of the program in the processes of a pool, what is tested without a pool.
 
 What the processes of a pool do when their parent dies is in ``test_processes_end.py``, with a program

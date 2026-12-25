@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the calculations of spec 007 return (RF-7, RF-10, RF-15, RF-16, RF-18).
 
 Every result is a named tuple of arrays whose first dimension is the number of cases N, with

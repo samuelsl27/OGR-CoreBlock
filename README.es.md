@@ -606,9 +606,8 @@ Ambiental*.
 **Prof. Emilio Trigueros Tornero**: director académico de la investigación
 doctoral en la UPCT y colaborador en la dirección científica del proyecto.
 
-Colaboradores: **Universidad Politécnica de Cartagena** (marco académico) e
-**IMGA S.L.P.**, Ingeniería Minera, Geológica y Ambiental (colaborador
-profesional).
+Colaborador profesional: **IMGA S.L.P.**, Ingeniería Minera, Geológica y
+Ambiental.
 
 ---
 
@@ -622,7 +621,7 @@ profesional).
   year    = {2026},
   version = {0.1.7},
   url     = {https://github.com/samuelsl27/OGR-CoreBlock},
-  note    = {Universidad Politécnica de Cartagena. AGPL-3.0-or-later}
+  note    = {AGPL-3.0-or-later}
 }
 ```
 
@@ -632,7 +631,6 @@ profesional).
 
 **[opengeorock.org](https://opengeorock.org)**
 
-© 2026 Samuel Sáez López, Universidad Politécnica de Cartagena ·
-AGPL-3.0-or-later
+© 2026 Samuel Sáez López · AGPL-3.0-or-later
 
 </div>

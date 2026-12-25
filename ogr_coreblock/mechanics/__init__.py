@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The equilibrium of a rigid block (spec 006).
 
 Given the faces a block may rest on, with their outward normals (as spec 004 gives them), areas and

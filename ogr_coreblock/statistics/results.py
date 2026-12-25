@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the calculations of specs 010 and 011 return (spec 010, RF-7, RF-8, RF-14–RF-22; spec 011,
 RF-8–RF-10).
 

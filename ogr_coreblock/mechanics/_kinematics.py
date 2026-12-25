@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """How a rigid block moves and the normal forces on its faces (spec 006, RF-4 to RF-7, RF-16).
 
 Private: arrays already validated, with the INWARD unit normals n̂ᵢ of the manuals ``(N, m, 3)``

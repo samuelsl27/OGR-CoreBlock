@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 003: the stereographic projection, geometry only (RF-1 to RF-18).
 
 The external reference cases are in ``test_stereonet_validation.py``; here are the closed-form

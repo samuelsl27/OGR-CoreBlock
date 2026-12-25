@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015: the blocks of the 3D view as one mesh — separation and drag (RF-8, RF-9), what the mouse
 picks (RF-10, RF-11) and where the labels go (RF-2). No Qt and no OpenGL here."""
 

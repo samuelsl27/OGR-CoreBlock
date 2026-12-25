@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011, change of 2026-12-24: the results file that version 9 of the stereonet program exports
 (RF-16–RF-19), on synthetic files that the tests write, with a BSON encoder of their own (bsonspec.org)."""
 

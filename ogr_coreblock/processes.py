@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The processes of a pool of calculation end with the program that made them (spec 018).
 
 OGR SupraBlock and OGR InfraBlock split their probabilistic calculations among the processes of a

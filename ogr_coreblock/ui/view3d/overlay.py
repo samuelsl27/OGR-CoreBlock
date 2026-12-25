@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What Qt paints over the picture of VTK in each panel of the 3D view (spec 015): the axes, the north
 arrow and the view cube (RF-4), the labels of the blocks (RF-2), the name of the panel (RF-5) and the
 messages (RF-15, RF-18), with the fonts and the colours of the theme and every text through ``tr()``

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The MCP server of a program: one tool per operation of its table, made from the operation (spec
 017, RF-32 to RF-45, RF-55).
 

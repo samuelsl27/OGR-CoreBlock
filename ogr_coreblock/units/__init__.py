@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Units of the user (spec 012): the quantities, the six systems of the reference programs, the
 conversion between them and the internal units, and how a value is written with its unit.
 

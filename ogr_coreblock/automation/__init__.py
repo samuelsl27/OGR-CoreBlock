@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The automation that OGR SupraBlock and OGR InfraBlock share (spec 017).
 
 What lets an agent drive a program of Block, written once for both: the messages as a code and

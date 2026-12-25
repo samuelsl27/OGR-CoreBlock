@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, T1: the data of the common editors, without Qt.
 
 RF-1 (units), RF-4 (values, not the program's objects), RF-7 (pasting), RF-10 and RF-13 (properties

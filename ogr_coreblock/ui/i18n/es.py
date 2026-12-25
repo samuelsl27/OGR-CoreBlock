@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the texts of ``ogr_coreblock.ui`` (rule 2 of AGENTS.md): {English key: Spanish}."""
 
 ES: dict[str, str] = {

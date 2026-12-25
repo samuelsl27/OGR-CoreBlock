@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Batches: how every calculation of the core takes and gives its cases (AGENTS.md, rule 3).
 
 Spec 002 (RF-7, RF-20) and plan 002: a calculation takes arrays whose first dimension is the

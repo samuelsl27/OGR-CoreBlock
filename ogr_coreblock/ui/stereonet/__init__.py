@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The stereonet widget shared by OGR SupraBlock and OGR InfraBlock (spec 014).
 
 The program builds a :class:`StereonetData` with its planes, intersections, lines, cones, clouds of

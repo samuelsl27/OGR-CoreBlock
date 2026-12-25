@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What an import of joints gives (spec 011, RF-11–RF-14).
 
 A :class:`JointImport` holds every pole read, with its plane, set, quantity, Terzaghi weight,

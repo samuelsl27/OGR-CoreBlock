@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 008: support against external references («Validación numérica»; AGENTS.md, rule 1).
 
 Each test says its source and its tolerance, fixed by the digits the source prints. The reference

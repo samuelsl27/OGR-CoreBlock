@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Why a datum of an editor is refused, in words of the active language (spec 016, RF-2, RF-7, RF-15,
 RF-19, RF-21).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015, change of 2026-12-11: the numbers of the rulers of the orthogonal panels (RF-32). Numbers
 only: no Qt and no OpenGL here. The coordinate of an edge is checked against ``project`` (itself checked
 against VTK in ``test_ui_view3d_scene.py``) and against closed forms."""

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The three strength models of a joint and their parameters (spec 005, RF-1–RF-5, RF-16, RF-18).
 
 A joint property is three arrays (plan 005, «Decisiones»): the model of each case (a
