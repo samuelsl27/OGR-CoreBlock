@@ -10,6 +10,23 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.31 — 2026-12-25 — compatible
+
+Compatible: ningún nombre cambia ni desaparece, pero **cambia lo que hace el ratón** en la vista 3D de los dos programas.
+
+- **El giro vertical de la vista 3D sigue al cursor** (spec 015, RF-7), como ya hacía el horizontal: arrastrar hacia abajo
+  levanta el ojo y enseña la escena desde arriba, y arrastrar hacia arriba lo baja. Antes iba al revés. No cambian la
+  velocidad, el giro horizontal, los topes, el desplazamiento ni la rueda. Un programa no tiene que cambiar nada, salvo un
+  test o una ayuda suya que diga el sentido anterior.
+
+Probada el 2026-12-25, con el equipo ocupado por otros trabajos:
+
+- **Este repositorio:** en serie, con los 38 de tiempos, 1371 pasados y 1 fallo, el tiempo de la regla 9 (3,39 s, con 3 s
+  de tope), que ya fallaba al publicar la `v0.1.30`.
+- **OGR SupraBlock** en `afcffcf`, con el núcleo del commit de la versión (`--dev-core`, sin tiempos, en una copia aparte):
+  1855 pasados, 0 fallos.
+- **OGR InfraBlock** en `6a6e7ca`, igual: 1591 pasados y 1 fallo, el test que pide cambiar la `v0.1.28`.
+
 ## v0.1.30 — 2026-12-25 — compatible
 
 Compatible: ningún nombre cambia ni desaparece y, con las opciones por defecto, el dibujo es el de antes. Una petición de

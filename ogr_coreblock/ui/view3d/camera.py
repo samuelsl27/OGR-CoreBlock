@@ -280,26 +280,26 @@ def _rotate(v: np.ndarray, axis: np.ndarray, angle: float) -> np.ndarray:
 
 
 def orbit(camera: Camera, dx: float, dy: float, degrees_per_pixel: float = DEGREES_PER_PIXEL) -> Camera:
-    """The camera turned as a turntable about its focal point (RF-7): the cursor's sideways move
-    ``dx`` turns it about the vertical, so the near side of the scene follows the cursor; its move
-    ``dy`` (down positive) turns it about the horizontal of the screen, up raising the eye. The top of
-    the screen never points down: looking straight down is where it stops."""
+    """The camera turned as a turntable about its focal point (RF-7), the near side of the scene
+    following the cursor both ways: its sideways move ``dx`` turns it about the vertical; its move
+    ``dy`` (down positive) turns it about the horizontal of the screen, down raising the eye. The top of
+    the screen never points down: it stops looking straight down, or straight up from below."""
 
     out = camera.copy()
     out.view = "free"
     azimuth = math.radians(-dx * degrees_per_pixel)
     out.direction = _rotate(out.direction, _Z, azimuth)
     out.up = _rotate(out.up, _Z, azimuth)
-    elevation = math.radians(-dy * degrees_per_pixel)
+    tilt = math.radians(-dy * degrees_per_pixel)  # about the right: positive turns the view up
     right = np.cross(out.direction, out.up)
 
     def turned(angle):
         return _rotate(out.direction, right, angle), _rotate(out.up, right, angle)
 
-    # the eye rises when the view turns down: a positive angle about the right turns the view up
-    d, up = turned(-elevation)
+    # the eye rises when the view turns down (change of 2026-12-25 (2): dragging down raises it)
+    d, up = turned(tilt)
     if up[2] < 0.0:
-        low, high = 0.0, -elevation
+        low, high = 0.0, tilt
         for _ in range(60):  # the largest turn that keeps the top of the screen upright
             mid = (low + high) / 2.0
             if turned(mid)[1][2] >= 0.0:

@@ -89,26 +89,39 @@ def test_fitting_keeps_the_direction_and_leaves_a_tenth_round_everything():
 def test_turning_keeps_up_up_and_never_turns_the_picture_over():
     from ogr_coreblock.ui.view3d.camera import orbit, project, standard
 
+    # the near side of the scene follows the cursor, sideways and up and down (change of 2026-12-25 (2))
+    for view in ("front", "perspective"):
+        camera = standard(view, 0.0, BOX, 640, 480)
+        near = camera.focal - camera.direction * 1.0
+        before = project(camera, near[None], 640, 480)[0][0]
+        for dx, dy in ((20, 0), (-20, 0), (0, 20), (0, -20)):
+            moved = project(orbit(camera, dx, dy), near[None], 640, 480)[0][0] - before
+            along, across = (moved[0], moved[1]) if dx else (moved[1], moved[0])
+            assert along * (dx or dy) > 0.0 and abs(across) < abs(along), (view, dx, dy, moved)
     camera = standard("front", 0.0, BOX, 640, 480)
-    # dragging right: the near side of the scene follows the cursor
-    near = camera.focal - camera.direction * 1.0 + np.array([0.0, 0.0, 0.0])
-    before = project(camera, near[None], 640, 480)[0][0, 0]
-    after = project(orbit(camera, 20, 0), near[None], 640, 480)[0][0, 0]
-    assert after > before
-    # dragging up: the camera rises and looks down
-    assert orbit(camera, 0, -30).direction[2] < 0.0
-    # up and up: it stops at the plan, looking straight down, with the screen still upright
-    high = camera
-    for _ in range(100):
-        high = orbit(high, 0, -50)
-        assert high.up[2] >= -1e-12
-        assert np.isclose(np.linalg.norm(high.direction), 1.0) and abs(np.dot(high.direction, high.up)) < 1e-12
+    # dragging down: the eye rises and looks down; dragging up, the other way
+    assert orbit(camera, 0, 30).direction[2] < 0.0 < orbit(camera, 0, -30).direction[2]
+
+    def dragged(dy):
+        out = camera
+        for _ in range(100):
+            out = orbit(out, 0, dy)
+            assert out.up[2] >= -1e-12
+            assert np.isclose(np.linalg.norm(out.direction), 1.0) and abs(np.dot(out.direction, out.up)) < 1e-12
+        return out
+
+    # down and down: it stops at the plan, looking straight down, with the screen still upright
+    high = dragged(50)
     assert high.direction[2] < -1.0 + 1e-9
+    # up and up: it stops looking straight up from below
+    low = dragged(-50)
+    assert low.direction[2] > 1.0 - 1e-9
     # from the plan, turning sideways turns about the vertical
     turned = orbit(high, 40, 0)
     assert turned.direction[2] < -1.0 + 1e-9 and not np.allclose(turned.up, high.up)
-    # and down again
-    assert orbit(high, 0, 50).direction[2] > high.direction[2]
+    # and back from each stop
+    assert orbit(high, 0, -50).direction[2] > high.direction[2]
+    assert orbit(low, 0, 50).direction[2] < low.direction[2]
 
 
 def test_panning_keeps_the_point_under_the_cursor_and_the_wheel_zooms():

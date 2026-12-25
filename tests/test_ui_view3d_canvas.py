@@ -209,6 +209,13 @@ def test_dragging_off_a_block_turns_the_view_and_the_middle_button_pans():
         mouse(canvas, "move", (70, 380))
         mouse(canvas, "release", (70, 380))
         assert canvas.camera().same(orbit(before, 50, 0)) and len(canvas.history()) == 1
+        # down the screen: the eye rises (RF-7, change of 2026-12-25 (2))
+        before = canvas.camera().copy()
+        mouse(canvas, "press", (20, 340))
+        mouse(canvas, "move", (20, 380))
+        assert canvas.camera().position[2] > before.position[2]
+        mouse(canvas, "release", (20, 380))
+        assert canvas.previous_view() and canvas.camera().same(before)
         before = canvas.camera().copy()
         mouse(canvas, "press", (20, 380), Qt.MiddleButton)
         mouse(canvas, "move", (40, 370), Qt.MiddleButton)
