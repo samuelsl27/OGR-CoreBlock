@@ -609,3 +609,13 @@ A `test_ui_view3d_wireframe.py`.
 
 Por defecto, comparado a mano con el paquete de la `v0.1.29`: un bloque con contexto, flecha y campo por caras y por
 vértices, en tres vistas, con cuatro juegos de opciones de antes y con selección y sin ella, da la misma imagen byte a byte.
+
+Suites (2026-12-25, con el procesador ocupado entre el 75 y el 100 % por otros trabajos):
+
+- **Este repositorio**, entera y en paralelo: 1370 pasados y 1 fallo, el tiempo de la regla 9 (3,20 s, con 3 s de tope), que
+  ya fallaba al publicar la `v0.1.29`. En la pasada anterior falló también un tiempo de la spec 004 (37 ms, con 35 de tope).
+  Tiempo de procesador de la regla 9, medido a solas: de 2,8 a 3,0 s en la rama y de 2,7 a 3,2 s en `main`.
+- **OGR SupraBlock** en `9d76cee`, con este árbol (`--dev-core`, sin tiempos, en una copia aparte): 1844 pasados, 0 fallos.
+- **OGR InfraBlock** en `f069658`, igual: 1587 pasados y 3 fallos, los tres también con el núcleo de `main`: un test que espera
+  que no se lean las juntas de la versión 7 (se leen desde la `v0.1.28`; el programa fija la `v0.1.27`) y dos que comparan la
+  versión del programa con la instalada en su entorno.
