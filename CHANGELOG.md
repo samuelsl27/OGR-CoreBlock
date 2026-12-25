@@ -29,6 +29,14 @@ OGR SupraBlock (su R02-28).
   a los contornos (Turbo, Magma, Plasma, Cividis y Batlow), el intervalo por su tamaño y una tabla de colores propia.
   OGR InfraBlock puede quitar su `gui/text_buttons.py` (§4 del changelog de OGR-GUI `v0.2.9`); OGR SupraBlock, nada.
 
+Probada el 2026-12-25, con `ogr-gui` `v0.2.11` y el equipo ocupado por otros trabajos:
+
+- **Este repositorio:** en serie, con los 38 de tiempos, 1370 pasados y 1 fallo, el tiempo de la regla 9 (3,29 s, con 3 s
+  de tope), que ya fallaba al publicar la `v0.1.29`.
+- **OGR SupraBlock** en `0882e2e`, con el núcleo del commit de la versión (`--dev-core`, sin tiempos, en una copia aparte):
+  1848 pasados, 0 fallos.
+- **OGR InfraBlock** en `6a6e7ca`, igual: 1592 pasados y 1 fallo, el test que pide cambiar la `v0.1.28`.
+
 ## v0.1.29 — 2026-12-24 — compatible
 
 Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado.

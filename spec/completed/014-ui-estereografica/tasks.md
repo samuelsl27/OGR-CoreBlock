@@ -207,3 +207,5 @@ Suites (2026-12-25, con el procesador ocupado entre el 75 y el 100 % por otros t
 - **OGR InfraBlock** en `f069658`, igual: 1587 pasados y 3 fallos, los tres también con el núcleo de `main`: un test que espera
   que no se lean las juntas de la versión 7 (se leen desde la `v0.1.28`; el programa fija la `v0.1.27`) y dos que comparan la
   versión del programa con la instalada en su entorno.
+
+Publicado en la `v0.1.30` (2026-12-25), con `ogr-gui` `v0.2.11`; sus suites, en `CHANGELOG.md`.
