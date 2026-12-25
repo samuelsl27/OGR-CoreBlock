@@ -151,6 +151,13 @@ def draw_symbol(painter: QPainter, kind: str, x: float, y: float, size: float) -
         painter.drawLine(QPointF(x, y - h), QPointF(x, y + h))
 
 
+def ring_radius(size: float) -> float:
+    """The radius of the ring of a failure round a symbol of ``size`` px: 3 px beyond its sides, and beyond
+    the corners of a square (change of 2026-12-25, RF-24)."""
+
+    return max(size / 2.0 + 3.0, size / np.sqrt(2.0) + 1.5)
+
+
 class StereonetCanvas(QWidget):
     """The net itself (RF-1 to RF-6, RF-10, RF-11, RF-13 to RF-16, RF-21)."""
 
@@ -311,24 +318,38 @@ class StereonetCanvas(QWidget):
 
     def legend_rows(self) -> dict:
         """What the legend says: the planes (name, colour, failures, dip, dip direction), the sets
-        and the symbols in use."""
+        and the symbols in use (kind, text, size in px), as the net draws them (RF-23)."""
 
         data, options = self._data, self._options
         planes = [(p.name, p.colour, p.style, list(p.failures), p.dip, p.dip_direction) for p in data.planes]
         families = [(f.name, f.colour) for f in data.families]
         symbols = []
         if data.planes and options.show_poles and any(p.show_pole for p in data.planes):
-            symbols.append(("square", tr("Pole")))
+            symbols.append((options.pole_symbol, tr("Pole"), options.pole_size))
         if data.intersections and options.show_intersections:
-            for kind in dict.fromkeys(i.symbol for i in data.intersections):
-                symbols.append((kind, tr("Intersection")))
+            for kind in dict.fromkeys(self.intersection_symbol(i) for i in data.intersections):
+                symbols.append((kind, tr("Intersection"), options.intersection_size))
         for kind in dict.fromkeys(ln.symbol for ln in data.lines):
-            symbols.append((kind, tr("Line")))
+            symbols.append((kind, tr("Line"), SYMBOL_SIZE))
         failed = any(p.failed for p in data.planes) or any(i.failed for i in data.intersections) \
             or any(ln.failed for ln in data.lines)
         if failed and self.failures_shown():
-            symbols.append(("ring", tr("Failure")))
+            symbols.append(("ring", tr("Failure"), SYMBOL_SIZE))
         return {"planes": planes, "families": families, "symbols": symbols}
+
+    def intersection_symbol(self, item) -> str:
+        """The symbol an intersection is drawn with: that of the options if they choose one, or its own
+        (change of 2026-12-25, RF-23)."""
+
+        return self._options.intersection_symbol or item.symbol
+
+    @staticmethod
+    def _symbol_room(rows: dict, line: float) -> tuple:
+        """(width of the column of the symbols, height of each of their rows) in the legend: those of
+        always, wider and taller only for a symbol that does not fit (RF-24)."""
+
+        sizes = [size for _kind, _text, size in rows["symbols"]]
+        return max([12.0, *sizes]), [max(line, size + 4.0) for size in sizes]
 
     def _legend_columns(self) -> list:
         rows = self.legend_rows()
@@ -368,13 +389,16 @@ class StereonetCanvas(QWidget):
             height += bm.height() + 4.0 + row
             for plane in rows["planes"]:
                 height += row * max(1, len(plane[3]))
-        sections = ((tr("Joint sets"), [name for name, _colour in rows["families"]]),
-                    (tr("Symbols"), [text for _kind, text in rows["symbols"]]))
-        for title, texts in sections:
+        column, heights = self._symbol_room(rows, line)
+        sections = ((tr("Joint sets"), [name for name, _colour in rows["families"]], 12.0,
+                     [line] * len(rows["families"])),
+                    (tr("Symbols"), [text for _kind, text, _size in rows["symbols"]], column, heights))
+        for title, texts, mark, lines in sections:
             if texts:
                 height += bm.height() + 6.0
-                width = max(width, bm.horizontalAdvance(title), *(30.0 + fm.horizontalAdvance(t) for t in texts))
-                height += line * len(texts)
+                width = max(width, bm.horizontalAdvance(title),
+                            *(mark + 18.0 + fm.horizontalAdvance(t) for t in texts))
+                height += sum(lines)
         return width + 2.0 * pad, height + pad
 
     def _draw_legend(self, painter: QPainter, rect: QRectF, ink: QColor, background: QColor, failure: QColor) -> None:
@@ -441,20 +465,22 @@ class StereonetCanvas(QWidget):
             y += 2.0
             title(tr("Symbols"))
             painter.setFont(font)
-            for kind, text in rows["symbols"]:
-                cx, cy = x0 + 6.0, y + line / 2.0
+            column, heights = self._symbol_room(rows, line)
+            for (kind, text, size), row in zip(rows["symbols"], heights):
+                cx, cy = x0 + column / 2.0, y + row / 2.0
                 if kind == "ring":
                     painter.setPen(QPen(failure, 2.0))
                     painter.setBrush(Qt.NoBrush)
-                    painter.drawEllipse(QPointF(cx, cy), SYMBOL_SIZE / 2.0 + 3.0, SYMBOL_SIZE / 2.0 + 3.0)
+                    painter.drawEllipse(QPointF(cx, cy), ring_radius(size), ring_radius(size))
                 else:
                     painter.setPen(QPen(ink, 1.2))
                     painter.setBrush(background)
-                    draw_symbol(painter, kind, cx, cy, SYMBOL_SIZE)
+                    draw_symbol(painter, kind, cx, cy, size)
                     painter.setBrush(Qt.NoBrush)
                 painter.setPen(ink)
-                painter.drawText(QRectF(x0 + 22.0, y, rect.width(), line), Qt.AlignVCenter | Qt.AlignLeft, text)
-                y += line
+                painter.drawText(QRectF(x0 + column + 10.0, y, rect.width(), row), Qt.AlignVCenter | Qt.AlignLeft,
+                                 text)
+                y += row
         painter.restore()
 
     # ------------------------------------------------------------ painting
@@ -526,13 +552,17 @@ class StereonetCanvas(QWidget):
             poles = self.to_pixels(scene.poles, layout)
             for k, plane in enumerate(data.planes):
                 if plane.show_pole:
-                    self._point(painter, "square", poles[k], _colour(plane.colour, ink),
-                                _colour(scene.pole_fills[k], ink), show_failures and plane.failed, failure)
+                    fill = _colour(scene.pole_fills[k], ink)
+                    # a cross has no inside to fill with the colour of the set: its strokes take it (RF-23)
+                    border = fill if options.pole_symbol in ("cross", "plus") else _colour(plane.colour, ink)
+                    self._point(painter, options.pole_symbol, poles[k], border, fill,
+                                show_failures and plane.failed, failure, options.pole_size)
         if options.show_intersections:
             crossing = self.to_pixels(scene.intersection_points, layout)
             for k, item in enumerate(data.intersections):
                 colour = _colour(item.colour, ink)
-                self._point(painter, item.symbol, crossing[k], colour, colour, show_failures and item.failed, failure)
+                self._point(painter, self.intersection_symbol(item), crossing[k], colour, colour,
+                            show_failures and item.failed, failure, options.intersection_size)
         points = self.to_pixels(scene.line_points, layout)
         for k, line in enumerate(data.lines):
             colour = _colour(line.colour, ink)
@@ -568,15 +598,16 @@ class StereonetCanvas(QWidget):
             obstacles.append((lr.x(), lr.y(), lr.width(), lr.height()))
 
         # the symbols drawn are obstacles too: a label never covers a pole or an intersection
-        half = SYMBOL_SIZE / 2.0 + 1.0  # less than the gap of a label to its anchor: a label sits beside its own
-        drawn = [points]
+        drawn = [(points, SYMBOL_SIZE)]
         if options.show_poles:
-            drawn.append(self.to_pixels(scene.poles, layout)[[p.show_pole for p in data.planes]])
+            drawn.append((self.to_pixels(scene.poles, layout)[[p.show_pole for p in data.planes]], options.pole_size))
         if options.show_intersections:
-            drawn.append(self.to_pixels(scene.intersection_points, layout))
-        for x, y in np.concatenate(drawn).tolist() if drawn else []:
-            if np.isfinite(x) and np.isfinite(y):
-                obstacles.append((x - half, y - half, 2.0 * half, 2.0 * half))
+            drawn.append((self.to_pixels(scene.intersection_points, layout), options.intersection_size))
+        for where, size in drawn:
+            half = size / 2.0 + 1.0  # at 7 px, less than the gap of a label to its anchor: it sits beside its own
+            for x, y in where.tolist():
+                if np.isfinite(x) and np.isfinite(y):
+                    obstacles.append((x - half, y - half, 2.0 * half, 2.0 * half))
         self._draw_labels(painter, layout, rect, anchors, points, obstacles, fm, ink, background)
 
         if data.is_empty():  # RF-21
@@ -587,20 +618,28 @@ class StereonetCanvas(QWidget):
             self._draw_legend(painter, layout.legend_rect, ink, background, failure)
         painter.restore()
 
-    def _ring(self, painter: QPainter, failure: QColor, x: float, y: float) -> None:
+    def _ring(self, painter: QPainter, failure: QColor, x: float, y: float, size: float = SYMBOL_SIZE) -> None:
         painter.setPen(QPen(failure, 2.0))
         painter.setBrush(Qt.NoBrush)
-        painter.drawEllipse(QPointF(x, y), SYMBOL_SIZE / 2.0 + 3.0, SYMBOL_SIZE / 2.0 + 3.0)
+        painter.drawEllipse(QPointF(x, y), ring_radius(size), ring_radius(size))
 
-    def _point(self, painter, kind, xy, border: QColor, fill: QColor, failed: bool, failure: QColor) -> None:
+    def _point(self, painter, kind, xy, border: QColor, fill: QColor, failed: bool, failure: QColor,
+               size: float = SYMBOL_SIZE) -> None:
         x, y = xy
         if not (np.isfinite(x) and np.isfinite(y)):
             return
         painter.setPen(QPen(border, 1.5))
         painter.setBrush(QBrush(failure if failed else fill))
-        draw_symbol(painter, kind, x, y, SYMBOL_SIZE)
+        draw_symbol(painter, kind, x, y, size)
         if failed:  # never the colour alone (B4): a ring too
-            self._ring(painter, failure, x, y)
+            self._ring(painter, failure, x, y, size)
+
+    def _largest_symbol(self) -> float:
+        """The size of the largest symbol the net draws now, in px (RF-24)."""
+
+        o = self._options
+        return max(SYMBOL_SIZE, o.pole_size if o.show_poles else 0.0,
+                   o.intersection_size if o.show_intersections else 0.0)
 
     def label_places(self, layout: Layout, rect: QRectF, anchors, points, obstacles, fm) -> list:
         """(text, colour, rect) of each label that fits: the planes' then the named lines' (RF-2, RF-3)."""
@@ -625,7 +664,7 @@ class StereonetCanvas(QWidget):
         short = [(fm.horizontalAdvance(t) + 2.0, fm.height()) for t in shorts]
         area = (rect.left(), rect.top(), rect.width(), rect.height())
         placed = place_labels(np.array(where), size, short, (layout.centre.x(), layout.centre.y()), area, obstacles,
-                              gap=SYMBOL_SIZE / 2.0 + 3.0)
+                              gap=SYMBOL_SIZE / 2.0 + 3.0, far_gap=self._largest_symbol() / 2.0 + 3.0)
         out = []
         for found, text, short_text, colour in zip(placed, texts, shorts, colours):
             if found is not None:
@@ -665,22 +704,26 @@ class StereonetCanvas(QWidget):
         p = np.array([pos.x(), pos.y()])
         best = None
 
-        def consider(points, kinds):
+        def consider(points, kinds, size):
             nonlocal best
             if len(points) == 0:
                 return
-            px = self.to_pixels(points, layout)
-            distance = np.hypot(*(px - p).T)
-            distance = np.where(np.isfinite(distance), distance, np.inf)
+            away = self.to_pixels(points, layout) - p
+            distance = np.hypot(*away.T)
+            # within reach of its centre, or anywhere in the box of a symbol larger than that (RF-24)
+            inside = (distance <= HIT_TOLERANCE) | (np.abs(away).max(axis=1) <= size / 2.0)
+            distance = np.where(np.isfinite(distance) & inside, distance, np.inf)
             k = int(np.argmin(distance))
-            if distance[k] <= HIT_TOLERANCE and (best is None or distance[k] < best[0]) and kinds[k] is not None:
+            if np.isfinite(distance[k]) and (best is None or distance[k] < best[0]) and kinds[k] is not None:
                 best = (float(distance[k]), kinds[k])
 
         if options.show_poles:
-            consider(scene.poles, [("pole", pl.key) if pl.show_pole else None for pl in data.planes])
+            consider(scene.poles, [("pole", pl.key) if pl.show_pole else None for pl in data.planes],
+                     options.pole_size)
         if options.show_intersections:
-            consider(scene.intersection_points, [("intersection", i.key) for i in data.intersections])
-        consider(scene.line_points, [("line", ln.key) for ln in data.lines])
+            consider(scene.intersection_points, [("intersection", i.key) for i in data.intersections],
+                     options.intersection_size)
+        consider(scene.line_points, [("line", ln.key) for ln in data.lines], SYMBOL_SIZE)
         if best is not None:
             return best[1]
         if options.show_planes and len(scene.plane_curves):

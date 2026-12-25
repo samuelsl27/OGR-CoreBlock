@@ -30,6 +30,9 @@ widget usa lo que ya trae (`tr()`, `add_translations`, temas y `theme_color`, `N
 
 La necesitan (dependencia dura): I-004, I-011, S-010 (roadmap de Block; coincide con esta tabla).
 
+Última reevaluación: 2026-12-25, para el cambio del mismo día (contra `ui/stereonet/` en la `v0.1.29` y cómo dan sus
+intersecciones los dos programas): C-003 sigue hecha; no necesita nada nuevo de OGR-GUI. La anterior:
+
 Última reevaluación: 2026-12-18, para el cambio del 2026-12-18 (contra `ui/stereonet/canvas.py` en la `v0.1.17`:
 `_draw_labels`, `label_places` y `render_into`, y cómo pinta la red OGR SupraBlock con su R01-24); su dependencia
 sigue hecha y no necesita nada nuevo de OGR-GUI. La anterior, 2026-12-07 (`/sdd-clarify` contra C-003, hecha —`project`, `unproject`,
@@ -312,6 +315,47 @@ Validación: con la letra de Windows, en los dos temas, a 800 × 800 px, diez pl
 cuyos círculos cruzan los rótulos de los otros; los píxeles a un paso (arriba, abajo, a los lados) de la tinta de
 las letras por los que la misma red sin rótulos tiene un círculo son todos del fondo (sin el halo, los 247 del tema
 claro y los 230 del oscuro son del color del círculo).
+
+## Cambio 2026-12-25: forma y tamaño de los símbolos (RF-23 a RF-25)
+
+[PEDIDO 2026-12-24 por OGR SupraBlock (su R02-28), en
+`../../Promps/2026_12_24_suprablock_pide_coreblock_simbolos_y_alambrico.md`, punto 1; copia a OGR InfraBlock, que usa
+la misma pieza. Confirmado por la propietaria el 2026-12-25.]
+
+El polo es siempre un cuadrado, y todos los símbolos miden 7 px. La forma de una intersección la da el programa
+(`StereoIntersection.symbol`), no el usuario.
+
+- **RF-23** (opcional): DONDE el usuario elija la forma (cuadrado, triángulo, círculo, rombo, aspa o cruz) o el tamaño
+  (de 3 a 20 px) de los polos o de las intersecciones, EL SISTEMA los dibujará así en la red y en la leyenda, en la
+  pantalla y en toda salida (RF-15). Por defecto, el polo es un cuadrado de 7 px y la intersección lleva la forma que
+  le da el programa, a 7 px: el dibujo de antes.
+- **RF-24** (ubicuo): EL SISTEMA ajustará al tamaño elegido lo que depende del símbolo: el anillo de rotura lo rodea
+  entero, un clic en cualquier parte de su caja lo encuentra (y, como antes, a 6 px o menos de su centro), ningún
+  rótulo lo tapa y la fila de la leyenda le deja sitio.
+- **RF-25** (ubicuo): EL SISTEMA ofrecerá la forma y el tamaño en el diálogo de opciones de la estereográfica, y los
+  llevará en las opciones que se escriben y leen como diccionario (RF-9). Unas opciones escritas antes de este cambio
+  se leen con los valores por defecto. Una forma o un tamaño que no se admite es un `ValueError` (RF-20).
+
+Decisiones del cambio:
+
+- **Quién manda en la forma de una intersección: la opción, si el usuario elige una.** Entonces vale para todas. Sin
+  elegir («Automatic» / «Automático», el valor por defecto) manda `StereoIntersection.symbol`, cada una la suya.
+  Descartado: que la opción sea «triangle» por defecto y mande siempre: `StereoIntersection.symbol` dejaría de hacer
+  nada (regla 7) y cambiaría el dibujo de un programa que ya lo use. Descartado: que mande siempre el dato: la opción
+  no haría nada con un programa que lo dé.
+- **Un polo de aspa o de cruz se traza con el color de su familia.** Esas formas no tienen relleno, que es donde va ese
+  color (RF-3). Sin familia, es el del plano, como el borde.
+- **Las líneas no cambian**: ni forma ni tamaño (no se pidió). La fila «Failure» de la leyenda tampoco.
+- **De 3 a 20 px** **[SIN FUENTE]**: con menos no se distinguen las formas; con más, tapan la red de un diálogo.
+- **Un rótulo junto a un símbolo grande** prueba primero su sitio de siempre y luego otro más lejos, para no
+  desaparecer cuando el símbolo cae sobre su ancla.
+- **Solo en el diálogo, no en el menú contextual** (RF-7): son cuatro valores que se eligen una vez.
+- El widget no da hoy ninguna descripción accesible de su dibujo, así que no hay ninguna que cambiar. Los campos nuevos
+  del diálogo sí llevan su nombre accesible.
+- Compatible: cuatro campos nuevos al final de `StereonetOptions`, con valor por defecto.
+
+Validación: con las opciones por defecto, la imagen es idéntica byte a byte a la de la `v0.1.29`; cada forma y cada
+tamaño cambian la red y la leyenda; el área pintada de un cuadrado y de un círculo es la de su fórmula (l² y πd²/4).
 
 ## Dudas abiertas
 

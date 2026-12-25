@@ -12,6 +12,7 @@ layer; a field on the vertices is an actor with a table of the bands of its cont
 from __future__ import annotations
 
 import math
+import weakref
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -31,7 +32,7 @@ from vtkmodules.vtkRenderingCore import (
 
 from ..colours import readable_colour
 from .camera import Camera
-from .mesh import BlockMesh, rgb
+from .mesh import BlockMesh, outline, rgb
 from .model import View3DData, View3DOptions
 
 # VTK's messages go to the error stream, never to a window of their own that waits for the user
@@ -273,6 +274,12 @@ def _flat_cells(polygons) -> np.ndarray:
 CONTEXT_OFFSET = (2.0, 2.0)
 
 
+#: the width of the edges of the chosen block, px (RF-10), and how much wider than the others they are at least
+#: (change of 2026-12-25, RF-46) [SIN FUENTE]
+SELECTION_WIDTH = 4.0
+SELECTION_EXTRA = 2.5
+
+
 def _actor(mesh: pv.PolyData) -> tuple:
     mapper = vtkPolyDataMapper()
     mapper.SetInputData(mesh)
@@ -346,6 +353,8 @@ class Scene:
         self._segment_actors: list = []
         self._segments_dirty = True
         self._segment_actors_in: list = []  # the segment actors the renderers hold
+        # change of 2026-12-25 (RF-45): the outline of each surface, kept while the program keeps the surface
+        self._outlines: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
         self.builds = 0  # how many times every actor was built (the tests see a handle does not)
 
     # ------------------------------------------------------------ state
@@ -386,7 +395,7 @@ class Scene:
         options, data, mesh = self.options, self.data, self.mesh
         visible = self._visible()
         points = mesh.moved(self._offsets) if mesh.count else np.zeros((0, 3))
-        fields = data.fields if options.show_fields else ()
+        fields = data.fields if options.fields_shown else ()
         flat = options.flat_fields and bool(fields)  # RF-43
         vertex_fields = {f.target: f for f in fields if f.at == "vertex"}
         face_fields = {f.target: f for f in fields if f.at == "face"}
@@ -408,7 +417,7 @@ class Scene:
                 faces = np.nonzero(mesh.face_block == b)[0]
                 for f, value in zip(faces, item.values):
                     face_rgb[f] = rgb(item.settings.colour_for(float(value)))
-        if keep.any():
+        if keep.any() and not options.wireframe:  # RF-45: only the edges below
             polys = pv.PolyData(points, faces=mesh.face_cells(keep))
             polys.cell_data["rgb"] = face_rgb[keep]
             actor, mapper = _actor(polys)
@@ -422,13 +431,13 @@ class Scene:
                 self._actors.append((self._field_actor(points[a:z], own, item), False))
 
         # the edges (RF-2) and the selected block's, thick (RF-10)
-        if options.show_edges and len(mesh.edges):
+        if (options.show_edges or options.wireframe) and len(mesh.edges):
             shown = visible[mesh.edge_block]
             if shown.any():
                 lines = pv.PolyData(points, lines=_flat_cells(mesh.edges[shown]))
                 actor, _ = _actor(lines)
                 actor.GetProperty().SetColor(*_unit_rgb(self._look.ink))
-                actor.GetProperty().SetLineWidth(1.5)
+                actor.GetProperty().SetLineWidth(options.edge_width)
                 actor.GetProperty().LightingOff()
                 self._actors.append((actor, False))
         if self._selection in mesh.keys and visible[mesh.index(self._selection)]:
@@ -436,7 +445,7 @@ class Scene:
             lines = pv.PolyData(points, lines=_flat_cells(mesh.edges[mesh.edge_block == b]))
             actor, _ = _actor(lines)
             actor.GetProperty().SetColor(*_unit_rgb(self._look.selection))
-            actor.GetProperty().SetLineWidth(4.0)
+            actor.GetProperty().SetLineWidth(max(SELECTION_WIDTH, options.edge_width + SELECTION_EXTRA))
             actor.GetProperty().LightingOff()
             self._actors.append((actor, False))
 
@@ -445,6 +454,10 @@ class Scene:
             for surface in data.surfaces:
                 item = vertex_fields.get(surface.key)
                 opacity = surface.opacity if surface.opacity is not None else options.opacity
+                if options.wireframe:
+                    if opacity > 0.0:
+                        self._add_outline(surface)
+                    continue
                 if item is not None:
                     actor = self._field_actor(surface.vertices, surface.faces, item)
                 else:
@@ -495,6 +508,22 @@ class Scene:
                     self._actors.append((actor, False))
         self._dirty = False
         self.builds += 1
+
+    def _add_outline(self, surface) -> None:
+        """The outline of a context surface in wireframe (RF-45): opaque lines of its colour, as RF-43's."""
+
+        edges = self._outlines.get(surface)
+        if edges is None:
+            edges = self._outlines[surface] = outline(surface.vertices, surface.faces)
+        if len(edges) == 0:
+            return
+        actor, mapper = _actor(pv.PolyData(np.asarray(surface.vertices), lines=_flat_cells(edges)))
+        mapper.ScalarVisibilityOff()
+        look = actor.GetProperty()
+        look.SetColor(*_unit_rgb(readable_colour(surface.colour, self._look.background)))
+        look.SetLineWidth(self.options.edge_width)
+        look.LightingOff()
+        self._actors.append((actor, False))
 
     def _build_segments(self) -> None:
         """The segments (RF-3) where they are drawn, with their block when they are tied to one, and the

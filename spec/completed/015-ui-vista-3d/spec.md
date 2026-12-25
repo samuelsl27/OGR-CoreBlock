@@ -28,6 +28,9 @@
 > leyenda y leyenda de los segmentos, a petición de OGR InfraBlock): **implementado** el mismo día (T49 a T51), sin
 > publicar.
 
+> Cambio del 2026-12-25 (RF-45 a RF-47 nuevos: modo alámbrico y grosor de las aristas, a petición de OGR SupraBlock, su
+> R02-28): **implementado** el mismo día (T52 a T54), sin publicar.
+
 ## Dependencias
 
 > **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
@@ -57,6 +60,9 @@ La necesitan (dependencia dura): I-011, S-010 (roadmap de Block; coincide con es
 2026-12-11 no cambia esta tabla ni la dependencia externa (no necesita nada nuevo de OGR-GUI); I-011, ya
 terminada (`spec/completed/011-vistas` de OGR InfraBlock), lo tiene como dependencia **blanda** (funciona
 sin él con la `v0.1.2`).
+
+Última reevaluación: 2026-12-25, para el cambio del mismo día (contra `ui/view3d/` en la `v0.1.29` y los contextos que
+dan los dos programas): C-004 sigue hecha; no necesita nada nuevo de OGR-GUI. Las anteriores:
 
 Última reevaluación: 2026-12-07 (`/sdd-clarify` contra C-004, hecha —`block` y `BlockResult` con
 sus partes convexas, vértices, caras y el bloque no acotado o vacío como `valid` falso—; C-014, hecha
@@ -930,6 +936,53 @@ Decisiones del cambio:
 Validación: cada rótulo a menos de 20 px de la proyección de su punto en las cuatro vistas y sin tapar a otro; el
 «detrás», contra el rayo de la vista (otra cuenta) en 25 bloques al azar en perspectiva; el color de un píxel de una
 cara, el de la leyenda a ±1 nivel, donde sin la opción difiere en más de 5; 200 rótulos en menos de 0,1 s.
+
+## Cambio 2026-12-25: modo alámbrico y grosor de las aristas (RF-45 a RF-47)
+
+[PEDIDO 2026-12-24 por OGR SupraBlock (su R02-28), en
+`../../Promps/2026_12_24_suprablock_pide_coreblock_simbolos_y_alambrico.md`, punto 2; copia a OGR InfraBlock, que usa
+la misma pieza. Confirmado por la propietaria el 2026-12-25.]
+
+La vista solo tiene «Show edges» / «Mostrar aristas», y las aristas miden siempre 1,5 px.
+
+- **RF-45** (estado): MIENTRAS esté puesto el modo alámbrico (`View3DOptions.wireframe`, apagado por defecto), EL SISTEMA
+  dibujará solo los contornos del modelo, sin ninguna cara: las aristas de los bloques visibles, también las de detrás,
+  en el color de la tinta; y las del contexto que se vea, en su color, con al menos 3:1 de contraste con el fondo.
+- **RF-46** (ubicuo): EL SISTEMA dibujará las aristas con el grosor de `View3DOptions.edge_width`, de 1 a 10 px y 1,5 por
+  defecto. Las aristas del bloque elegido serán siempre más gruesas: 4 px, o 2,5 más que las otras si es mayor.
+- **RF-47** (ubicuo): EL SISTEMA ofrecerá el modo alámbrico como una orden más («Wireframe» / «Alámbrico», RF-19), y
+  llevará los dos valores en las opciones que se escriben y leen como diccionario (RF-22). Unas opciones escritas antes
+  de este cambio se leen con los valores por defecto. Un grosor que no se admite es un `ValueError` (RF-17).
+
+En modo alámbrico, además:
+
+- **Selección**: el bloque elegido lleva sus aristas gruesas en el color de la selección, como siempre. Se elige, se
+  arrastra y da su dato rápido con el cursor en cualquier punto de su silueta, no solo sobre una arista.
+- **Contornos de valores**: no se pintan, porque necesitan una cara, ni sale su leyenda. «Show contours» queda
+  deshabilitada y dice por qué. `flat_fields` no tiene efecto. Al salir del modo vuelven como estaban.
+- **Contexto (el talud translúcido)**: sus líneas son opacas, como en RF-43. Con opacidad 0 sigue sin verse, y «Show
+  surroundings» lo quita. La casilla de la opacidad lo dice en su consejo.
+- **«Show edges» apagado**: el modo alámbrico manda y las aristas se ven; si no, la vista quedaría vacía. La orden queda
+  deshabilitada, dice por qué y conserva su valor para cuando se salga del modo.
+- **Lo que tapaba una cara** deja de estar tapado: un bulón detrás de un bloque se puede elegir y el rótulo por un punto
+  (RF-42) no palidece.
+- Los bulones, las flechas, las asas, los ejes y los rótulos se dibujan igual.
+
+Decisiones del cambio:
+
+- **Dos opciones independientes**: el grosor vale también con caras.
+- **Las líneas del contexto son su contorno**: una arista entre dos caras del mismo plano (la triangulación de una cara
+  plana) no se dibuja. Las de un bloque son las de «Show edges», sin cambio. Las líneas de RF-43 tampoco cambian.
+- **De 1 a 10 px** **[SIN FUENTE]**: por debajo de 1 px la tarjeta gráfica no afina más la línea.
+- **Con caras y aristas gruesas**, el extremo de una arista de detrás asoma unos píxeles junto a un vértice. Ya pasaba con
+  los 4 px del bloque elegido; en alámbrico no se nota, porque esas aristas se ven enteras.
+- **El grosor no tiene orden propia**: es un número y la vista no tiene diálogo de opciones. Lo pone cada programa en el
+  suyo, como `flat_fields`.
+- Compatible: dos campos nuevos al final de `View3DOptions` y una orden nueva, `wireframe`, en `actions()` y en el menú.
+
+Validación: con las opciones por defecto, la imagen es idéntica byte a byte a la de la `v0.1.29`; en alámbrico, el centro
+de un cubo visto de frente es fondo y sus aristas de detrás se ven en perspectiva; cada grosor pinta más píxeles que el
+anterior.
 
 ## Dudas abiertas
 

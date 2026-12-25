@@ -209,18 +209,22 @@ def _inside(rect, area) -> bool:
             and rect[1] + rect[3] <= area[1] + area[3])
 
 
-def place_labels(anchors, sizes, short_sizes, centre, area, obstacles, gap: float = 4.0) -> list:
+def place_labels(anchors, sizes, short_sizes, centre, area, obstacles, gap: float = 4.0,
+                 far_gap: float = 0.0) -> list:
     """Where each label goes, in pixels (RF-2, RF-3 and the edge cases): for each anchor in order,
     ``("full", (x, y, w, h))``, ``("short", rect)`` with the name only, or None if neither fits.
 
     Each label tries eight places around its anchor, ``gap`` px away, first towards ``centre`` (the
     side of the dip mark), inside ``area`` and touching neither the labels already placed nor the
-    ``obstacles`` (the letters, the legend); then the short text the same way. Greedy and
-    deterministic: the program's order is the priority."""
+    ``obstacles`` (the letters, the legend); then the short text the same way. With a ``far_gap`` beyond
+    ``gap``, each text tries the eight places at that distance too, after the near ones: beside a symbol
+    larger than the gap (change of 2026-12-25, RF-24). Greedy and deterministic: the program's order is
+    the priority."""
 
     cx, cy = centre
     placed: list = []
     taken = [tuple(o) for o in obstacles]
+    gaps = (gap, far_gap) if far_gap > gap else (gap,)
     offsets = [(sx, sy) for sx in (-1, 0, 1) for sy in (-1, 0, 1) if (sx, sy) != (0, 0)]
     for (ax, ay), size, short in zip(np.asarray(anchors, dtype=float), sizes, short_sizes):
         if not (np.isfinite(ax) and np.isfinite(ay)):
@@ -232,9 +236,9 @@ def place_labels(anchors, sizes, short_sizes, centre, area, obstacles, gap: floa
         order = sorted(offsets, key=lambda o: -(o[0] * dx + o[1] * dy) / np.hypot(*o))
         found = None
         for kind, (w, h) in (("full", size), ("short", short)):
-            for sx, sy in order:
-                x = ax + gap if sx > 0 else (ax - gap - w if sx < 0 else ax - w / 2.0)
-                y = ay + gap if sy > 0 else (ay - gap - h if sy < 0 else ay - h / 2.0)
+            for away, (sx, sy) in ((g, o) for g in gaps for o in order):
+                x = ax + away if sx > 0 else (ax - away - w if sx < 0 else ax - w / 2.0)
+                y = ay + away if sy > 0 else (ay - away - h if sy < 0 else ay - h / 2.0)
                 rect = (x, y, w, h)
                 if _inside(rect, area) and not any(_overlaps(rect, t) for t in taken):
                     found = (kind, rect)

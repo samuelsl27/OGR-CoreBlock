@@ -46,12 +46,13 @@ on_language_changed(_retranslate_all)  # one listener for all the widgets alive 
 #: (key, option) of the layers that are switched on and off (RF-12)
 _LAYERS = (("show_context", "show_context"), ("show_edges", "show_edges"), ("show_labels", "show_labels"),
            ("show_segments", "show_segments"), ("show_arrows", "show_arrows"), ("show_fields", "show_fields"),
-           ("show_rulers", "show_rulers"))
+           ("show_rulers", "show_rulers"), ("wireframe", "wireframe"))
 #: the groups of the menu, separated by a line
 MENU_GROUPS = (
     ("view_perspective", "view_plan", "view_front", "view_side", "four_views"),
     ("zoom_fit", "zoom_fit_all", "previous_view"),
-    ("show_context", "show_edges", "show_labels", "show_segments", "show_arrows", "show_fields", "show_rulers"),
+    ("wireframe", "show_context", "show_edges", "show_labels", "show_segments", "show_arrows", "show_fields",
+     "show_rulers"),
     ("hide_block", "show_all_blocks", "reset_separation"),
     ("copy",),
 )
@@ -69,6 +70,7 @@ def command_text(key: str) -> str:
         "zoom_fit": tr("Zoom to fit"),
         "zoom_fit_all": tr("Zoom to fit all"),
         "previous_view": tr("Previous view"),
+        "wireframe": tr("Wireframe"),
         "show_context": tr("Show surroundings"),
         "show_edges": tr("Show edges"),
         "show_labels": tr("Show block labels"),
@@ -139,8 +141,15 @@ class _Controls(QWidget):
     def retranslate(self) -> None:
         self.separation_label.setText(tr("Separate blocks"))
         self.opacity_label.setText(tr("Surroundings opacity"))
+        self._say_opacity()
+
+    def _say_opacity(self) -> None:
+        # RF-45: the lines of the wireframe are opaque, so this box only hides them, at 0 %
+        self.opacity.setToolTip(tr("In wireframe the lines of the surroundings are opaque: only 0 % hides them")
+                                if self._owner.options().wireframe else "")
 
     def show_options(self, options: View3DOptions) -> None:
+        self._say_opacity()
         for box, value in ((self.slider, round(options.separation * 100.0)),
                            (self.separation, round(options.separation * 100.0)),
                            (self.opacity, round(options.opacity * 100.0))):
@@ -405,9 +414,17 @@ class View3DWidget(QWidget):
             gate(self._actions["zoom_fit_all"], options.show_context, tr("The surroundings are hidden"))
         gate(self._actions["show_segments"], bool(data.segments), tr("There are no bolts in this view"))
         gate(self._actions["show_arrows"], bool(data.arrows), tr("There are no arrows in this view"))
-        gate(self._actions["show_fields"], bool(data.fields), tr("There are no contours in this view"))
+        # RF-45: in wireframe there are no faces to paint the contours on, and the edges are always drawn
+        if data.fields and options.wireframe:
+            gate(self._actions["show_fields"], False, tr("The wireframe has no faces to show the contours on"))
+        else:
+            gate(self._actions["show_fields"], bool(data.fields), tr("There are no contours in this view"))
         blocks = bool(self.canvas.mesh.count)
-        gate(self._actions["show_edges"], blocks, tr("There are no blocks in this view"))
+        if blocks and options.wireframe:
+            gate(self._actions["show_edges"], False, tr("The wireframe always shows the edges"))
+        else:
+            gate(self._actions["show_edges"], blocks, tr("There are no blocks in this view"))
+        gate(self._actions["wireframe"], blocks or bool(data.surfaces), tr("There are no blocks in this view"))
         gate(self._actions["show_labels"], blocks, tr("There are no blocks in this view"))
         gate(self._actions["previous_view"], len(self.canvas.history(self.canvas.active_panel())) > 0,
              tr("There is no previous view"))
@@ -423,7 +440,7 @@ class View3DWidget(QWidget):
         self.controls.separation.setToolTip(reason)
 
     def _sync_legend(self) -> None:
-        fields = self.data().fields if self.options().show_fields else ()
+        fields = self.data().fields if self.options().fields_shown else ()
         if not fields:
             self.legend.hide()
             return

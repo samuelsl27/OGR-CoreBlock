@@ -20,6 +20,8 @@ import numpy as np
 
 STYLES = ("solid", "dash", "dot", "dashdot")
 SYMBOLS = ("square", "triangle", "circle", "diamond", "cross", "plus")
+#: the smallest and the largest size of a symbol the options take, in px (change of 2026-12-25, RF-23) [SIN FUENTE]
+SYMBOL_SIZES = (3.0, 20.0)
 TRACES = ("none", "radius", "diameter")
 METHODS = ("equal_angle", "equal_area")
 HEMISPHERES = ("lower", "upper")
@@ -77,7 +79,8 @@ class StereoPlane:
 class StereoIntersection:
     """The line of intersection of two planes, given by their keys (RF-3). The widget computes it
     (spec 002, RF-13), so it follows a plane that is being dragged. ``colour`` None is the ink of the
-    theme."""
+    theme. ``symbol`` is its symbol unless the options choose one for all of them
+    (``StereonetOptions.intersection_symbol``, RF-23)."""
 
     key: str
     planes: tuple
@@ -260,7 +263,12 @@ class StereonetOptions:
     """The options of the net (RF-7, RF-8): by default equal angle, lower hemisphere, no grid (its
     custom axis 000/00) and the legend on, as the reference programs. ``grid`` is ``"none"``,
     ``"polar"`` (axis 000/90), ``"equatorial"`` (axis 000/00) or ``"custom"`` (axis ``grid_trend``/
-    ``grid_plunge``) (spec 003, RF-12 and RF-13); its interval is 10°."""
+    ``grid_plunge``) (spec 003, RF-12 and RF-13); its interval is 10°.
+
+    Change of 2026-12-25 (RF-23): ``pole_symbol``, one of ``SYMBOLS``, and ``pole_size``, in px in
+    ``SYMBOL_SIZES``, of the poles; ``intersection_symbol`` and ``intersection_size``, of the
+    intersections. ``intersection_symbol`` None draws each one with its own (``StereoIntersection.symbol``);
+    a symbol chosen here wins over it for all of them."""
 
     show_planes: bool = True
     show_poles: bool = True
@@ -272,6 +280,10 @@ class StereonetOptions:
     grid: str = "none"
     grid_trend: float = 0.0
     grid_plunge: float = 0.0
+    pole_symbol: str = "square"
+    pole_size: float = 7.0
+    intersection_symbol: Optional[str] = None
+    intersection_size: float = 7.0
 
     def __post_init__(self):
         _one_of("method", self.method, METHODS)
@@ -279,6 +291,11 @@ class StereonetOptions:
         _one_of("grid", self.grid, GRIDS)
         object.__setattr__(self, "grid_trend", _finite("grid_trend", self.grid_trend))
         object.__setattr__(self, "grid_plunge", _finite("grid_plunge", self.grid_plunge, -90.0, 90.0))
+        _one_of("pole_symbol", self.pole_symbol, SYMBOLS)
+        if self.intersection_symbol is not None:
+            _one_of("intersection_symbol", self.intersection_symbol, SYMBOLS)
+        for name in ("pole_size", "intersection_size"):
+            object.__setattr__(self, name, _finite(name, getattr(self, name), *SYMBOL_SIZES))
         for name in ("show_planes", "show_poles", "show_intersections", "show_failures", "legend"):
             object.__setattr__(self, name, bool(getattr(self, name)))
 
