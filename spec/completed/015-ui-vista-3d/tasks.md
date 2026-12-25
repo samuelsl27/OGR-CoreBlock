@@ -635,3 +635,5 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 | RF | Tests | Resultado |
 |---|---|---|
 | RF-7 | `test_ui_view3d_camera.py::test_turning_keeps_up_up_and_never_turns_the_picture_over`, `test_ui_view3d_scene.py::test_dragging_turns_the_eye_the_way_vtk_does`, `test_ui_view3d_canvas.py::test_dragging_off_a_block_turns_the_view_and_the_middle_button_pans` | verde |
+
+Publicado en la `v0.1.31` (2026-12-25); sus suites, en `CHANGELOG.md`.
