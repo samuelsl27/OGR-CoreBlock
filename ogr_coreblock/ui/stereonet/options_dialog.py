@@ -2,8 +2,9 @@
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """The options dialog of the stereonet, not modal (spec 014, RF-7 and RF-8).
 
-The same options as the context menu, and the axis of the custom grid (trend and plunge, spec 003
-RF-13), as the options dialog of the slope reference program. OK and Apply give the options to the
+The same options as the context menu, the axis of the custom grid (trend and plunge, spec 003
+RF-13), as the options dialog of the slope reference program, and the shape and the size of the symbols
+of the poles and the intersections (change of 2026-12-25, RF-25). OK and Apply give the options to the
 widget; Restore Defaults puts back those of RF-8; Cancel and Escape close without applying.
 """
 
@@ -12,9 +13,11 @@ from __future__ import annotations
 from dataclasses import fields
 
 from ogr_ui.i18n import tr
+from ogr_ui.widgets import NumberBox
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
@@ -25,13 +28,38 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from .model import StereonetOptions
+from ..entry_selection import EntrySelection
+from .model import SYMBOL_SIZES, SYMBOLS, StereonetOptions
 from .widget import AngleBox, command_text
 
 
 #: the radio button of each value of an option
 _HEMISPHERE_RADIO = {"lower": "lower_hemisphere", "upper": "upper_hemisphere"}
 _GRID_RADIO = {"none": "grid_none", "polar": "grid_polar", "equatorial": "grid_equatorial", "custom": "grid_custom"}
+
+
+def symbol_text(kind) -> str:
+    """The name of a symbol of the model in the active language; None is that each intersection keeps its
+    own (RF-23)."""
+
+    return {None: tr("Automatic"), "square": tr("Square"), "triangle": tr("Triangle"), "circle": tr("Circle"),
+            "diamond": tr("Diamond"), "cross": tr("Cross"), "plus": tr("Plus sign")}[kind]
+
+
+class SizeBox(NumberBox):
+    """A box of the size of a symbol in px, that selects its text on entering (B8)."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setDecimals(1)
+        self.setRange(*SYMBOL_SIZES)
+        self.setSingleStep(1.0)
+        self.setSuffix(" px")
+        self._entry = EntrySelection(self)
+
+    def focusInEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        super().focusInEvent(event)
+        self._entry.entered()  # selected after the click, unless a key came first (B8)
 
 
 class StereonetOptionsDialog(QDialog):
@@ -71,6 +99,19 @@ class StereonetOptionsDialog(QDialog):
         for key in ("grid_none", "grid_polar", "grid_equatorial", "grid_custom"):
             self.radios[key].toggled.connect(self._gate_axis)
 
+        # change of 2026-12-25 (RF-25): the shape and the size of the symbols
+        self._symbols = QGroupBox()
+        symbols = QFormLayout(self._symbols)
+        self.pole_symbol, self.intersection_symbol = QComboBox(), QComboBox()
+        for box, kinds in ((self.pole_symbol, SYMBOLS), (self.intersection_symbol, (None, *SYMBOLS))):
+            for kind in kinds:
+                box.addItem("", kind)
+        self.pole_size, self.intersection_size = SizeBox(), SizeBox()
+        self._symbol_labels = {}
+        for key in ("pole_symbol", "pole_size", "intersection_symbol", "intersection_size"):
+            self._symbol_labels[key] = QLabel()
+            symbols.addRow(self._symbol_labels[key], getattr(self, key))
+
         self.buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel | QDialogButtonBox.Apply
                                         | QDialogButtonBox.RestoreDefaults)
         self.buttons.accepted.connect(self.accept)
@@ -84,6 +125,7 @@ class StereonetOptionsDialog(QDialog):
         grid.addWidget(self._projection, 0, 1)
         grid.addWidget(self._hemisphere, 1, 1)
         grid.addWidget(self._grid, 0, 2, 2, 1)
+        grid.addWidget(self._symbols, 0, 3, 2, 1)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(12, 12, 12, 12)
         outer.setSpacing(8)
@@ -103,6 +145,16 @@ class StereonetOptionsDialog(QDialog):
             radio.setText(command_text(key))
         self._trend_label.setText(tr("Axis trend"))
         self._plunge_label.setText(tr("Axis plunge"))
+        self._symbols.setTitle(tr("Symbols"))
+        for key, text in (("pole_symbol", tr("Pole symbol")), ("pole_size", tr("Pole size")),
+                          ("intersection_symbol", tr("Intersection symbol")),
+                          ("intersection_size", tr("Intersection size"))):
+            self._symbol_labels[key].setText(text)
+            getattr(self, key).setAccessibleName(text)
+        for box in (self.pole_symbol, self.intersection_symbol):
+            for k in range(box.count()):
+                box.setItemText(k, symbol_text(box.itemData(k)))
+        self.intersection_symbol.setToolTip(tr("Automatic: each intersection keeps its own symbol"))
         self._gate_axis()
 
     def _gate_axis(self, *_args) -> None:
@@ -123,6 +175,11 @@ class StereonetOptionsDialog(QDialog):
         self.radios[_GRID_RADIO[options.grid]].setChecked(True)
         self.trend.setValue(options.grid_trend % 360.0)
         self.plunge.setValue(options.grid_plunge)
+        self.pole_symbol.setCurrentIndex(self.pole_symbol.findData(options.pole_symbol))
+        # not findData: Qt does not find an item by None
+        self.intersection_symbol.setCurrentIndex((None, *SYMBOLS).index(options.intersection_symbol))
+        self.pole_size.setValue(options.pole_size)
+        self.intersection_size.setValue(options.intersection_size)
         self.checks["show_failures"].setEnabled(self._widget.data().failures_computed)
         self.checks["show_failures"].setToolTip(
             "" if self._widget.data().failures_computed else tr("No failures to show: compute the analysis first"))
@@ -137,6 +194,10 @@ class StereonetOptionsDialog(QDialog):
         values["grid"] = next(grid for grid, key in _GRID_RADIO.items() if self.radios[key].isChecked())
         values["grid_trend"] = self.trend.value()
         values["grid_plunge"] = self.plunge.value()
+        values["pole_symbol"] = self.pole_symbol.currentData()
+        values["pole_size"] = self.pole_size.value()
+        values["intersection_symbol"] = self.intersection_symbol.currentData()
+        values["intersection_size"] = self.intersection_size.value()
         names = {f.name for f in fields(StereonetOptions)}
         return StereonetOptions(**{k: v for k, v in values.items() if k in names})
 

@@ -590,8 +590,22 @@ E `test_ui_view3d_labels.py`, S `test_ui_view3d_scene.py`, V `test_ui_view3d_can
 
 Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI. Tests en `tests/test_ui_view3d_wireframe.py`.
 
-- [ ] **T52** Los dos campos, su comprobación y su diccionario. — RF-46, RF-47
-- [ ] **T53** El contorno de una superficie y la escena: sin caras, con el grosor elegido y la selección. — RF-45, RF-46
-- [ ] **T54** La orden, la leyenda, los porqués y lo que ya no tapa una cara. — RF-45, RF-47
+- [x] **T52** Los dos campos, su comprobación y su diccionario. — RF-46, RF-47
+- [x] **T53** El contorno de una superficie y la escena: sin caras, con el grosor elegido y la selección. — RF-45, RF-46
+- [x] **T54** La orden, la leyenda, los porqués y lo que ya no tapa una cara. — RF-45, RF-47
   - Hecho cuando: los tests nuevos fallan sin el cambio y pasan con él; los de antes de la vista, sin tocar y en verde;
     la imagen por defecto, idéntica a la de la `v0.1.29`.
+  - Hechas el 2026-12-25. Los 11 tests nuevos fallan con el paquete de la `v0.1.29`.
+
+### Validación del cambio del 2026-12-25
+
+A `test_ui_view3d_wireframe.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-45 | A `test_the_outline_leaves_out_the_diagonals_of_the_flat_faces`, `test_in_wireframe_there_are_no_faces_and_the_edges_behind_are_seen`, `test_the_wireframe_draws_the_edges_whatever_show_edges_says`, `test_the_surroundings_are_lines_that_an_opacity_of_zero_hides`, `test_no_values_are_painted_in_wireframe_and_the_block_keeps_its_edges`, `test_in_wireframe_a_block_is_chosen_by_its_inside_and_hides_no_bolt_nor_label` | verde |
+| RF-46 | A `test_each_width_paints_wider_edges_with_faces_and_without`, `test_the_chosen_block_is_told_from_the_others_at_every_width` | verde |
+| RF-47 | A `test_the_wireframe_is_off_and_the_edges_as_before_by_default_and_older_options_are_read`, `test_the_command_says_why_the_edges_and_the_contours_are_grey_and_gives_them_back`, `test_the_command_is_in_spanish` | verde |
+
+Por defecto, comparado a mano con el paquete de la `v0.1.29`: un bloque con contexto, flecha y campo por caras y por
+vértices, en tres vistas, con cuatro juegos de opciones de antes y con selección y sin ella, da la misma imagen byte a byte.

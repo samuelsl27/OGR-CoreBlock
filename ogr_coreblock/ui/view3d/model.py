@@ -29,6 +29,8 @@ SEGMENT_ENDS = ("start", "end")
 CONSTRAINTS = ("free", "plane", "surface")
 #: the classes of vertices a handle snaps to (RF-28)
 SNAP_CLASSES = ("blocks", "surfaces", "segments")
+#: the thinnest and the thickest edges, px (change of 2026-12-25, RF-46) [SIN FUENTE]
+EDGE_WIDTHS = (1.0, 10.0)
 
 
 def _text(name: str, value) -> None:
@@ -493,7 +495,11 @@ class View3DOptions:
     (change of 2026-12-16, RF-39): ``"blocks"``, the visible blocks, or ``"all"``, with the surroundings
     shown and the segments drawn. ``flat_fields`` (change of 2026-12-23, RF-43): with values in view the
     faces have no light and the surroundings without values are lines, so that a face has exactly the
-    colour of its value in the legend; off, as before."""
+    colour of its value in the legend; off, as before.
+
+    Change of 2026-12-25: ``wireframe`` (RF-45), only the outlines of the model, without faces: the edges
+    of the blocks, whatever ``show_edges`` says, and those of the surroundings; no values are painted, as
+    they need a face. ``edge_width`` (RF-46), how wide the edges are, in px in ``EDGE_WIDTHS``."""
 
     layout: str = "single"
     view: str = "perspective"
@@ -509,6 +515,8 @@ class View3DOptions:
     show_rulers: bool = False  # change of 2026-12-11 (RF-33): off, the view is as before
     frame: str = "blocks"  # change of 2026-12-16 (RF-39): the block, as before
     flat_fields: bool = False  # change of 2026-12-23 (RF-43): off, lit and translucent as before
+    wireframe: bool = False  # change of 2026-12-25 (RF-45): off, with faces as before
+    edge_width: float = 1.5  # change of 2026-12-25 (RF-46): as before
 
     def __post_init__(self):
         if self.layout not in LAYOUTS:
@@ -523,7 +531,15 @@ class View3DOptions:
             if f.name.startswith("show_"):
                 object.__setattr__(self, f.name, bool(getattr(self, f.name)))
         object.__setattr__(self, "flat_fields", bool(self.flat_fields))
+        object.__setattr__(self, "wireframe", bool(self.wireframe))
+        object.__setattr__(self, "edge_width", _finite("edge_width", self.edge_width, *EDGE_WIDTHS))
         object.__setattr__(self, "hidden", tuple(sorted({str(k) for k in self.hidden})))
+
+    @property
+    def fields_shown(self) -> bool:
+        """Whether the values are painted, with their legend: shown, and with faces to paint (RF-45)."""
+
+        return self.show_fields and not self.wireframe
 
     def to_dict(self) -> dict:
         data = asdict(self)

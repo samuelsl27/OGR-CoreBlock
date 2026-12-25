@@ -29,7 +29,7 @@
 > publicar.
 
 > Cambio del 2026-12-25 (RF-45 a RF-47 nuevos: modo alámbrico y grosor de las aristas, a petición de OGR SupraBlock, su
-> R02-28): en curso, sin publicar.
+> R02-28): **implementado** el mismo día (T52 a T54), sin publicar.
 
 ## Dependencias
 
@@ -974,6 +974,8 @@ Decisiones del cambio:
 - **Las líneas del contexto son su contorno**: una arista entre dos caras del mismo plano (la triangulación de una cara
   plana) no se dibuja. Las de un bloque son las de «Show edges», sin cambio. Las líneas de RF-43 tampoco cambian.
 - **De 1 a 10 px** **[SIN FUENTE]**: por debajo de 1 px la tarjeta gráfica no afina más la línea.
+- **Con caras y aristas gruesas**, el extremo de una arista de detrás asoma unos píxeles junto a un vértice. Ya pasaba con
+  los 4 px del bloque elegido; en alámbrico no se nota, porque esas aristas se ven enteras.
 - **El grosor no tiene orden propia**: es un número y la vista no tiene diálogo de opciones. Lo pone cada programa en el
   suyo, como `flat_fields`.
 - Compatible: dos campos nuevos al final de `View3DOptions` y una orden nueva, `wireframe`, en `actions()` y en el menú.

@@ -161,6 +161,47 @@ class BlockMesh:
         return np.array([points[a:b].mean(axis=0) for a, b in self.vertex_ranges]).reshape(-1, 3)
 
 
+#: two faces whose unit normals have a cross product shorter than this are in one plane (0.06°) [SIN FUENTE]
+SAME_PLANE = 1e-3
+
+
+def outline(vertices, faces) -> np.ndarray:
+    """The edges (E, 2) of the outline of a surface (change of 2026-12-25, RF-45): those of its faces but
+    the ones between two faces of the same plane, as the diagonals of a flat face given as triangles.
+    Vertices at the same place count as one, so that faces that do not share their indices are joined."""
+
+    vertices = np.asarray(vertices, dtype=float).reshape(-1, 3)
+    if len(faces) == 0:
+        return np.zeros((0, 2), dtype=int)
+    _places, first, place = np.unique(vertices, axis=0, return_index=True, return_inverse=True)
+    place = first[np.asarray(place).reshape(-1)]
+    sizes = np.array([len(f) for f in faces])
+    corner = place[np.concatenate([np.asarray(f, dtype=int) for f in faces])]
+    owner = np.repeat(np.arange(len(faces)), sizes)
+    following = np.arange(1, len(corner) + 1)
+    ends = np.cumsum(sizes)
+    following[ends - 1] = ends - sizes  # the last corner of a face goes with its first
+    # the normal of a polygon, by the sum of the cross products of its corners (Newell's method; Sutherland,
+    # Sproull and Schumacker 1974), from the middle of the surface so that far coordinates lose nothing
+    points = vertices[corner] - vertices.mean(axis=0)
+    normals = np.zeros((len(faces), 3))
+    np.add.at(normals, owner, np.cross(points, points[following]))
+    length = np.linalg.norm(normals, axis=1)
+    normals /= np.where(length > 0.0, length, 1.0)[:, None]
+    pairs = np.sort(np.stack([corner, corner[following]], axis=1), axis=1)
+    real = pairs[:, 0] != pairs[:, 1]
+    edges, index, counts = np.unique(pairs[real], axis=0, return_inverse=True, return_counts=True)
+    order = np.argsort(np.asarray(index).reshape(-1), kind="stable")
+    faces_of = owner[real][order]
+    start = np.concatenate(([0], np.cumsum(counts)[:-1]))
+    two = np.nonzero(counts == 2)[0]
+    a, b = normals[faces_of[start[two]]], normals[faces_of[start[two] + 1]]
+    known = (np.linalg.norm(a, axis=1) > 0.0) & (np.linalg.norm(b, axis=1) > 0.0)  # not a face with no area
+    keep = np.ones(len(edges), dtype=bool)
+    keep[two[known & (np.linalg.norm(np.cross(a, b), axis=1) < SAME_PLANE)]] = False
+    return edges[keep]
+
+
 def hit(origin, direction, points, triangles, triangle_owner, visible=None):
     """The nearest triangle a line of sight meets, as (owner, distance), or None (Möller and Trumbore
     1997, «Fast, minimum storage ray/triangle intersection», for all the triangles at once).
@@ -327,11 +368,13 @@ def hidden_points(mesh: BlockMesh, xy, depth, pixels, depths, own, visible, para
     return out
 
 
-def point_anchors(camera: Camera, width: float, height: float, mesh: BlockMesh, offsets, visible, named) -> list:
+def point_anchors(camera: Camera, width: float, height: float, mesh: BlockMesh, offsets, visible, named,
+                  opaque: bool = True) -> list:
     """(block, pixel, outward unit, behind) of each block of ``named`` (a mask) with a point for its label
     in a panel of ``width`` × ``height`` (RF-42): those visible, in front of the eye and with the point in
     the panel. The outward unit goes from the middle of the block to the point on the screen; seen along
-    it, up. ``behind``: another block hides the point."""
+    it, up. ``behind``: another block hides the point; none does if the blocks are not ``opaque``, as in
+    wireframe (RF-45)."""
 
     given = np.isfinite(mesh.label_points).all(axis=1)
     wanted = np.nonzero(given & np.asarray(named, dtype=bool) & np.asarray(visible, dtype=bool))[0]
@@ -349,7 +392,8 @@ def point_anchors(camera: Camera, width: float, height: float, mesh: BlockMesh, 
     own = (mesh.label_points[wanted][:, None, :] == mesh.label_points[None, :, :]).all(axis=2)
     own[np.arange(n), wanted] = True
     keep = np.nonzero(inside)[0]
-    behind = hidden_points(mesh, xy, depth[n:], pixels[keep], depth[:n][keep], own[keep], visible, camera.parallel)
+    behind = hidden_points(mesh, xy, depth[n:], pixels[keep], depth[:n][keep], own[keep], visible,
+                           camera.parallel) if opaque else np.zeros(len(keep), dtype=bool)
     out = []
     for k, hidden in zip(keep, behind):
         first, last = mesh.vertex_ranges[wanted[k]]

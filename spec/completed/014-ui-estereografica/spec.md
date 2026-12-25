@@ -339,7 +339,7 @@ El polo es siempre un cuadrado, y todos los símbolos miden 7 px. La forma de un
 Decisiones del cambio:
 
 - **Quién manda en la forma de una intersección: la opción, si el usuario elige una.** Entonces vale para todas. Sin
-  elegir («Automatic» / «Automática», el valor por defecto) manda `StereoIntersection.symbol`, cada una la suya.
+  elegir («Automatic» / «Automático», el valor por defecto) manda `StereoIntersection.symbol`, cada una la suya.
   Descartado: que la opción sea «triangle» por defecto y mande siempre: `StereoIntersection.symbol` dejaría de hacer
   nada (regla 7) y cambiaría el dibujo de un programa que ya lo use. Descartado: que mande siempre el dato: la opción
   no haría nada con un programa que lo dé.

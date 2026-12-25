@@ -180,13 +180,15 @@ def furniture(rect: QRectF, rulers: bool) -> tuple:
 
 
 def point_labels(font: QFont, rect: QRectF, camera: Camera, mesh: BlockMesh, offsets, visible, names,
-                 rulers: bool = False, legend=()) -> list:
+                 rulers: bool = False, legend=(), opaque: bool = True) -> list:
     """The :class:`PointLabel` of the blocks whose program gives the point of their label (RF-42), in the
     order of the blocks, for a panel ``rect`` with its corner at the origin, with ``rulers`` or not and with
-    the ``legend`` of the segments drawn in it (RF-44)."""
+    the ``legend`` of the segments drawn in it (RF-44). Blocks that are not ``opaque`` (in wireframe, RF-45)
+    hide no point."""
 
     metrics = QFontMetricsF(font)
-    anchors = point_anchors(camera, rect.width(), rect.height(), mesh, offsets, visible, [bool(n) for n in names])
+    anchors = point_anchors(camera, rect.width(), rect.height(), mesh, offsets, visible, [bool(n) for n in names],
+                            opaque)
     if not anchors:
         return []
     area, others = furniture(rect, rulers)
@@ -219,13 +221,13 @@ def label_boxes(painter: QPainter, rect: QRectF, camera: Camera, mesh: BlockMesh
 
 
 def draw_labels(painter: QPainter, rect: QRectF, camera: Camera, mesh: BlockMesh, offsets, visible, names,
-                colours: dict, rulers: bool = False, legend=()) -> list:
+                colours: dict, rulers: bool = False, legend=(), opaque: bool = True) -> list:
     """Draw the labels of a panel with its corner at the origin; returns (text, box) of each. Those by the
     point of their program (RF-42) go first, with a halo of the background, paler when another block hides
     the point; the rest (RF-2) go where these leave room."""
 
     painter.save()
-    by_point = point_labels(painter.font(), rect, camera, mesh, offsets, visible, names, rulers, legend)
+    by_point = point_labels(painter.font(), rect, camera, mesh, offsets, visible, names, rulers, legend, opaque)
     placed = label_boxes(painter, rect, camera, mesh, offsets, visible, names,
                          [label.box.getRect() for label in by_point])
     painter.setPen(QColor(colours["ink"]))

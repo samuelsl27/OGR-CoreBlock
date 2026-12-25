@@ -275,8 +275,8 @@ class View3DCanvas(QWidget):
         return self._snapped
 
     def _blocker(self):
-        if self.mesh.count == 0:
-            return None
+        if self.mesh.count == 0 or self._options.wireframe:
+            return None  # RF-45: without faces, what is behind a block is seen and can be chosen
         return self.mesh.moved(self.offsets()), self.mesh.triangles, self.mesh.triangle_block, self.visible()
 
     def segment_at(self, pos: QPointF, purpose: str = "pick") -> Optional[tuple]:
@@ -908,7 +908,7 @@ class View3DCanvas(QWidget):
         painter.translate(rect.topLeft())
         local = QRectF(0, 0, rect.width(), rect.height())
         overlay.draw_labels(painter, local, camera, self.mesh, offsets, visible, names, colours,
-                            self.has_rulers(camera), self._legend_in(rect))
+                            self.has_rulers(camera), self._legend_in(rect), not self._options.wireframe)
         painter.translate(-rect.topLeft())
 
     def _legend_in(self, rect: QRectF) -> tuple:
@@ -925,7 +925,7 @@ class View3DCanvas(QWidget):
         camera = self.camera(panel)
         return overlay.point_labels(self.font(), QRectF(0.0, 0.0, rect.width(), rect.height()), camera, self.mesh,
                                     self.offsets(), self.visible(), self._names, self.has_rulers(camera),
-                                    self._legend_in(rect))
+                                    self._legend_in(rect), not self._options.wireframe)
 
     def _camera_for(self, key: str, rect: QRectF):
         if key not in self._cameras:

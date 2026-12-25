@@ -178,8 +178,22 @@ Suite entera (2026-12-18): `Passed: 1280  Failed: 0  Skipped: 0` en paralelo (9 
 
 Comprobación (regla 10): C-003 sigue hecha; nada nuevo de OGR-GUI. Tests en `tests/test_ui_stereonet_symbols.py`.
 
-- [ ] **T17** Los cuatro campos, su comprobación y su diccionario. — RF-23, RF-25
-- [ ] **T18** El dibujo, la leyenda, el anillo, el clic y los rótulos con lo elegido. — RF-23, RF-24
-- [ ] **T19** El grupo «Symbols» del diálogo, con su español. — RF-25
+- [x] **T17** Los cuatro campos, su comprobación y su diccionario. — RF-23, RF-25
+- [x] **T18** El dibujo, la leyenda, el anillo, el clic y los rótulos con lo elegido. — RF-23, RF-24
+- [x] **T19** El grupo «Symbols» del diálogo, con su español. — RF-25
   - Hecho cuando: los tests nuevos fallan sin el cambio y pasan con él; los de antes de la red, sin tocar y en verde;
     la imagen por defecto, idéntica a la de la `v0.1.29`.
+  - Hechas el 2026-12-25. Los 11 tests nuevos fallan con el paquete de la `v0.1.29`.
+
+### Validación del cambio del 2026-12-25
+
+Y `test_ui_stereonet_symbols.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-23 | Y `test_the_painted_area_is_that_of_the_shape_and_the_size_chosen`, `test_each_symbol_and_size_changes_the_net_and_the_legend`, `test_the_symbol_chosen_wins_over_that_of_each_intersection_and_automatic_leaves_it`, `test_a_pole_without_inside_takes_the_colour_of_its_set` | verde |
+| RF-24 | Y `test_the_ring_of_a_failure_goes_round_the_whole_symbol`, `test_a_click_anywhere_on_a_large_symbol_finds_it`, `test_no_label_covers_a_large_symbol_nor_is_lost_because_of_it`, `test_the_legend_makes_room_for_a_large_symbol` | verde |
+| RF-25 | Y `test_the_symbols_by_default_are_those_of_before_and_older_options_are_read`, `test_a_symbol_or_a_size_that_is_not_one_is_a_value_error_that_names_it`, `test_the_dialog_chooses_the_symbols_and_says_them_in_spanish` | verde |
+
+Por defecto, comparado a mano con el paquete de la `v0.1.29`: dos redes, en tres tamaños y con dos juegos de opciones de
+antes, dan la misma imagen byte a byte y la misma respuesta al clic en una rejilla de puntos.

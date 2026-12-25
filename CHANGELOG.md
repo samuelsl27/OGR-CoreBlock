@@ -10,6 +10,19 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: ningún nombre cambia ni desaparece y, con las opciones por defecto, el dibujo es el de antes. Una petición de
+OGR SupraBlock (su R02-28).
+
+- **Forma y tamaño de los símbolos de la estereográfica** (spec 014, RF-23 a RF-25). Campos nuevos de `StereonetOptions`:
+  `pole_symbol` («square»), `pole_size` (7,0 px), `intersection_symbol` (`None`) e `intersection_size` (7,0 px). Las
+  formas son las de siempre (`square`, `triangle`, `circle`, `diamond`, `cross`, `plus`) y los tamaños, de 3 a 20 px. Con
+  `None`, cada intersección lleva su `StereoIntersection.symbol`; si se elige una forma, vale para todas. Se eligen en el
+  diálogo de opciones de la estereográfica.
+- **Modo alámbrico y grosor de las aristas de la vista 3D** (spec 015, RF-45 a RF-47). Campos nuevos de `View3DOptions`:
+  `wireframe` (`False`) y `edge_width` (1,5 px, de 1 a 10). La vista tiene una orden nueva, `wireframe`, en `actions()` y
+  en su menú; el grosor lo ofrece cada programa.
+- Las opciones guardadas antes se leen igual, con los valores por defecto en los campos nuevos.
+
 ## v0.1.29 — 2026-12-24 — compatible
 
 Compatible: ningún nombre cambia ni desaparece y ningún cálculo cambia de resultado.
