@@ -107,3 +107,19 @@ por las notas de Amadei, Brady y Brown (2004) y Wyllie y Mah (2004). Lo que se p
   revisión de la propietaria.
 - **Rendimiento del pintado de 10⁴ polos en Python**: se convierten una vez por tamaño a un
   `QPolygonF` y se pintan con `drawPoints`; si no basta, se pinta la nube en una imagen guardada.
+
+## Cambio del 2026-12-25: forma y tamaño de los símbolos (RF-23 a RF-25)
+
+Sin código. Comprobación (regla 10): C-003 sigue hecha; nada nuevo de OGR-GUI.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Campos `pole_symbol` («square»), `pole_size` (7), `intersection_symbol` (`None`) e `intersection_size` (7)** en `StereonetOptions`, al final. `None` es «la del dato». | Un diccionario de símbolos: `to_dict` dejaría de dar valores sueltos y habría que comprobarlo dentro. | RF-23, RF-25 |
+| **`None` y no una palabra** para «la del dato»: no se confunde con una forma de `SYMBOLS`. | «auto» en `SYMBOLS`: lo aceptarían también las líneas y las intersecciones. | RF-23 |
+| **El tamaño, por parámetro** en `_point` y `_ring`; `SYMBOL_SIZE` queda para las líneas y los valores por defecto. | Un tamaño común en el lienzo: polos e intersecciones pueden medir distinto. | RF-23, RF-24 |
+| **El clic**: a 6 px del centro o dentro de la caja del símbolo; entre varios, el centro más cercano. | Un círculo de radio mayor: o deja fuera las esquinas o responde fuera del símbolo. | RF-24 |
+| **El radio del anillo**: el mayor de `t/2 + 3` y `t/√2 + 1,5`. Con 7 px da los 6,5 de antes. | Solo `t/2 + 3`: desde unos 8 px lo cortan las esquinas del cuadrado. | RF-24 |
+| **`legend_rows()["symbols"]`** lleva también el tamaño, y la columna y la fila crecen solo si no cabe. | Dibujar la leyenda siempre a 7 px: no diría lo que se ve en la red. | RF-23, RF-24 |
+
+Archivos: `ui/stereonet/model.py`, `canvas.py`, `scene.py` (`place_labels`), `options_dialog.py`, `ui/i18n/es.py`,
+`CHANGELOG.md`. Tests: `test_ui_stereonet_symbols.py` y el censo de textos de `test_ui_texts.py`.

@@ -585,3 +585,13 @@ E `test_ui_view3d_labels.py`, S `test_ui_view3d_scene.py`, V `test_ui_view3d_can
 | RF-42 | E (los diez) | verde |
 | RF-43 | S `test_with_flat_fields_a_face_has_exactly_the_colour_of_its_value_in_the_legend`, `test_flat_fields_leave_the_view_without_values_and_the_surfaces_with_them_as_they_are`; M `test_flat_fields_are_an_option_off_by_default_that_is_kept` | verde |
 | RF-44 | V `test_the_legend_of_the_segments_says_each_colour_while_they_are_shown`; E `test_a_label_leaves_the_legend_of_the_segments_free` | verde |
+
+## Cambio del 2026-12-25: modo alámbrico y grosor de las aristas (RF-45 a RF-47)
+
+Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI. Tests en `tests/test_ui_view3d_wireframe.py`.
+
+- [ ] **T52** Los dos campos, su comprobación y su diccionario. — RF-46, RF-47
+- [ ] **T53** El contorno de una superficie y la escena: sin caras, con el grosor elegido y la selección. — RF-45, RF-46
+- [ ] **T54** La orden, la leyenda, los porqués y lo que ya no tapa una cara. — RF-45, RF-47
+  - Hecho cuando: los tests nuevos fallan sin el cambio y pasan con él; los de antes de la vista, sin tocar y en verde;
+    la imagen por defecto, idéntica a la de la `v0.1.29`.

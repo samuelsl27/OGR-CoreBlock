@@ -246,3 +246,20 @@ borde. Sin ejes, los tests de RF-32 sin tocar.
 Tests: `test_ui_view3d_model.py` (cada `ValueError`), `test_ui_view3d_rulers.py` (signo, nombre, empate,
 caso cerrado), `test_ui_view3d_canvas.py` (la imagen cambia con los ejes y el nombre sale en el extremo),
 `test_ui_texts.py` (el texto nuevo). Riesgo: ninguno de rendimiento (un producto escalar por borde).
+
+## Cambio del 2026-12-25: modo alámbrico y grosor de las aristas (RF-45 a RF-47)
+
+Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **`wireframe=False` y `edge_width=1.5`** al final de `View3DOptions`. | Un modo con tres valores (caras, caras y aristas, alámbrico): `show_edges` sobraría y es de la interfaz pública. | RF-45, RF-46 |
+| **No crear los actores de las caras**, y las aristas con el actor de siempre. | La representación alámbrica de VTK sobre las caras: pinta cada arista compartida dos veces, con el color de su cara o de su valor. | RF-45 |
+| **El contorno del contexto se calcula en `mesh.py`** (`outline`), con NumPy: las aristas de una sola cara, y las de dos caras que no están en el mismo plano. Se guarda por superficie. | `vtkFeatureEdges`: parte de vértices ya unidos y no se puede probar sin VTK. | RF-45 |
+| **Un solo sitio dice si hay campos a la vista**: `View3DOptions.fields_shown`. Lo usan la escena y la leyenda del widget. | Repetir `show_fields and not wireframe`: la leyenda podría quedarse sin su dibujo. | RF-45 |
+| **El bloque elegido, `max(4, edge_width + 2,5)`**: con 1,5 da los 4 px de antes. | 4 px fijos: con aristas de 4 o más dejaría de distinguirse por el grosor. | RF-46 |
+| **Elegir por las caras aunque no se vean** | Elegir solo por las aristas: un blanco de 1,5 px (guía, Fitts). | RF-45 |
+
+Archivos: `ui/view3d/model.py`, `mesh.py`, `scene.py`, `canvas.py`, `overlay.py`, `widget.py`, `ui/i18n/es.py`,
+`CHANGELOG.md`. Tests: `test_ui_view3d_wireframe.py`; el grosor se compara entre valores, no con un número fijo, porque
+depende de la tarjeta gráfica.

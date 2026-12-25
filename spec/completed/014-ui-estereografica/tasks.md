@@ -171,3 +171,15 @@ Comprobación (regla 10): C-003 sigue hecha; nada nuevo de OGR-GUI.
 
 Suite entera (2026-12-18): `Passed: 1280  Failed: 0  Skipped: 0` en paralelo (9 procesos, 1 min 25 s) y en serie
 (2 min 50 s), los 35 de tiempos incluidos.
+
+---
+
+## Cambio del 2026-12-25: forma y tamaño de los símbolos (RF-23 a RF-25)
+
+Comprobación (regla 10): C-003 sigue hecha; nada nuevo de OGR-GUI. Tests en `tests/test_ui_stereonet_symbols.py`.
+
+- [ ] **T17** Los cuatro campos, su comprobación y su diccionario. — RF-23, RF-25
+- [ ] **T18** El dibujo, la leyenda, el anillo, el clic y los rótulos con lo elegido. — RF-23, RF-24
+- [ ] **T19** El grupo «Symbols» del diálogo, con su español. — RF-25
+  - Hecho cuando: los tests nuevos fallan sin el cambio y pasan con él; los de antes de la red, sin tocar y en verde;
+    la imagen por defecto, idéntica a la de la `v0.1.29`.
