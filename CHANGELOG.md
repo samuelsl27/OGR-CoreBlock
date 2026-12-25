@@ -10,6 +10,8 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.30 — 2026-12-25 — compatible
+
 Compatible: ningún nombre cambia ni desaparece y, con las opciones por defecto, el dibujo es el de antes. Una petición de
 OGR SupraBlock (su R02-28).
 
@@ -22,6 +24,10 @@ OGR SupraBlock (su R02-28).
   `wireframe` (`False`) y `edge_width` (1,5 px, de 1 a 10). La vista tiene una orden nueva, `wireframe`, en `actions()` y
   en su menú; el grosor lo ofrece cada programa.
 - Las opciones guardadas antes se leen igual, con los valores por defecto en los campos nuevos.
+- **El extra `[gui]` fija `ogr-gui` `v0.2.11`** (antes `v0.2.8`). Trae sus specs 017, 018 y 019, y **las dos primeras se
+  notan al mirar**: un botón de texto lleva borde, y el de los botones y los campos se ve más. La 019 añade cinco paletas
+  a los contornos (Turbo, Magma, Plasma, Cividis y Batlow), el intervalo por su tamaño y una tabla de colores propia.
+  OGR InfraBlock puede quitar su `gui/text_buttons.py` (§4 del changelog de OGR-GUI `v0.2.9`); OGR SupraBlock, nada.
 
 ## v0.1.29 — 2026-12-24 — compatible
 

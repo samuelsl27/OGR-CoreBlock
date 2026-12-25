@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-24): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.29`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-25): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.30`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -108,6 +108,9 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
 - **`v0.1.28`** (2026-12-24) — las juntas de los proyectos de la versión 7 y del archivo de resultados de la versión 9 del
   programa de redes estereográficas (011), petición de OGR SupraBlock (su R02-18).
 - **`v0.1.29`** (2026-12-24) — un proyecto de juntas dañado (ZIP) da su error, y no el de la biblioteca (011).
+- **`v0.1.30`** (2026-12-25) — la forma y el tamaño de los símbolos de la estereográfica (014), el modo alámbrico y el
+  grosor de las aristas de la vista 3D (015), petición de OGR SupraBlock (su R02-28), y el extra `[gui]` con `ogr-gui`
+  `v0.2.11` (más paletas, el intervalo por su tamaño y una tabla propia; los bordes de los botones y los campos).
 
 Qué fija cada programa está en `docs/consumidores.md`.
 
