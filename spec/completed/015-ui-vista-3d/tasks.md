@@ -621,3 +621,17 @@ Suites (2026-12-25, con el procesador ocupado entre el 75 y el 100 % por otros t
   versión del programa con la instalada en su entorno.
 
 Publicado en la `v0.1.30` (2026-12-25), con `ogr-gui` `v0.2.11`; sus suites, en `CHANGELOG.md`.
+
+## Cambio del 2026-12-25 (2): el sentido del giro con el ratón (RF-7)
+
+Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+- [x] **T55** El giro vertical sigue al cursor, como el horizontal. — RF-7
+  - Hecho cuando: los tests fallan sin el cambio y pasan con él; la velocidad, el giro horizontal y los topes, iguales.
+  - Hecha el 2026-12-25. Los tres tests fallan con el `orbit` de la `v0.1.30`, en el arrastre vertical.
+
+### Validación del cambio del 2026-12-25 (2)
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-7 | `test_ui_view3d_camera.py::test_turning_keeps_up_up_and_never_turns_the_picture_over`, `test_ui_view3d_scene.py::test_dragging_turns_the_eye_the_way_vtk_does`, `test_ui_view3d_canvas.py::test_dragging_off_a_block_turns_the_view_and_the_middle_button_pans` | verde |

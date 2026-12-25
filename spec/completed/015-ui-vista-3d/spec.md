@@ -31,6 +31,9 @@
 > Cambio del 2026-12-25 (RF-45 a RF-47 nuevos: modo alámbrico y grosor de las aristas, a petición de OGR SupraBlock, su
 > R02-28): **implementado** el mismo día (T52 a T54), sin publicar.
 
+> Cambio del 2026-12-25 (2) (RF-7 ampliado: el sentido del giro con el ratón, a petición de la propietaria):
+> **implementado** el mismo día (T55) y publicado en la `v0.1.31`.
+
 ## Dependencias
 
 > **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
@@ -62,7 +65,8 @@ terminada (`spec/completed/011-vistas` de OGR InfraBlock), lo tiene como depende
 sin él con la `v0.1.2`).
 
 Última reevaluación: 2026-12-25, para el cambio del mismo día (contra `ui/view3d/` en la `v0.1.29` y los contextos que
-dan los dos programas): C-004 sigue hecha; no necesita nada nuevo de OGR-GUI. Las anteriores:
+dan los dos programas): C-004 sigue hecha; no necesita nada nuevo de OGR-GUI. Para el cambio del 2026-12-25 (2), el
+mismo día: contra `orbit` de `camera.py` en la `v0.1.30`; tampoco necesita nada nuevo. Las anteriores:
 
 Última reevaluación: 2026-12-07 (`/sdd-clarify` contra C-004, hecha —`block` y `BlockResult` con
 sus partes convexas, vértices, caras y el bloque no acotado o vacío como `valid` falso—; C-014, hecha
@@ -165,7 +169,8 @@ Vistas:
 - **RF-7** (ubicuo): EL SISTEMA permitirá girar (arrastre con el botón izquierdo fuera de un bloque
   que se pueda arrastrar), desplazar (arrastre con el botón central, o con el izquierdo y Mayúsculas)
   y acercar (rueda) con el ratón, con el eje vertical siempre hacia arriba de la pantalla, y volver a
-  la vista anterior.
+  la vista anterior. Al girar, la parte cercana de la escena sigue al cursor en los dos ejes: arrastrar
+  hacia abajo levanta el ojo y arrastrar hacia arriba lo baja (cambio del 2026-12-25 (2)).
 
 Separar y seleccionar:
 
@@ -983,6 +988,29 @@ Decisiones del cambio:
 Validación: con las opciones por defecto, la imagen es idéntica byte a byte a la de la `v0.1.29`; en alámbrico, el centro
 de un cubo visto de frente es fondo y sus aristas de detrás se ven en perspectiva; cada grosor pinta más píxeles que el
 anterior.
+
+## Cambio 2026-12-25 (2): el sentido del giro con el ratón (RF-7)
+
+[PEDIDO 2026-12-25 por la propietaria: en los dos programas, al girar la vista, el movimiento de izquierda a derecha es
+natural y el de arriba abajo va invertido.]
+
+RF-7 no decía el sentido del giro. En horizontal, la parte cercana de la escena seguía al cursor; en vertical iba al
+revés: arrastrar hacia arriba levantaba el ojo, y lo cercano bajaba. Medido en perspectiva, en un panel de 640 × 480 px y
+con un arrastre de 30 px: hacia la derecha, un punto cercano se movía 25 px con el cursor; hacia abajo, 28,8 px en contra.
+
+- **RF-7** (ampliado): AL girar con el ratón, la parte de la escena más cercana al ojo seguirá al cursor en los dos ejes.
+  Arrastrar hacia abajo levanta el ojo y enseña la escena desde arriba, hasta la planta, donde se para; arrastrar hacia
+  arriba lo baja y la enseña desde debajo, hasta mirar en vertical hacia arriba, donde también se para.
+
+Decisiones del cambio:
+
+- **Referencia externa**: el estilo de ratón `vtkInteractorStyleTrackballCamera` de VTK gira en ese sentido en los dos ejes.
+- **Sin opción para invertirlo**: nadie la ha pedido.
+- No cambian la velocidad, el giro horizontal, los topes, el desplazamiento ni la rueda.
+- Compatible: ningún nombre cambia. Cambia lo que hace el ratón en los dos programas, y se dice en `CHANGELOG.md`.
+
+Validación: un punto cercano, proyectado antes y después, se mueve con el cursor en los cuatro sentidos; el ojo sube y baja
+como el de VTK con los mismos arrastres; cada tope se alcanza en su sentido.
 
 ## Dudas abiertas
 

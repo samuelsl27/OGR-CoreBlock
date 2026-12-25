@@ -85,6 +85,42 @@ def test_the_camera_projects_and_casts_rays_as_vtk_does():
         scene.close()
 
 
+def test_dragging_turns_the_eye_the_way_vtk_does():
+    # RF-7, change of 2026-12-25 (2): the sense of the turn against VTK's own mouse style
+    require_opengl()
+    import vtk
+
+    from ogr_coreblock.ui.view3d.camera import orbit, standard
+
+    ours = standard("front", 0.0, CUBE, 640, 480)
+    for dx, dy in ((30, 0), (-30, 0), (0, 30), (0, -30)):
+        window, renderer = vtk.vtkRenderWindow(), vtk.vtkRenderer()
+        window.SetOffScreenRendering(1)
+        window.SetSize(640, 480)
+        window.AddRenderer(renderer)
+        interactor = vtk.vtkGenericRenderWindowInteractor()
+        interactor.SetRenderWindow(window)
+        interactor.EnableRenderOff()
+        style = vtk.vtkInteractorStyleTrackballCamera()
+        interactor.SetInteractorStyle(style)
+        style.SetDefaultRenderer(renderer)
+        theirs = renderer.GetActiveCamera()
+        theirs.SetFocalPoint(*ours.focal)
+        theirs.SetPosition(*ours.position)
+        theirs.SetViewUp(*ours.up)
+        # VTK's pixels go up from the bottom
+        interactor.SetEventInformation(320, 240)
+        style.OnLeftButtonDown()
+        interactor.SetEventInformation(320 + dx, 240 - dy)
+        style.OnMouseMove()
+        style.OnLeftButtonUp()
+        axis = ours.right if dx else ours.up
+        vtk_moved = np.dot(np.array(theirs.GetPosition()) - ours.position, axis)
+        moved = np.dot(orbit(ours, dx, dy).position - ours.position, axis)
+        assert abs(vtk_moved) > 1e-3 and moved * vtk_moved > 0.0, (dx, dy, moved, vtk_moved)
+        window.Finalize()
+
+
 def test_the_background_is_that_of_the_theme_and_a_block_shows_its_colour():
     require_opengl()
     from ogr_ui.themes import theme_color
