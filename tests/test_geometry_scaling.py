@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013: the measures of a block that can be limited, scaling it about a centre, the factor of
 each limit and the one that governs, and the reduction of a socket wedge to a line (RF-1–RF-9). The
 external cases are in ``tests/test_geometry_scaling_validation.py``; the batches and the performance

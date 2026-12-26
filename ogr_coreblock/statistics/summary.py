@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The summaries of the results of N blocks (spec 010, RF-15–RF-20).
 
 Every function takes M sets of n results, ``values`` (n,) for one set or (M, n), and the ``valid``

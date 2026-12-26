@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What a program says of its MCP server (spec 017, RF-33, RF-41), without the SDK: the command line
 takes it before it knows whether the SDK is installed (RF-47)."""
 

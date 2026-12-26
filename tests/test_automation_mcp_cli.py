@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017: the command line of the MCP server of a program (RF-47).
 
 The exits are measured in a subprocess (the SDK hidden there with ``sys.modules["mcp"] = None``, so

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Orientations of planes and lines, and the elementary geometry on them (spec 002).
 
 Global axes x East, y North, z up, in metres (RF-1). A plane is given by its dip δ in [0°, 90°]

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015: the 3D view widget — its commands as actions in the program's menu and in its context
 menu (RF-19), what they change (RF-5, RF-6, RF-8, RF-12, RF-22), its controls (RF-1, RF-8) and the
 colour legend of a field (RF-3). VTK is not allowed to paint here (put back after each test)."""

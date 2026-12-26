@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011: reading the project format of the stereonet program with ``ogr_coreblock.io`` (RF-1–RF-4,
 RF-6, RF-7, RF-11–RF-14), on synthetic files that the tests write."""
 

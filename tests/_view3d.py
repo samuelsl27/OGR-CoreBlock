@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015: whether VTK can paint off screen here, for the tests (not a test file).
 
 The view asks a child process (``ogr_coreblock.ui.view3d.scene.rendering_available``): a driver without

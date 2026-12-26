@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The stereonet widget a program places in its window or in a dialog (spec 014).
 
 It holds the canvas (:class:`~.canvas.StereonetCanvas`) and, when the program asks, the fields of the

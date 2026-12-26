@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014: reading and editing on the canvas with the mouse and the keyboard, off screen.
 
 RF-10 (the text for the status bar), RF-11 (dragging a pole or a great circle, by degrees or free

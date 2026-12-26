@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 006: the codes, the results and the kinematics of a rigid block (RF-4 to RF-7, RF-16,
 RF-20, RF-23).
 

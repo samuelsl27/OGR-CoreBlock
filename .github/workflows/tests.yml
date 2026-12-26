@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 #
 # Spec 001: the whole suite with the [gui] extra (and [mcp], spec 017) on Linux and Windows (RF-18),
 # on macOS only when asked by hand (RF-53), and the suite of the core without the extra, to show the

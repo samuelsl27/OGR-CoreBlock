@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, T9 and T10: the editor of bolt properties and the user-defined bolt, off screen.
 
 RF-13 (the type with its drawing, the parameters of each type with their defaults, active or passive,

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The file of user design standards (spec 009, RF-8, RF-10, RF-17).
 
 UTF-8 text in JSON, readable and versioned, without personal data::

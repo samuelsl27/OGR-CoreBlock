@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 012, RF-11: every public calculation of the core says in its docstring, in a paragraph that
 starts «Units:», the internal unit of its arguments and results; and it names no unit of the user
 (the core never converts)."""

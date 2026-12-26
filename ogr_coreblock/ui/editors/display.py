@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """How the editors show a number, without Qt and without the statistics or the charts (spec 016, RF-1;
 change of 2026-12-15 (2)): the units of the user and the writing of a cell. ``ValueBox`` and
 ``EditorDialog`` import only this, so that a program that uses them does not load scipy or matplotlib;

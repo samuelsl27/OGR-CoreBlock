@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017: the window's side of the channel (RF-48 to RF-54, RF-58; anomaly A1).
 
 With a host of the test's own (windows that are plain objects) and a ``run_task`` of the test's own

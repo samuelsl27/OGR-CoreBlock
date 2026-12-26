@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 002: the convention and the conversions (RF-1 to RF-10, RF-22, RF-23).
 
 The external reference cases are in ``test_orientation_validation.py``; here are the closed-form

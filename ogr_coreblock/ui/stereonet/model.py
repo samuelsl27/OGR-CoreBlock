@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What a program gives the stereonet and the options of the net (spec 014). No Qt here.
 
 Orientations in degrees (AGENTS.md): planes as dip δ ∈ [0°, 90°] and dip direction α (spec 002,

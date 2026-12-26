@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015: the camera of the 3D view (RF-4 to RF-7) — the views from the program's azimuth, the
 cube, fitting, turning, panning, zooming and the history — and its projection. Numbers only: no Qt
 and no OpenGL here (the projection against VTK's is in ``test_ui_view3d_scene.py``)."""

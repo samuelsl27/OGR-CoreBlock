@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the test suites of the Block repositories share (spec 001, RF-32 to RF-45).
 
 OGR-CoreBlock, OGR SupraBlock and OGR InfraBlock run their tests with one runner and check the

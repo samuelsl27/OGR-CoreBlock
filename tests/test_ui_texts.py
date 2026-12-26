@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014, RF-17 (rule 2 of AGENTS.md): every visible text of ``ogr_coreblock.ui`` goes through
 ``tr()`` of OGR-GUI and has its Spanish, registered when the subpackage is imported without changing
 any translation of OGR-GUI."""

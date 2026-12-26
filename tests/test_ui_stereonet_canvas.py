@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014: the canvas of the stereonet, painted off screen.
 
 RF-1 to RF-6 and RF-21: what is painted (read back from an SVG, whose texts are text, and from the

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The editor of bolt properties and of a user-defined bolt (spec 016, RF-13–RF-16).
 
 The list of bolt properties with their colour and, of the chosen one, its type with a drawing, the

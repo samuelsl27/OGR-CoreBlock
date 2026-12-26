@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What each half-space of a block is, and how the block is made of convex parts (spec 004).
 
 A block is the intersection of the half-spaces nᵢ · x ≤ dᵢ (RF-1). Its layout says, for each

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 006: every calculation of ``ogr_coreblock.mechanics`` in batches, and the performance
 (RF-21, RF-22, «Rendimiento»)."""
 

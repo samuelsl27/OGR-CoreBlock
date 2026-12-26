@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011: empty imports and the performance of reading and of the statistics (RF-15, «Rendimiento»).
 The calculations of the spec in batches (empty batch, an invalid case) are checked with those of
 ``ogr_coreblock.statistics`` in ``tests/test_statistics_batches.py``."""

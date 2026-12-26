@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Water pressures on the faces of a block (spec 007).
 
 The pressure of a model with a name (a level with Hu, a water surface, a linear pressure through

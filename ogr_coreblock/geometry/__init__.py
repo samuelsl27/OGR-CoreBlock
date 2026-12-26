@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Blocks as convex polyhedra and block theory (spec 004), and scaling them (spec 013).
 
 A block is the intersection of half-spaces nᵢ · x ≤ dᵢ, with nᵢ the outward normal (of any

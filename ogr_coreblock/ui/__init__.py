@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """OGR CoreBlock interface pieces shared by OGR SupraBlock and OGR InfraBlock.
 
 Only with the ``[gui]`` extra (spec 001, RF-3): PySide6, OGR-GUI (``ogr_ui``),

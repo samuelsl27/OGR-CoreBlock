@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018: the processes of a pool end with the program that made them, however it ends.
 
 There is no external numerical reference: the watch is not a formula (rule 1, R12). The reference of

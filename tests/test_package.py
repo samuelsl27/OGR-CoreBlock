@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001: the package, its version, its interface subpackage, its independence of ogr-core
 and its public interface (RF-1, RF-3, RF-5, RF-6, RF-7)."""
 

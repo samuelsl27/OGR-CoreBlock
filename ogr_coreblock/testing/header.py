@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Rule 4 of AGENTS.md: every Python file, and every YAML file of the continuous
 integration, starts with the licence and the copyright of the suite (spec 001,
 RF-23, RF-43, RF-44).
@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 SPDX = "# SPDX-License-Identifier: AGPL-3.0-or-later"
-COPYRIGHT = "# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena"
+COPYRIGHT = "# Copyright (C) 2026 Samuel Sáez López"
 
 _BOM = b"\xef\xbb\xbf"
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The options dialog of the stereonet, not modal (spec 014, RF-7 and RF-8).
 
 The same options as the context menu, the axis of the custom grid (trend and plunge, spec 003

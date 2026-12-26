@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, «Tiempo»: building the MCP server of a table of 150 operations takes less than 1 s on the
 development PC, so the start of OGR SupraBlock (2 s with the SDK imported) keeps its room (R15)."""
 

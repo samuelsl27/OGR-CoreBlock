@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the cursor finds among the segments and where a handle goes, with numbers only (spec 015,
 change of 2026-12-11): the segment under the cursor (RF-24), the constraints of a handle (RF-27) and
 its snapping to vertices (RF-28). No Qt and no VTK here.

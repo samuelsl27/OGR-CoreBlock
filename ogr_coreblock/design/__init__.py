@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Design standards and partial factors (spec 009).
 
 A design standard (none, Eurocode 7 in its design approaches DA1-C1, DA1-C2, DA2 and DA3, BS 8006-1:2010

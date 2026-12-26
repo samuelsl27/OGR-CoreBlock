@@ -14,7 +14,7 @@ instalable `ogr-coreblock`, paquete de importación `ogr_coreblock`. Es
 **independiente de `ogr-core`** (decisión de la propietaria, 2026-12-06,
 `spec/constitution/tech-stack.md`).
 
-Autor y titular del copyright: Samuel Sáez López (UPCT). Licencia
+Autor y titular del copyright: Samuel Sáez López. Licencia
 AGPL-3.0-or-later.
 
 > Este archivo es el **contrato de trabajo** con cualquier agente de IA. Se lee
@@ -204,7 +204,7 @@ cambio incompatible sigue la regla 5 de «Un núcleo y dos programas».
 
 ```python
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 ```
 
 como las dos primeras líneas de todo archivo Python y de todo YAML de la
@@ -320,4 +320,4 @@ seguir.
 
 ---
 
-© 2026 Samuel Sáez López — UPCT — AGPL-3.0-or-later
+© 2026 Samuel Sáez López — AGPL-3.0-or-later

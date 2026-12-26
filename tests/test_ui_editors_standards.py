@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, T11: the editor of design standards, off screen.
 
 RF-20 (the list of standards —none, predefined, of the user— and the table of partial factors of the

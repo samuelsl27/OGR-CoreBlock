@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, T3: the chart of the editors, matplotlib inside the editor, off screen.
 
 RF-11, RF-14, RF-18 (curves, diagrams and densities with their marks), RF-19 (an empty chart says

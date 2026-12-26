@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, T10: the shotcrete dialog, off screen.
 
 RF-17: thickness, shear strength and unit weight with the defaults of spec 008, in the units of the

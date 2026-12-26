@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The statistics of a set of joints and the Terzaghi weights (spec 011, RF-8–RF-10, RF-15).
 
 A set is a group of poles, each with a quantity (the identical measurements it stands for) and a

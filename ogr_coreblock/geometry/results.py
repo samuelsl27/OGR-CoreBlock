@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the calculations of spec 004 return (RF-2, RF-5 to RF-9, RF-11 to RF-13, RF-18, RF-21).
 
 Like those of specs 002 and 003, every result is a named tuple of arrays whose first dimension is

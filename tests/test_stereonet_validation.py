@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 003, «Validación numérica»: the stereonet against EXTERNAL references (AGENTS.md, rule 1).
 
 The sources are in ``../Referencias/Bibliografia/`` (not published): the lecture notes of Amadei,

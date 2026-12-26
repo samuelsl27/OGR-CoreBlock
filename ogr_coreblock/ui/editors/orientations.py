@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The table of joint orientations (spec 016, RF-5–RF-9, RF-22).
 
 Dip, dip direction and joint property of each orientation of a set, the columns a program adds and,

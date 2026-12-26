@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The partial factors and the design standards (spec 009, RF-1–RF-7, RF-14, RF-15).
 
 A design standard is fifteen partial factors in the fixed order of :class:`Factor` (the rows of the

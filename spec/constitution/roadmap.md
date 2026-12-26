@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-25): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.31`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-26): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.32`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -113,6 +113,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   `v0.2.11` (más paletas, el intervalo por su tamaño y una tabla propia; los bordes de los botones y los campos).
 - **`v0.1.31`** (2026-12-25) — el giro vertical de la vista 3D sigue al cursor, como el horizontal (015), petición de la
   propietaria.
+- **`v0.1.32`** (2026-12-26) — la cabecera de licencia nombra solo al autor (001, RF-23), decisión de la propietaria; cada
+  programa cambia sus cabeceras en el mismo commit en que la fija.
 
 Qué fija cada programa está en `docs/consumidores.md`.
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, change of 2026-12-15 (2): the palette of Block without Qt, for the core of a program.
 
 The eight colours of Okabe and Ito (2008, «Color Universal Design»), its eighth a grey (spec 015). That

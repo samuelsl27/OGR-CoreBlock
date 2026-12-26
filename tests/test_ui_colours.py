@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014, RF-5 and RF-16: the colours of the states, the same in every view of Block (B4), and
 their contrast with the background of each theme of OGR-GUI (WCAG 2.1, «contrast ratio»)."""
 

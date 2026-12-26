@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014: the stereonet widget with its commands, its fields and its options dialog, off screen.
 
 RF-7 and RF-9 (each command changes its option and says so), RF-18 (the commands in the program's

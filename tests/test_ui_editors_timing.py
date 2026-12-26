@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, «Rendimiento»: redrawing a chart (τ–σn, the bolt diagram, the density) when a parameter
 changes takes less than 100 ms, and pasting 1000 rows less than 1 s. Measured on the development PC
 (the runner runs these alone, at the end)."""

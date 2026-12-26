@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001: the continuous integration (RF-18, RF-19, RF-24, RF-53); spec 017: the [mcp] extra (R18).
 
 The workflow is read as text (PyYAML is not a dependency): what it must say

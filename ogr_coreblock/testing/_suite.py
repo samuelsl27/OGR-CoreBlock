@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The logic of the test runner (spec 001): discover, run, report.
 
 ``ogr_coreblock.testing.runner`` reads the options and the configuration of a

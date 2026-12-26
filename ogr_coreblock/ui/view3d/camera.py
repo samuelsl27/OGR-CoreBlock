@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The camera of the 3D view (spec 015, RF-4 to RF-7), with numbers only: no Qt and no VTK.
 
 A camera looks along ``direction`` (unit, from the eye to the focal point) with ``up`` the top of the

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The command line of the MCP server of a program, over stdio (spec 017, RF-47).
 
 Each program keeps its own command (``ogr-suprablock-mcp``…) and calls :func:`main` with its

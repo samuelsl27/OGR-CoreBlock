@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, RF-3: what OGR SupraBlock and OGR InfraBlock may rely on of the automation, checked as
 ``ogr_coreblock.testing`` is (spec 001, RF-45): module → name → its parameters, in order. The same
 list is in ``CHANGELOG.md``. The MCP part is checked with the [mcp] extra and the window's with the

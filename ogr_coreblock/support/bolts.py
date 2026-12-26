@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Bolts, in batches of N blocks with M bolts (spec 008, RF-1–RF-15, RF-19–RF-21).
 
 A datum of the bolts has the shape of M (``(M,)``, ``(M, 3)``, ``(M, 6)``, ``(M, K, 2)``) and is

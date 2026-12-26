@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 012: converting between the internal units and those of a system (RF-3, RF-6–RF-9, RF-17).
 The external checks of the factors are in ``tests/test_units_validation.py``."""
 

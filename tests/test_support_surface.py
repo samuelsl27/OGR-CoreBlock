@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 008: shotcrete and support pressure on the faces of a block (RF-16–RF-18, RF-22).
 
 The shotcrete as the help of the reference programs implements it: the block punches through the

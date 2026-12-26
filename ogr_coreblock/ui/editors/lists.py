@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The list of properties of an editor, with its name and colour (spec 016, RF-10, RF-13, RF-22).
 
 The joint and the bolt editors are this list and the fields of the chosen property. The list adds,

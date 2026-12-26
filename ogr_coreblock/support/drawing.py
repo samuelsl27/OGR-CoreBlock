@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The force diagram of a bolt and the mark of where it crosses its joint, as points in space for a 3D view
 (spec 008, change of 2026-12-23, RF-24 and RF-25). No Qt here: the program gives the strokes to the view.
 

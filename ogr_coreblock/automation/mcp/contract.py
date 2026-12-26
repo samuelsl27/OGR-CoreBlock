@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The contract of the tools of an MCP server, as an agent sees them (spec 017, RF-46).
 
 Its tools (name, input schema, description and annotations) and its resources (URI, name, type and

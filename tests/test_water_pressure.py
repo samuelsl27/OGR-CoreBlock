@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 007: the water pressure of the models with a name, at any points (RF-2, RF-3, RF-5, RF-10,
 RF-12, RF-14). The hydrostatic pressure u = Hu · γw · (z_w − z) is its own closed form."""
 

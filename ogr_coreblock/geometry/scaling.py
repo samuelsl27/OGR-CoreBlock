@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Scaling blocks (spec 013): the measures of a block that the user can limit, the block scaled
 about a centre, the factor of each limit and the one that governs, and the reduction of a socket
 wedge to a line.

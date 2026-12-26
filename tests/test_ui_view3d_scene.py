@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015: what VTK paints off screen (RF-1 to RF-3, RF-10, RF-13, RF-14) and the camera's
 projection against VTK's (NFR «Exactitud»). Skipped where VTK cannot paint off screen (RF-16 of spec
 001); no Qt here."""

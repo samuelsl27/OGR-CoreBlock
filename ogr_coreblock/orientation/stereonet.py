@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The stereographic projection, geometry only (spec 003).
 
 The net is the unit disc (R = 1) seen from above, North up and East right. A line projects at the

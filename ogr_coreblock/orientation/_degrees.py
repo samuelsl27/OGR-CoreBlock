@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Trigonometry in degrees, exact where the geometry needs it (plan 002, «Decisiones»).
 
 ``np.cos(np.radians(90))`` is 6.1e-17, not 0: a vertical plane would get a normal with a vertical

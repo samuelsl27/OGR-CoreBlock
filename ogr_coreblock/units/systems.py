@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The quantities and the six systems of units of the user (spec 012, RF-1–RF-5, RF-16).
 
 The core computes in internal units (kN, kPa, m, kN/m³, degrees) and never converts (RF-11): the

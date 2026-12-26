@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015: what a program gives the 3D view (RF-1 to RF-3, RF-17, RF-21) and its options (RF-22).
 No Qt and no OpenGL here."""
 

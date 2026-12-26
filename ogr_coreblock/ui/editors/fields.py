@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The pieces every editor shares (spec 016, RF-1–RF-4, RF-22, RF-23; B6, B8).
 
 * :class:`ValueBox`, the number box of OGR-GUI with the unit of the user next to the number, that

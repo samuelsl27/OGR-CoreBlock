@@ -586,9 +586,8 @@ Engineering* programme.
 **Prof. Emilio Trigueros Tornero**: academic supervisor of the doctoral
 research at UPCT and collaborator in the scientific direction of the project.
 
-Collaborators: **Universidad Politécnica de Cartagena** (academic framework)
-and **IMGA S.L.P.**, Ingeniería Minera, Geológica y Ambiental (professional
-collaborator).
+Professional collaborator: **IMGA S.L.P.**, Ingeniería Minera, Geológica y
+Ambiental.
 
 ---
 
@@ -602,7 +601,7 @@ collaborator).
   year    = {2026},
   version = {0.1.7},
   url     = {https://github.com/samuelsl27/OGR-CoreBlock},
-  note    = {Universidad Politécnica de Cartagena. AGPL-3.0-or-later}
+  note    = {AGPL-3.0-or-later}
 }
 ```
 
@@ -612,7 +611,6 @@ collaborator).
 
 **[opengeorock.org](https://opengeorock.org)**
 
-© 2026 Samuel Sáez López, Universidad Politécnica de Cartagena ·
-AGPL-3.0-or-later
+© 2026 Samuel Sáez López · AGPL-3.0-or-later
 
 </div>

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The palette of the blocks and the properties of Block, without Qt (spec 015, the default colour of a
 block; spec 016, change of 2026-12-15 (2)): the core of a program gives a colour to what it creates with
 no window, and ``ogr_coreblock.ui.colours`` gives the same names to the interface.

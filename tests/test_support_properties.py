@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 008: the types of ``ogr_coreblock.support``, its table of bolt types and its results (RF-9,
 RF-15, RF-20)."""
 

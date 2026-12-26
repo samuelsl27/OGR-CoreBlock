@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009: the design values of the data of a block and the divisor of the strength of spec 006
 (RF-11–RF-13, RF-18, RF-19), and that every partial factor moves the number where it acts (AGENTS.md,
 rule 7)."""

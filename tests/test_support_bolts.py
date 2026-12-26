@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 008: bolts — their capacity from the force diagram, the diagram along a bolt, how a bolt
 crosses its block and the force it applies (RF-1–RF-15, RF-19, RF-21).
 
