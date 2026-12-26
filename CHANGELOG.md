@@ -18,6 +18,15 @@ Compatible: ningún nombre cambia. **Al fijarla, cada programa cambia la cabecer
   `# Copyright (C) 2026 Samuel Sáez López`, sin la universidad, que es solo donde se hace el doctorado.
   `ogr_coreblock.testing.header.COPYRIGHT` da el texto nuevo y `header_problems` lo exige.
 
+Probada el 2026-12-26, con el núcleo instalado desde el commit de la versión (`72f6154`):
+
+- **Este repositorio:** en serie, con los 38 de tiempos, 1371 pasados y 2 fallos: la versión de los metadatos, porque el
+  `.venv` tenía instalada la `v0.1.31` (pasa con la `v0.1.32` instalada), y el tiempo de la regla 9 (3,20 s, con 3 s de
+  tope), que falla igual en la `v0.1.31`.
+- **OGR InfraBlock** en `7b8b708`: 1603 pasados y 1 fallo, el que busca en el `.venv` la versión fijada (pasa con ella
+  instalada). Los 21 de tiempos, aparte, pasan.
+- **OGR SupraBlock** en `903f010`: 1865 pasados, 0 fallos. Los 27 de tiempos, aparte, pasan.
+
 ## v0.1.31 — 2026-12-25 — compatible
 
 Compatible: ningún nombre cambia ni desaparece, pero **cambia lo que hace el ratón** en la vista 3D de los dos programas.
