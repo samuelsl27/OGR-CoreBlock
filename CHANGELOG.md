@@ -10,6 +10,8 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.32 — 2026-12-26 — compatible
+
 Compatible: ningún nombre cambia. **Al fijarla, cada programa cambia la cabecera de sus archivos en el mismo commit.**
 
 - **La cabecera de licencia nombra solo al autor** (spec 001, RF-23): la segunda línea pasa a
