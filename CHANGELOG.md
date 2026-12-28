@@ -10,6 +10,13 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: ningún nombre cambia y la imagen es la misma.
+
+- **En Mac, el programa ya no se cierra solo al dibujar la vista 3D** (spec 015, RF-48; ficha R03-53 de la revisión de OGR
+  SupraBlock). Tras el primer dibujo de cada ventana, VTK atendía allí los avisos del sistema, entre ellos el de volver a
+  pintar la vista que se estaba pintando. Ahora se pinta sin atenderlos. Windows y Linux no cambian. Afecta a los dos
+  programas, que no tienen que cambiar nada más que la versión que fijan.
+
 ## v0.1.32 — 2026-12-26 — compatible
 
 Compatible: ningún nombre cambia. **Al fijarla, cada programa cambia la cabecera de sus archivos en el mismo commit.**

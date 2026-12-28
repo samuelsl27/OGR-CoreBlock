@@ -263,3 +263,15 @@ Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 Archivos: `ui/view3d/model.py`, `mesh.py`, `scene.py`, `canvas.py`, `overlay.py`, `widget.py`, `ui/i18n/es.py`,
 `CHANGELOG.md`. Tests: `test_ui_view3d_wireframe.py`; el grosor se compara entre valores, no con un número fijo, porque
 depende de la tarjeta gráfica.
+
+## Cambio del 2026-12-28: la vista no atiende avisos mientras se pinta (RF-48)
+
+Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Una función de `scene.py` pinta la ventana** y es el único sitio que llama a VTK para pintar: la pantalla, el PNG, el portapapeles y el informe pasan por `Scene.render`. | Corregirlo en `paintEvent`: la imagen del informe no pasa por él. | RF-48 |
+| **Se mira la clase de la ventana** (`vtkCocoaRenderWindow`), no el sistema. | `sys.platform`: el fallo es de esa clase, y así se prueba sin un Mac. | RF-48 |
+| **La clase madre se llama por su nombre**, `vtkOpenGLRenderWindow.Render(window)`. | Quitar las condiciones con que VTK decide dar la vuelta al bucle: no se pueden tocar desde Python. | RF-48 |
+
+Archivos: `ui/view3d/scene.py`, `CHANGELOG.md`. Tests: `test_ui_view3d_events.py`.
