@@ -16,6 +16,7 @@ import numpy as np
 from _view3d import require_opengl
 from PySide6.QtCore import QCoreApplication, QEvent, QObject
 from PySide6.QtWidgets import QApplication
+from vtkmodules.vtkRenderingOpenGL2 import vtkOpenGLRenderWindow
 
 CUBE = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
 CUBE_FACES = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -42,13 +43,14 @@ class _Window:
 
 
 class _Parent:
-    """In the place of ``vtkOpenGLRenderWindow``: it paints a stand-in and attends nothing."""
+    """In the place of ``vtkOpenGLRenderWindow``: it paints a stand-in and attends nothing (the real window is
+    painted by the real parent class: on macOS its own ``Render`` would run the loop of the system)."""
 
     @staticmethod
     def Render(window) -> None:  # noqa: N802 (VTK's name)
         window.calls.append("parent")
         if window.real is not None:
-            window.real.Render()
+            vtkOpenGLRenderWindow.Render(window.real)
 
 
 @contextmanager
