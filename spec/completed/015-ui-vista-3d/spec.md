@@ -38,7 +38,7 @@
 > R03-53 de la Revisión 03 de OGR SupraBlock): **implementado** el mismo día (T56) y publicado en la `v0.1.33`.
 
 > Cambio del 2026-12-29 (RF-49 y RF-50 nuevos: en Mac, las caras que se salen de la vista no desaparecen):
-> **pendiente de aprobación** por la propietaria; sin plan, sin tareas y sin código.
+> **aprobado** (2026-12-29); plan y tareas (T57 a T62), pendientes de aprobación; sin código.
 
 ## Dependencias
 
@@ -1052,7 +1052,7 @@ la imagen sale; en macOS, el bucle del sistema no corre mientras se pinta, y sí
 
 ## Cambio 2026-12-29: en Mac, las caras que se salen de la vista no desaparecen (RF-49 y RF-50)
 
-> Estado: **pendiente de aprobación** por la propietaria.
+> Estado: **aprobado** por la propietaria (2026-12-29), también que el arreglo vaya en todos los Mac.
 
 [PEDIDO 2026-12-29 por la propietaria: preparar la spec para arreglar el talud que falta en Mac.]
 
@@ -1110,9 +1110,9 @@ Validación:
 3. En Windows, con el arreglo activado a propósito: la misma imagen que sin él y los tiempos de «Rendimiento».
 4. En un Mac con tarjeta gráfica, cuando lo haya. No bloquea la publicación; hasta entonces se dice que no se ha probado.
 
-Riesgo conocido: el tiempo con 2000 bloques. El ensayo, sin optimizar, añade hasta 81 ms por imagen, y el límite son 67 en
-total; con 200 bloques añade de 16 a 33, y el límite son 33. El plan tiene que resolverlo.
+El tiempo, que era el riesgo conocido, cabe: un segundo ensayo da por imagen, con el recorte, hasta 10 ms con 200 bloques
+(límite, 33) y hasta 43 ms con 2000 (límite, 67), con una sola vista a 1366 × 768 en el PC de desarrollo.
 
 ## Dudas abiertas
 
-- **D-1 (cambio del 2026-12-29).** ¿El arreglo va en todos los Mac o solo en los que dibujan por software? Propuesta: en todos.
+Ninguna.

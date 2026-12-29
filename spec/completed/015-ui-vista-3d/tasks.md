@@ -730,3 +730,27 @@ Suite entera de este repositorio (2026-12-28, en paralelo, 6 procesos): 1372 pas
 fallos: la versión de los metadatos, porque el `.venv` tiene instalada la `v0.1.31`; el tiempo de la regla 9 (3,33 s, con 3 de
 tope), que ya fallaba; y un tiempo de la estereográfica (1152 ms, con 1000 de tope), que repetido seis veces en `main` y seis
 en la rama falla tres y dos veces, siempre por poco.
+
+## Cambio del 2026-12-29: en Mac, las caras que se salen de la vista no desaparecen (RF-49 y RF-50)
+
+> Estado: **pendientes de aprobación** por la propietaria. En orden, una cada vez, tests primero.
+
+Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+- [ ] **T57** Medir en Mac el ensayo del recorte, sin tocar el programa, desde una rama temporal. — RF-49
+  - Con el sí de la propietaria para lanzarla. Compara, en las mismas máquinas, sin recorte, con el corte en el borde y con
+    el corte un poco por dentro; y mira las líneas y un bloque que se sale de la vista.
+  - Hecho cuando: al menos una máquina en la que sin recorte falta talud no pierde nada con uno de los cortes, en las cuatro
+    vistas y desde la primera imagen. Si no, **se para** y se vuelve a la spec.
+- [ ] **T58** `clip.py`: los planos de una cámara y el recorte de las caras, con sus valores y colores. — RF-49, RF-50
+  - Hecho cuando: los casos cerrados y los casos límite de la spec dan el área exacta (1e-9), en paralelo y en perspectiva.
+- [ ] **T59** La escena pinta en cada vista sus caras recortadas, con la profundidad de la escena entera. — RF-49, RF-50
+  - Hecho cuando: con el recorte activado a propósito, la imagen es la de antes en las cuatro vistas (menos del 0,01 % de los
+    píxeles distintos); sin activarlo, en Windows y Linux se pinta lo mismo que hoy, sin preparar nada.
+- [ ] **T60** Campos, transparencia, fondo transparente, separación de bloques, alámbrico y contornos sin luz. — RF-50
+  - Hecho cuando: cada uno da la imagen de antes, y ninguno enseña la línea del corte.
+- [ ] **T61** Los tiempos de «Rendimiento», con el recorte activado; y, para saberlo, con cuatro vistas. — RF-50
+  - Hecho cuando: 200 bloques en menos de 33 ms y 2000 en menos de 67, a solas en el PC de desarrollo.
+- [ ] **T62** La medida en Mac con el cambio, y las pruebas que hoy no miran el talud en Mac vuelven a mirarlo. — RF-49
+  - Con el sí de la propietaria para lanzarla. Hecho cuando: ninguna imagen incompleta en macOS 26 y 15, la suite entera pasa
+    en macOS, y `CHANGELOG.md` dice qué cambia y que en un Mac con tarjeta gráfica no se ha probado.

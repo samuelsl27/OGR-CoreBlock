@@ -275,3 +275,32 @@ Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 | **La clase madre se llama por su nombre**, `vtkOpenGLRenderWindow.Render(window)`. | Quitar las condiciones con que VTK decide dar la vuelta al bucle: no se pueden tocar desde Python. | RF-48 |
 
 Archivos: `ui/view3d/scene.py`, `CHANGELOG.md`. Tests: `test_ui_view3d_events.py`.
+
+## Cambio del 2026-12-29: en Mac, las caras que se salen de la vista no desaparecen (RF-49 y RF-50)
+
+> Estado: **pendiente de aprobación** por la propietaria.
+
+Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Primero, medir en Mac el ensayo del recorte** (T57), con el corte justo en el borde de la vista y un poco por dentro. Si con ninguno sale siempre el talud, se para y se vuelve a la spec. | Implementar y medir al final: el ensayo solo se ha visto en Windows, que no tiene el fallo. | RF-49 |
+| **Un módulo nuevo, `ui/view3d/clip.py`, solo con NumPy**: los planos de lo que se ve desde una cámara, y las caras recortadas por ellos. Se prueba sin VTK y sin Mac. | Los filtros de recorte de VTK: hasta 378 ms por imagen con 2000 bloques recortándolo todo y 81 solo con las caras que cruzan; el límite son 67. | RF-49 |
+| **Cinco planos: los cuatro lados y el cercano.** El lejano no hace falta: queda detrás de todo. | Solo los cuatro lados: en perspectiva, las caras que siguen por detrás del ojo son las que faltan siempre. | RF-49 |
+| **Las caras que caben enteras no se tocan; las que quedan fuera se quitan; las que cruzan se recortan por triángulos**, los mismos con que VTK pinta cada cara, preparados una vez al construir la escena. | Recortar el polígono entero: una cara cóncava daría un polígono mal formado. | RF-49, RF-50 |
+| **Cada vista tiene sus caras recortadas**, porque cada una tiene su cámara; el aspecto (color, opacidad, tabla de colores) es el mismo objeto en todas. | Un recorte común a las cuatro vistas: cada una ve otra cosa. | RF-49 |
+| **La profundidad se calcula con la escena entera**, sin recortar. | Con lo recortado: cambia el 0,9 % de los píxeles en perspectiva (ensayo). | RF-50 |
+| **El valor de un campo en un corte se interpola en el triángulo**, y el color de una cara pasa a sus trozos. | Volver a calcular el campo: la vista no calcula nada. | RF-50 |
+| **Solo con la ventana de VTK de macOS** (`vtkCocoaRenderWindow`), como RF-48; los tests lo activan a propósito en cualquier sistema. | `sys.platform`: no se podría probar fuera de un Mac. | RF-49, RF-50 |
+| **Las líneas no se recortan**: aristas, segmentos, modo alámbrico y contornos sin luz. T57 mira si también faltan; si faltan, se vuelve a la spec. | Recortar como caras las que se pintan solo con sus líneas: saldría la línea del corte. | RF-50 |
+
+Archivos: `ui/view3d/clip.py` (nuevo), `ui/view3d/scene.py`, `tests/_view3d.py`, `CHANGELOG.md`. Interfaz pública: no cambia.
+
+Validación: el área proyectada de cada cara, calculada sin VTK, contra los píxeles que ocupa; casos cerrados (un cuadrado
+cortado por un lado, por una esquina y con el ojo encima; una cara que tapa la vista). En Windows, la imagen con el recorte y
+sin él. En Mac, la medida que hoy falla.
+
+Riesgos: que el recorte no quite el fallo en Mac (T57 lo dice antes de escribir nada); que GitHub no dé máquina, como en las
+tres medidas (se repite, con el sí de la propietaria); y el tiempo con cuatro vistas y 2000 bloques, sin medir (T61).
+
+Tests: `test_ui_view3d_clip.py` (nuevo) y los tiempos en `test_ui_view3d_output.py`.
