@@ -39,7 +39,8 @@
 
 > Cambio del 2026-12-29 (RF-49 y RF-50 nuevos: en Mac, las caras que se salen de la vista no desaparecen):
 > **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
-> caras, pero en Mac faltan además líneas, que RF-49 no cubre (nota de T57); sin código.
+> caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** el mismo día, **pendientes de
+> aprobación** por la propietaria. Sin código.
 
 ## Dependencias
 
@@ -1051,9 +1052,10 @@ Decisiones del cambio:
 Validación: con una ventana que atiende avisos como la de macOS, ninguno se atiende al pintar la pantalla ni una imagen, y
 la imagen sale; en macOS, el bucle del sistema no corre mientras se pinta, y sí con el `Render` propio de VTK.
 
-## Cambio 2026-12-29: en Mac, las caras que se salen de la vista no desaparecen (RF-49 y RF-50)
+## Cambio 2026-12-29: en Mac, lo que se sale de la vista no desaparece (RF-49 y RF-50)
 
-> Estado: **aprobado** por la propietaria (2026-12-29), también que el arreglo vaya en todos los Mac.
+> Estado: las caras, **aprobado** por la propietaria (2026-12-29), también que el arreglo vaya en todos los Mac. Las líneas
+> («Ampliación a las líneas», abajo), **pendiente de aprobación**.
 
 [PEDIDO 2026-12-29 por la propietaria: preparar la spec para arreglar el talud que falta en Mac.]
 
@@ -1099,7 +1101,7 @@ Casos límite:
 - Una cara entera fuera de la vista: no se dibuja nada de ella.
 - Una cara con un campo en los vértices: el valor en el corte es el de esa cara en ese punto.
 - Modo alámbrico y contornos sin luz (RF-43, RF-45): las líneas del contexto siguen siendo las suyas, sin las del corte. No
-  se ha medido si a las líneas les pasa lo mismo que a las caras; se mira en la primera medida.
+  se ha medido si a las líneas les pasa lo mismo que a las caras; se mira en la primera medida (sí les pasa: abajo).
 
 Validación:
 
@@ -1113,6 +1115,63 @@ Validación:
 
 El tiempo, que era el riesgo conocido, cabe: un segundo ensayo da por imagen, con el recorte, hasta 10 ms con 200 bloques
 (límite, 33) y hasta 43 ms con 2000 (límite, 67), con una sola vista a 1366 × 768 en el PC de desarrollo.
+
+### Ampliación a las líneas (2026-12-29)
+
+[PEDIDO 2026-12-29 por la propietaria, al saber lo que midió T57: «Sí, amplía la spec».]
+
+T57 (`tasks.md`, «Medida de T57») dice dos cosas que la spec no sabía. Un bloque que se sale de la vista también pierde caras y
+se ve hueco: RF-49 ya lo cubre. Y las líneas gruesas también faltan, entre las dos máquinas con procesador ARM, en 24 de 24
+imágenes de frente y 24 de 24 en perspectiva: de tres segmentos de 4 px, los que cruzan la vista de lado a lado o siguen por
+detrás del ojo. En la máquina Intel y en Windows salen todos. Así pinta un programa sus pernos, y una imagen de informe sin
+un perno engaña como una sin talud.
+
+RF-49 y RF-50 quedan así:
+
+- **RF-49** (condicional): SI en macOS una cara o una línea de la escena se sale de la vista, o sigue por detrás del ojo,
+  ENTONCES EL SISTEMA dibujará completa la parte que se ve, desde la primera imagen, en la pantalla, en un PNG, en el
+  portapapeles y en la imagen de un informe, con una vista o con cuatro. Las caras: de los bloques, del contexto y de las
+  flechas. Las líneas: las aristas, el borde del bloque elegido, los segmentos y el elegido, y las del modo alámbrico y de los
+  contornos sin luz, con cualquier grosor de los que admite la vista.
+- **RF-50** (ubicuo): EL SISTEMA no cambiará con ello nada más de la imagen: ni los colores, ni los valores de los contornos,
+  ni la transparencia, ni qué queda delante, ni el grosor de las líneas; una línea recortada no se apartará más de 1 px de la
+  de antes; no aparecerá ninguna línea ni punta en el borde de la vista; y elegir, encuadrar, las reglas y los datos que da el
+  programa seguirán igual. En Windows y en Linux la imagen es la de antes.
+
+Decisiones de la ampliación:
+
+- **Recortar también las líneas a lo que se ve.** Las rectas se recortan un poco por fuera de la vista, para que no se vea
+  dónde acaban, y todas a la misma distancia. Un ensayo en Windows, fuera del repositorio, con 60 segmentos de 3 px, el bloque
+  elegido y el modo alámbrico, cambia como mucho el 0,02 % de los píxeles y ninguna línea se aparta más de 1 px. Cortando cada
+  una según su grosor, el borde del bloque elegido y la arista que tapa se mezclan (0,05 %).
+- **Todas las líneas, no solo las gruesas** [SIN FUENTE]. Las de 1,5 px salieron en la medida, pero el usuario puede poner las
+  aristas hasta 10 px y no se sabe desde qué grosor faltan.
+- **Descartado: pintar los segmentos como tubos.** Serían caras y las cubriría el recorte, pero su grosor cambiaría con la
+  distancia.
+- **Descartado: dejar las líneas para otro cambio.** Usan los mismos planos que las caras; se publicaría un arreglo que aún
+  deja imágenes de informe incompletas.
+- Compatible: ningún nombre cambia.
+
+Casos límite de las líneas:
+
+- Una línea que cruza toda la vista, con sus dos extremos fuera: se ve de lado a lado.
+- Una línea que sigue por detrás del ojo: se ve lo que queda delante.
+- Una línea entera fuera de la vista: no se dibuja nada de ella.
+- Una línea que va por el mismo borde de la vista: se ve la mitad de su grosor, como antes.
+- Los contornos sin luz (RF-43) son caras de las que solo se pintan las líneas: se recortan como líneas, para que el corte de
+  la cara no se vea.
+
+Validación de la ampliación:
+
+1. **Antes de programar las líneas, otra medida en Mac con su ensayo**, con el sí de la propietaria: segmentos, borde del bloque
+   elegido, modo alámbrico, contornos sin luz y aristas de 1,5, 3 y 10 px, con el corte por fuera de la vista y en el borde. No
+   se sabe si por fuera basta, porque una línea así todavía cruza el borde. Si con ninguno salen todas, se para y se vuelve aquí.
+2. La validación del cambio, también con líneas: en macOS, ARM e Intel, ninguna falta; la referencia es la línea proyectada sin
+   VTK. En Windows, con el arreglo activado a propósito, la misma imagen y los mismos tiempos límite.
+3. En un Mac con tarjeta gráfica sigue sin probarse, y se dice.
+
+Las caras (T58 y T59) no dependen de esa medida. Con esta ampliación aprobada se rehacen el plan y las tareas, y se piden de
+nuevo.
 
 ## Dudas abiertas
 
