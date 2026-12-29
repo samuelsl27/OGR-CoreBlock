@@ -195,8 +195,21 @@ forma de pintar). La hoja falta entera; en las imágenes guardadas, el bloque y 
   ventanas con macOS 15 y en 26 de 36 con macOS 26; en otras 3 y 1 faltó al principio y salió después.
 - **Varía mucho de un proceso a otro:** con macOS 26, de 12 de 12 ventanas a 2 de 12 con el mismo código.
 
-Sigue sin saberse la causa, si falta en una imagen de informe hecha con la vista del programa y si pasa con tarjeta
-gráfica. La suite entera pasa en esa máquina con macOS 15 (una ronda: 1318 pasados, 0 fallos, 58 omitidos).
+La suite entera pasa en esa máquina con macOS 15 (una ronda: 1318 pasados, 0 fallos, 58 omitidos).
+
+**Segunda medida del 2026-12-29** (una sola máquina, con macOS 26; 12 ventanas de 6 imágenes por proceso):
+
+- **Falta solo en las primeras ventanas de cada proceso.** En cuanto sale en una, sale en todas las siguientes.
+- **Va con las caras grandes que se salen de la vista.** Con la hoja de los tests, de una sola cara mayor que la vista,
+  faltó en algún momento en los 9 procesos (y en 25 de los 26 de la primera medida). Con la hoja entera dentro de la
+  vista, o partida en 20 × 20 caras, en ninguno de los 3. En una ventana faltó solo parte de la hoja.
+- **No la quitan** otro color, otra luz, otro orden, otro tamaño de ventana ni un solo hilo en VTK. OpenGL no da error.
+- **En las 72 imágenes de informe** hechas con la vista del programa (12 vistas, un talud en perspectiva que se sale de la
+  vista) hay talud. La cuenta no vería que faltase una parte.
+- **VTK solo, sin este paquete,** la dibujó siempre (12 ventanas), con una cara opaca mayor que la vista.
+
+Queda como un defecto acotado, sin causa conocida, visto solo con el renderizador por software de Apple. El programa no
+cambia. Sigue sin comprobarse en un Mac con tarjeta gráfica; si allí faltase, lo primero que probar es partir las caras.
 
 ## Cambio del 2026-12-11: segmentos que se eligen, asas, reglas, nombres de panel y cámara (RF-23 a RF-37)
 

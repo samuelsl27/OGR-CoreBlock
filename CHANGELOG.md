@@ -13,7 +13,7 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 - Solo tests (specs 015 y 016), por tres archivos que fallaban en macOS: la tabla de orientaciones recupera el foco al
   cerrarse la lista, que allí tarda y es la ventana activa; el color de las líneas del alámbrico se mira en las de 4 px; y
   la escena no compara dos imágenes con el contexto translúcido, que con el renderizador por software de Apple sale unas
-  veces sí y otras no (pendiente de diagnosticar, `tasks.md` de la 015).
+  veces sí y otras no (acotado, sin causa conocida: `tasks.md` de la 015).
 
 ## v0.1.33 — 2026-12-29 — compatible
 
