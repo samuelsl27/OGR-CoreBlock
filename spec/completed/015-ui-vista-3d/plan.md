@@ -278,7 +278,7 @@ Archivos: `ui/view3d/scene.py`, `CHANGELOG.md`. Tests: `test_ui_view3d_events.py
 
 ## Cambio del 2026-12-29: en Mac, las caras que se salen de la vista no desaparecen (RF-49 y RF-50)
 
-> Estado: **pendiente de aprobación** por la propietaria.
+> Estado: **aprobado** por la propietaria (2026-12-29).
 
 Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 
@@ -292,7 +292,7 @@ Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 | **La profundidad se calcula con la escena entera**, sin recortar. | Con lo recortado: cambia el 0,9 % de los píxeles en perspectiva (ensayo). | RF-50 |
 | **El valor de un campo en un corte se interpola en el triángulo**, y el color de una cara pasa a sus trozos. | Volver a calcular el campo: la vista no calcula nada. | RF-50 |
 | **Solo con la ventana de VTK de macOS** (`vtkCocoaRenderWindow`), como RF-48; los tests lo activan a propósito en cualquier sistema. | `sys.platform`: no se podría probar fuera de un Mac. | RF-49, RF-50 |
-| **Las líneas no se recortan**: aristas, segmentos, modo alámbrico y contornos sin luz. T57 mira si también faltan; si faltan, se vuelve a la spec. | Recortar como caras las que se pintan solo con sus líneas: saldría la línea del corte. | RF-50 |
+| **Las líneas no se recortan**: aristas, segmentos, modo alámbrico y contornos sin luz. T57 mira si también faltan; si faltan, se vuelve a la spec. **Faltan las gruesas** (medida de T57, en `tasks.md`). | Recortar como caras las que se pintan solo con sus líneas: saldría la línea del corte. | RF-50 |
 
 Archivos: `ui/view3d/clip.py` (nuevo), `ui/view3d/scene.py`, `tests/_view3d.py`, `CHANGELOG.md`. Interfaz pública: no cambia.
 

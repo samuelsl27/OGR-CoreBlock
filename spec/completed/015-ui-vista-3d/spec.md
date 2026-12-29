@@ -38,7 +38,8 @@
 > R03-53 de la Revisión 03 de OGR SupraBlock): **implementado** el mismo día (T56) y publicado en la `v0.1.33`.
 
 > Cambio del 2026-12-29 (RF-49 y RF-50 nuevos: en Mac, las caras que se salen de la vista no desaparecen):
-> **aprobado** (2026-12-29); plan y tareas (T57 a T62), pendientes de aprobación; sin código.
+> **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
+> caras, pero en Mac faltan además líneas, que RF-49 no cubre (nota de T57); sin código.
 
 ## Dependencias
 
