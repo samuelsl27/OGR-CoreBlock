@@ -165,14 +165,16 @@ def test_each_layer_changes_the_picture():
                  fields=(ScalarField3D("u", "U", "b", np.arange(8.0), at="vertex",
                                        settings=ContourSettings(mode=ContourMode.FILLED, palette="Viridis", vmin=0,
                                                                 vmax=7, intervals=4)),))
-    plain = View3DOptions(show_segments=False, show_arrows=False, show_fields=False)
+    # the context is translucent, and Apple's software renderer draws it in some windows and not in others: two
+    # pictures of the same scene differ there, so it is left out (spec 015, changes of 2026-12-07 and 2026-12-29)
+    context = translucency_drawn()
+    plain = View3DOptions(show_segments=False, show_arrows=False, show_fields=False, show_context=context)
     reference = _paint(data, plain)
     assert (_paint(base, plain) == reference).all()  # the layers off: as if there were none
     for option in ("show_segments", "show_arrows", "show_fields"):
         image = _paint(data, View3DOptions(**{**plain.__dict__, option: True}))
         assert (image != reference).any(), option
-    # the context is translucent: not drawn by Apple's software renderer (spec 015, change of 2026-12-07)
-    for option in ("show_context", "show_edges") if translucency_drawn() else ("show_edges",):
+    for option in ("show_context", "show_edges") if context else ("show_edges",):
         image = _paint(data, View3DOptions(**{**plain.__dict__, option: False}))
         assert (image != reference).any(), option
     # a field on the faces paints them with the colour of their band
@@ -448,8 +450,14 @@ def test_with_flat_fields_a_face_has_exactly_the_colour_of_its_value_in_the_lege
         options = View3DOptions(flat_fields=True)
         patch = _paint(data, options)[H // 2 - 10:H // 2 + 10, W // 2 - 10:W // 2 + 10, :3].astype(int)
         assert np.abs(patch - expected).max() <= 1, (at, patch[10, 10], expected)
-        lit = _paint(data, replace(options, flat_fields=False))[H // 2, W // 2, :3].astype(int)
-        assert np.abs(lit - expected).max() > 5, (at, lit)  # rule 7: the option moves the picture
+        # rule 7: the option moves the picture, by the light alone on a face seen aslant (without the sheet) and,
+        # where it is always drawn, by the translucent sheet over a face seen squarely (2026-12-29)
+        aslant = [_paint(data, replace(options, flat_fields=flat, show_context=False), view="perspective")
+                  [H // 2, W // 2, :3].astype(int) for flat in (True, False)]
+        assert np.abs(aslant[0] - expected).max() <= 1 and np.abs(aslant[1] - expected).max() > 5, (at, aslant)
+        if translucency_drawn():
+            lit = _paint(data, replace(options, flat_fields=False))[H // 2, W // 2, :3].astype(int)
+            assert np.abs(lit - expected).max() > 5, (at, lit)
 
 
 def test_flat_fields_leave_the_view_without_values_and_the_surfaces_with_them_as_they_are():

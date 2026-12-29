@@ -30,14 +30,15 @@ def require_opengl() -> None:
         raise unittest.SkipTest(f"no 3D off screen here: {reason}")
 
 
-#: the OpenGL renderer of the macOS virtual machine of the integration, which does not draw the
-#: translucent context (spec 015, change of 2026-12-07; undiagnosed)
+#: the OpenGL renderer of the macOS virtual machine of the integration, which draws the translucent
+#: context in some windows and not in others (spec 015, changes of 2026-12-07 and 2026-12-29; undiagnosed)
 NO_TRANSLUCENCY = "apple software renderer"
 
 
 def translucency_drawn() -> bool:
-    """Whether a translucent surface is drawn here: not with Apple's software renderer (spec 015,
-    change of 2026-12-07), where what checks it is skipped with its reason."""
+    """Whether a translucent surface is always drawn here: not with Apple's software renderer (spec 015,
+    change of 2026-12-07), where what checks it is skipped with its reason. A test that compares two
+    pictures leaves the context out there."""
 
     from ogr_coreblock.ui.view3d.scene import renderer_name
 
@@ -49,7 +50,7 @@ def require_translucency() -> None:
 
     require_opengl()
     if not translucency_drawn():
-        raise unittest.SkipTest("the translucent context is not drawn by Apple's software renderer "
+        raise unittest.SkipTest("the translucent context is not always drawn by Apple's software renderer "
                                 "(spec 015, pending: undiagnosed)")
 
 

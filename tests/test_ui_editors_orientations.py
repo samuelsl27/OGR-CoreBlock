@@ -257,6 +257,27 @@ def test_a_cell_opened_by_a_key_keeps_that_key_and_one_opened_otherwise_selects_
         table.close()
 
 
+def _close_list(table, combo) -> None:
+    """Close the open list of ``combo`` and give the focus back to it, as the system does on a screen.
+
+    On macOS Qt makes the open list the active window, closes it some 80 ms after being told to (the chosen entry
+    flashes) and, off screen, nobody activates the table again: no widget has the focus, and a key sent to it ended
+    the process (2026-12-29)."""
+
+    from PySide6.QtTest import QTest
+
+    combo.hidePopup()
+    for _ in range(100):
+        if not combo.view().isVisible():
+            break
+        QTest.qWait(20)
+    assert not combo.view().isVisible()
+    table.activateWindow()
+    combo.setFocus()
+    QTest.qWait(20)
+    assert QApplication.focusWidget() is combo
+
+
 def test_the_property_reached_with_tab_opens_with_its_list_closed():
     """RF-8 as changed on 2026-12-16 (OGR SupraBlock, R01-14): with real events, a double click on the dip direction
     of row 1 and Tab: the property is being edited with its list closed (it opened and ate the keys); Alt+Down
@@ -282,7 +303,7 @@ def test_the_property_reached_with_tab_opens_with_its_list_closed():
         QTest.keyClick(combo, Qt.Key_Down, Qt.AltModifier)
         QTest.qWait(50)
         assert combo.view().isVisible()
-        combo.hidePopup()
+        _close_list(table, combo)
         QTest.keyClick(combo, Qt.Key_Escape)
         QTest.qWait(20)
         # a click on the property of row 2, Shift+Tab back to its dip direction and Tab again: closed again
@@ -291,9 +312,7 @@ def test_the_property_reached_with_tab_opens_with_its_list_closed():
         combo = view.viewport().findChildren(QComboBox)[-1]  # (the focus is in its open list)
         assert view.currentIndex() == _cell(table, 1, 2)
         assert combo.view().isVisible()  # a click opens it, as before (RF-8)
-        combo.hidePopup()
-        combo.setFocus()  # (on macOS the closed list does not give the focus back to the drop-down)
-        QTest.qWait(20)
+        _close_list(table, combo)
         QTest.keyClick(combo, Qt.Key_Backtab)
         QTest.qWait(50)
         assert view.currentIndex() == _cell(table, 1, 1) and view.state() == view.State.EditingState
