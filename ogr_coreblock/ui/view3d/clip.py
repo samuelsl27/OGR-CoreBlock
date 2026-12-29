@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López
+"""What is left of the scene when it is cut to what a camera sees (spec 015, RF-49), with numbers only:
+no Qt and no VTK here.
+
+On macOS, OpenGL loses faces that cross the side of the view or go on behind the eye (measured on
+Apple's software renderer, spec 015, T57): the scene hands it only their visible part. VTK's own
+clipping filters are too slow for an image with thousands of blocks (plan of the change of 2026-12-29).
+
+A face that is all in the view is left as it is; one that is out of it goes away; one that crosses it is
+cut by its triangles, the ones it is painted with, so that a face with a notch keeps its shape and a
+field keeps its value at the cut.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+import numpy as np
+
+from .camera import Camera
+
+#: how far outside the view the faces are cut, px: a quarter of a pixel inside it. Exactly at its side a
+#: picture changed from one time to the next on macOS (T57); half a pixel would leave the last row unpainted
+FACES_OUTWARDS = -0.25
+#: how far beyond the near plane of the picture the scene is cut, as a share of its distance: what is cut
+#: right at it could still fall behind it by rounding [SIN FUENTE]; so was it measured on macOS (T57)
+NEAR_MARGIN = 1e-3
+
+
+def view_planes(camera: Camera, width: float, height: float, near: float,
+                outwards: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+    """The five planes round what ``camera`` shows in a panel of ``width`` × ``height`` pixels: its sides,
+    each moved ``outwards`` pixels, and the plane at the distance ``near`` of the eye (m). (normals (5, 3),
+    unit, towards the inside; distances (5)): inside is where normal · point ≥ distance. The far plane
+    is left out: nothing of the scene is behind it."""
+
+    d, right, up, eye = camera.direction, camera.right, camera.up, camera.position
+    wide, high = 1.0 + 2.0 * outwards / width, 1.0 + 2.0 * outwards / height
+    if camera.parallel:
+        x, y = camera.scale * width / height * wide, camera.scale * high
+        normals = [right, -right, up, -up]
+        points = [eye - x * right, eye + x * right, eye - y * up, eye + y * up]
+    else:
+        # through the eye, from the vertical view angle and the shape of the panel, as in ``camera.project``
+        t = np.tan(np.radians(camera.angle) / 2.0)
+        x, y = t * width / height * wide, t * high
+        normals = [x * d + right, x * d - right, y * d + up, y * d - up]
+        points = [eye] * 4
+    normals = np.array([*normals, d], dtype=float)
+    normals /= np.linalg.norm(normals, axis=1)[:, None]
+    points = np.array([*points, eye + (near + NEAR_MARGIN * abs(near)) * d], dtype=float)
+    return normals, np.einsum("ij,ij->i", normals, points)
+
+
+@dataclass
+class Pieces:
+    """What is left of some faces. ``points`` (P, 3): the ones they had and then the new ones; the face k
+    has the corners ``corners[offsets[k]:offsets[k + 1]]`` and is a piece of the face ``source[k]``;
+    ``values``: those of the points, if they were given."""
+
+    points: np.ndarray
+    offsets: np.ndarray
+    corners: np.ndarray
+    source: np.ndarray
+    values: Optional[np.ndarray]
+
+
+class Faces:
+    """Some faces made ready to be cut for any camera: once for a scene, and :meth:`cut` for each picture.
+
+    ``points`` (P, 3); the face f has the corners ``corners[offsets[f]:offsets[f + 1]]``; ``triangles``
+    (T, 3), of point indices, and ``triangle_face`` (T): the triangles each face is painted with."""
+
+    def __init__(self, points, offsets, corners, triangles, triangle_face) -> None:
+        self.points = np.asarray(points, dtype=float).reshape(-1, 3)
+        self.offsets = np.asarray(offsets, dtype=np.int64)
+        self.corners = np.asarray(corners, dtype=np.int64)
+        self.sizes = np.diff(self.offsets)
+        self.triangles = np.asarray(triangles, dtype=np.int64).reshape(-1, 3)
+        self.triangle_face = np.asarray(triangle_face, dtype=np.int64)
+
+    def cut(self, planes: tuple, values=None) -> Optional[Pieces]:
+        """The part of the faces inside ``planes`` (:func:`view_planes`), or None if they all are whole: then
+        there is nothing to change. ``values`` (P) or (P, k): fields on the points, interpolated in the
+        triangles. First the faces left whole, in their order, and then the pieces of the others."""
+
+        normals, distances = planes
+        outside = self.points @ normals.T < distances
+        if len(self.sizes) == 0 or not outside.any():
+            return None
+        # how many corners of each face are out of each plane: all of them, and the face is out of the view
+        out = np.add.reduceat(outside[self.corners].astype(np.int32), self.offsets[:-1], axis=0)
+        gone = (out == self.sizes[:, None]).any(axis=1)
+        whole = ~out.any(axis=1)
+        crossing = ~gone & ~whole
+        if whole.all():
+            return None
+        some = crossing[self.triangle_face]
+        # the coordinates and the values go together: both are linear in a triangle
+        table = self.points
+        if values is not None:
+            values = np.asarray(values, dtype=float)
+            table = np.column_stack([table, values.reshape(len(table), -1)])
+        rows, counts, source = _cut_triangles(table[self.triangles[some]], self.triangle_face[some], normals, distances)
+
+        table = np.vstack([table, rows])
+        first = len(self.points)
+        sizes = np.concatenate([self.sizes[whole], counts])
+        if values is not None:
+            values = table[:, 3:].reshape(-1, *values.shape[1:])
+        return Pieces(points=table[:, :3], offsets=np.concatenate([[0], np.cumsum(sizes)]),
+                      corners=np.concatenate([self.corners[np.repeat(whole, self.sizes)],
+                                              np.arange(first, first + len(rows))]),
+                      source=np.concatenate([np.nonzero(whole)[0], source]), values=values)
+
+
+def _cut_triangles(polygons, source, normals, distances) -> tuple:
+    """Cut the triangles ``polygons`` (T, 3, 3 + k), whose first columns are their coordinates, by one plane
+    after another (Sutherland and Hodgman 1974), all of them at once. (corners (C, 3 + k) one polygon after
+    another, how many each has, the ``source`` of each)."""
+
+    count = np.full(len(polygons), 3)
+    for normal, distance in zip(normals, distances):
+        if len(polygons) == 0:
+            break
+        size = polygons.shape[1]
+        index = np.arange(size)
+        real = index < count[:, None]  # the polygons have room for the one with most corners
+        following = np.where(index + 1 < count[:, None], index + 1, 0)
+        here = polygons[..., :3] @ normal - distance
+        there = np.take_along_axis(here, following, axis=1)
+        inside = real & (here >= 0.0)
+        across = real & ((here >= 0.0) != (there >= 0.0))
+        share = np.divide(here, here - there, out=np.zeros_like(here), where=across)
+        step = np.take_along_axis(polygons, following[..., None], axis=1) - polygons
+        # after each corner, the point where the side that leaves it crosses the plane; then those that stay
+        both = np.stack([polygons, polygons + share[..., None] * step], axis=2).reshape(len(polygons), 2 * size, -1)
+        stay = np.stack([inside, across], axis=2).reshape(len(polygons), 2 * size)
+        count = stay.sum(axis=1)
+        order = np.argsort(~stay, axis=1, kind="stable")[:, :max(int(count.max()), 1)]
+        polygons = np.take_along_axis(both, order[..., None], axis=1)
+        left = count >= 3
+        polygons, count, source = polygons[left], count[left], source[left]
+    return polygons[np.arange(polygons.shape[1]) < count[:, None]], count, source

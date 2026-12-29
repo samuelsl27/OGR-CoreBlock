@@ -752,8 +752,11 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
     perspectiva, de frente y en planta y desde la primera imagen. Si no, **se para** y se vuelve a la spec.
   - Hecha el 2026-12-29: con los tres cortes probados salen todas. Vale el del plan, por fuera de la vista (abajo, «Medida de
     T63»). De paso salen dos ajustes de RF-50, en la spec.
-- [ ] **T58** `clip.py`: los planos de una cámara y el recorte de las caras, con sus valores y colores. — RF-49, RF-50
+- [x] **T58** `clip.py`: los planos de una cámara y el recorte de las caras, con sus valores y colores. — RF-49, RF-50
   - Hecho cuando: los casos cerrados y los casos límite de la spec dan el área exacta (1e-9), en paralelo y en perspectiva.
+  - Hecha el 2026-12-29: `test_ui_view3d_clip.py`, 11 pruebas. Las áreas, contra la geometría de cada caso y, con 120 triángulos
+    al azar, contra la intersección de semiplanos de SciPy. La escena aún no lo usa: la imagen es la de antes. Suite entera:
+    1385 pasados, 1 omitido y 1 fallo ajeno, la versión de los metadatos (el `.venv` tiene instalada la `v0.1.31`).
 - [ ] **T64** `clip.py`: el recorte de las líneas, con su color. — RF-49, RF-50
   - Hecho cuando: los casos cerrados del plan dan los extremos exactos (1e-9), en paralelo y en perspectiva.
 - [ ] **T59** La escena pinta en cada vista sus caras y sus líneas recortadas, con la profundidad de la escena entera. — RF-49,

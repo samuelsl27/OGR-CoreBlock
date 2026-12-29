@@ -41,7 +41,7 @@
 > **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
 > caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** y aprobados el mismo día;
 > el plan y las tareas de las líneas (T58 a T64), también. T63, hecha: el recorte devuelve también las líneas;
-> dos ajustes de RF-50, **pendientes de aprobación**. Sin código.
+> dos ajustes de RF-50, aprobados el mismo día. En curso (T58).
 
 ## Dependencias
 
@@ -1176,7 +1176,7 @@ nuevo.
 
 ### Ajustes de RF-50 tras medir las líneas (2026-12-29)
 
-> Estado: **pendientes de aprobación** por la propietaria.
+> Estado: **aprobados** por la propietaria (2026-12-29).
 
 T63 (`tasks.md`, «Medida de T63») enseña dos cosas que RF-50 no preveía cuando pide que nada más cambie:
 
