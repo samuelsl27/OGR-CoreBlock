@@ -158,8 +158,12 @@ def test_the_surroundings_are_lines_that_an_opacity_of_zero_hides():
     require_opengl()
     alone = {"wireframe": True, "hidden": ("b",)}
     wall = _with_wall()
+    # its colour, opaque: inside lines of 4 px. Those of 1.5 px cover one pixel or two, as each OpenGL rounds them,
+    # and the smoothing leaves none of its colour in a line of one (on macOS, 2026-12-29)
+    wide = _paint(wall, _options(edge_width=4.0, **alone))
+    assert (wide[:, :, :3] == (0, 0, 255)).all(axis=2).any()
     lines = _paint(wall, _options(**alone))
-    assert (lines[:, :, :3] == (0, 0, 255)).all(axis=2).any()  # its colour, opaque
+    assert _ink(lines) > 0
     # neither its face nor the diagonal of its two triangles, that goes through the middle
     assert (lines[H // 2 - 5:H // 2 + 5, W // 2 - 5:W // 2 + 5, :3] == lines[1, 1, :3]).all()
     assert (_paint(wall, _options(opacity=0.9, **alone)) == lines).all()  # the opacity does not mix them

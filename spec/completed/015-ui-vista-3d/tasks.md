@@ -175,6 +175,16 @@ solo con él, esos dos tests omiten con su motivo lo que comprueba el contexto t
 (`tests/_view3d.py`, `translucency_drawn`); lo demás que comprueban sigue corriendo. Sigue pendiente
 el diagnóstico y la comprobación en un Mac con tarjeta gráfica.
 
+**Precisado el 2026-12-29: el contexto sale unas veces sí y otras no.** Doce rondas en macOS 15 y 26 (2026-12-28): dos
+escenas idénticas, cada una en su ventana, dan imágenes distintas, y lo único que cambia es la superficie translúcida. En
+los programas abiertos con pantalla en esas mismas máquinas el talud sí se ve. Es un defecto del dibujo con ese
+renderizador, no de los tests, y sigue sin diagnosticar: falta saber si depende de la ventana o de su primera imagen, si
+una imagen de informe puede salir sin el talud y si pasa en un Mac con tarjeta gráfica. Corregido solo en los tests, que lo
+daban por ausente siempre: `test_each_layer_changes_the_picture` compara allí sin contexto, y
+`test_with_flat_fields_a_face_has_exactly_the_colour_of_its_value_in_the_legend` comprueba el efecto de la luz en una cara
+vista de lado, sin contexto, además de a través de él. En `test_ui_view3d_wireframe.py`, el color de las líneas se mira en
+las de 4 px: las de 1,5 px cubren en macOS un solo píxel, y el suavizado no deja en ellas ninguno de su color.
+
 ## Cambio del 2026-12-11: segmentos que se eligen, asas, reglas, nombres de panel y cámara (RF-23 a RF-37)
 
 > Estado: **aprobadas** (2026-12-11) por la propietaria. Spec y plan aprobados el mismo día (plan,
