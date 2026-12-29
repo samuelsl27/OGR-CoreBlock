@@ -185,6 +185,19 @@ daban por ausente siempre: `test_each_layer_changes_the_picture` compara allí s
 vista de lado, sin contexto, además de a través de él. En `test_ui_view3d_wireframe.py`, el color de las líneas se mira en
 las de 4 px: las de 1,5 px cubren en macOS un solo píxel, y el suavizado no deja en ellas ninguno de su color.
 
+**Medido el 2026-12-29 en GitHub, en una máquina con macOS 15 y otra con 26** (v0.1.33, 12 ventanas de 6 imágenes por cada
+forma de pintar). La hoja falta entera; en las imágenes guardadas, el bloque y sus aristas salen bien:
+
+- **No es la transparencia.** También falta con la hoja opaca (en la primera imagen de 1 de cada 12 ventanas), sin bloque
+  y con todas las formas de mezclar probadas. Tampoco lo quitan el suavizado, el desplazamiento de profundidad, el
+  `Render` propio de VTK ni esperar a que OpenGL termine.
+- **Depende de la ventana y de la primera imagen.** Pintando como el programa faltó en las 6 imágenes en 15 de 36
+  ventanas con macOS 15 y en 26 de 36 con macOS 26; en otras 3 y 1 faltó al principio y salió después.
+- **Varía mucho de un proceso a otro:** con macOS 26, de 12 de 12 ventanas a 2 de 12 con el mismo código.
+
+Sigue sin saberse la causa, si falta en una imagen de informe hecha con la vista del programa y si pasa con tarjeta
+gráfica. La suite entera pasa en esa máquina con macOS 15 (una ronda: 1318 pasados, 0 fallos, 58 omitidos).
+
 ## Cambio del 2026-12-11: segmentos que se eligen, asas, reglas, nombres de panel y cámara (RF-23 a RF-37)
 
 > Estado: **aprobadas** (2026-12-11) por la propietaria. Spec y plan aprobados el mismo día (plan,
