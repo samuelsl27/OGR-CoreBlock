@@ -757,8 +757,12 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
   - Hecha el 2026-12-29: `test_ui_view3d_clip.py`, 11 pruebas. Las áreas, contra la geometría de cada caso y, con 120 triángulos
     al azar, contra la intersección de semiplanos de SciPy. La escena aún no lo usa: la imagen es la de antes. Suite entera:
     1385 pasados, 1 omitido y 1 fallo ajeno, la versión de los metadatos (el `.venv` tiene instalada la `v0.1.31`).
-- [ ] **T64** `clip.py`: el recorte de las líneas, con su color. — RF-49, RF-50
+- [x] **T64** `clip.py`: el recorte de las líneas, con su color. — RF-49, RF-50
   - Hecho cuando: los casos cerrados del plan dan los extremos exactos (1e-9), en paralelo y en perspectiva.
+  - Hecha el 2026-12-29: 6 pruebas más en `test_ui_view3d_clip.py`: los casos cerrados del plan y 3000 líneas al azar contra la
+    proyección de la imagen. El color va por el número de la línea de la que sale cada trozo. La escena aún no lo usa: la
+    imagen es la de antes. Suite entera: 1390 pasados, 1 omitido y 2 fallos ajenos: la versión de los metadatos y el límite de
+    3 s de la regla 9 (3,29 s; sin este cambio, de 3,03 a 3,38 s en cinco de seis veces y 6,12 s en la otra).
 - [ ] **T59** La escena pinta en cada vista sus caras y sus líneas recortadas, con la profundidad de la escena entera. — RF-49,
   RF-50
   - Hecho cuando: con el recorte activado a propósito, la imagen es la de antes en las cuatro vistas: menos del 0,01 % de los

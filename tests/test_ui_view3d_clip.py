@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López
-"""Spec 015, RF-49 and RF-50: what is left of the faces of the scene when they are cut to what a camera
-sees (``view3d/clip.py``). Against closed values: the area a face covers in the picture, by its geometry.
+"""Spec 015, RF-49 and RF-50: what is left of the faces and the lines of the scene when they are cut to what
+a camera sees (``view3d/clip.py``). Against closed values, by their geometry: the area a face covers in the
+picture and the ends of a line.
 Numbers only: no OpenGL here."""
 
 from __future__ import annotations
@@ -255,3 +256,127 @@ def test_no_faces_and_faces_that_touch_the_side_of_the_view():
     half = WIDTH / HEIGHT * 4.0
     piece = _cut(_faces(_wall(half, half + 2.0, -1.0, 1.0)), camera)
     assert _areas(piece, camera, 1)[0] < 1e-9 * WIDTH * HEIGHT
+
+
+# ---------------------------------------------------------------- the lines (extension of 2026-12-29, T64)
+def _lines(segments, camera, near=NEAR, outwards=0.0):
+    """The ``segments`` (pairs of ends) cut: (ends (K, 2, 3), source), or None."""
+
+    from ogr_coreblock.ui.view3d.clip import cut_lines, view_planes
+
+    points = np.asarray(segments, float).reshape(-1, 3)
+    cut = cut_lines(points, np.arange(len(points)).reshape(-1, 2), view_planes(camera, WIDTH, HEIGHT, near, outwards))
+    return None if cut is None else (cut[0].reshape(-1, 2, 3), cut[1])
+
+
+def test_a_line_keeps_the_ends_of_its_part_in_the_view():
+    half = WIDTH / HEIGHT * 4.0
+    cases = (("from side to side", [[-50, 0, 1], [70, 0, 1]], [[-half, 0, 1], [half, 0, 1]]),
+             ("from top to bottom, sloping", [[20, 0, 20], [-20, 0, -20]], [[4, 0, 4], [-4, 0, -4]]),
+             ("its first end in the view", [[1, 0, -2], [1, 0, 50]], [[1, 0, -2], [1, 0, 4]]),
+             ("its last end in the view", [[-60, 0, 3], [2, 0, 3]], [[-half, 0, 3], [2, 0, 3]]),
+             ("across a corner", [[half - 3, 0, 5], [half + 1, 0, 1]], [[half - 2, 0, 4], [half, 0, 2]]))
+    for parallel in (True, False):
+        for name, segment, expected in cases:
+            ends, source = _lines([segment], _camera(parallel))
+            assert source.tolist() == [0] and np.allclose(ends[0], expected, rtol=0, atol=1e-9), (name, parallel)
+
+
+def test_a_line_that_goes_on_behind_the_eye_keeps_what_is_in_front():
+    # 2 m under the eye, from 100 m behind it to 40 m ahead: it comes into the picture by its bottom, 5 m ahead
+    below = [[0, -110, -2], [0, 30, -2]]
+    ends, _ = _lines([below], _camera(False))
+    assert np.allclose(ends[0], [[0, -5, -2], [0, 30, -2]], rtol=0, atol=1e-9)
+    ends, _ = _lines([below[::-1]], _camera(False))
+    assert np.allclose(ends[0], [[0, 30, -2], [0, -5, -2]], rtol=0, atol=1e-9)
+    # in parallel, and through the eye itself, from the near plane on
+    for parallel, segment in ((True, below), (True, [[0, -50, 0], [0, 30, 0]]), (False, [[0, -50, 0], [0, 30, 0]])):
+        ends, _ = _lines([segment], _camera(parallel), near=6.0)
+        start = [0, -10.0 + 6.0 * 1.001, segment[0][2]]
+        assert np.allclose(ends[0], [start, segment[1]], rtol=0, atol=1e-9), parallel
+
+
+def test_a_line_out_of_the_view_goes_away_and_one_all_in_it_keeps_its_very_ends():
+    half = WIDTH / HEIGHT * 4.0
+    out = ([[half + 1, 0, -1], [half + 2, 0, 1]], [[-1, 0, 5], [1, 0, 9]], [[0, -30, 0], [1, -20, 1]],
+           # past a corner of the view, in none of its sides alone
+           [[half - 1, 0, 6], [half + 2, 0, 3]],
+           # and one that only touches the side from outside, by its end
+           [[half + 3, 0, 0], [half + 1e-9, 0, 0]])
+    inside = [[0.1, 0.7, 0.3], [-1.1, 2.3, 1.7]]
+    for parallel in (True, False):
+        camera = _camera(parallel)
+        assert _lines([inside, inside[::-1]], camera) is None  # nothing to cut: the caller paints what it had
+        for segment in out:
+            ends, source = _lines([segment], camera)
+            assert len(ends) == 0 == len(source), (segment, parallel)
+        ends, source = _lines([*out, inside], camera)
+        assert source.tolist() == [len(out)] and np.array_equal(ends[0], inside)  # to the last bit
+
+
+def test_a_line_along_the_side_of_the_view_is_kept_by_the_margin_of_the_widest():
+    """Half its width is in the picture: the lines are cut half the widest of the scene plus a pixel outside
+    the view (plan), and there go all the ends of the lines that leave it."""
+
+    from ogr_coreblock.ui.view3d.clip import lines_outwards
+
+    assert lines_outwards(1.5) == 1.75 and lines_outwards(10.0) == 6.0
+    half, outwards = WIDTH / HEIGHT * 4.0, lines_outwards(3.0)
+    assert outwards == 2.5
+    beyond = outwards / SCALE
+    for parallel in (True, False):
+        ends, source = _lines([[[half, 0, -1], [half, 0, 9]], [[-90, 0, 4], [90, 0, 4]]], _camera(parallel),
+                              outwards=outwards)
+        assert source.tolist() == [0, 1]
+        assert np.allclose(ends[0], [[half, 0, -1], [half, 0, 4 + beyond]], rtol=0, atol=1e-9)
+        assert np.allclose(ends[1], [[-half - beyond, 0, 4], [half + beyond, 0, 4]], rtol=0, atol=1e-9)
+
+
+def test_random_lines_end_where_they_did_or_at_the_side_of_the_view():
+    """The view is convex: a part of a line, inside it, whose ends are those of the line or on its boundary
+    is all of the line that is in it. The boundary is told by the projection of the picture, not the planes."""
+
+    from ogr_coreblock.ui.view3d.camera import project
+
+    rng = np.random.default_rng(11)
+    segments = rng.uniform(-14.0, 14.0, (3000, 2, 3))
+    size, along = np.array([WIDTH, HEIGHT]), np.linspace(0.0, 1.0, 401)[:, None]
+    for parallel in (True, False):
+        camera = _camera(parallel)
+        ends, source = _lines(segments, camera)
+        assert (np.diff(source) > 0).all() and 300 < len(source) < 2900  # in their order, and each once
+        cut = 0
+        for part, segment in zip(ends, segments[source]):
+            xy, depth = project(camera, part, WIDTH, HEIGHT)
+            assert (xy > -1e-7).all() and (xy < size + 1e-7).all() and (depth > NEAR).all()
+            for k in (0, 1):
+                if not np.array_equal(part[k], segment[k]):
+                    side = min(np.abs(xy[k]).min(), np.abs(xy[k] - size).min(), abs(depth[k] - NEAR * 1.001))
+                    assert side < 1e-7, (parallel, side)
+                    cut += 1
+            # on the line, and running the same way
+            step = segment[1] - segment[0]
+            share = (part - segment[0]) @ step / (step @ step)
+            assert np.allclose(segment[0] + share[:, None] * step, part, rtol=0, atol=1e-9) and share[0] < share[1]
+        assert cut > 300
+        for segment in np.delete(segments, source, axis=0):  # nothing of the others is in the picture
+            xy, depth = project(camera, segment[0] + along * (segment[1] - segment[0]), WIDTH, HEIGHT)
+            assert not ((depth > NEAR * 1.001) & (xy > 0.0).all(axis=1) & (xy < size).all(axis=1)).any()
+
+
+def test_each_line_keeps_its_colour_and_no_lines_are_none():
+    from ogr_coreblock.ui.view3d.clip import cut_lines, view_planes
+
+    camera = _camera(True)
+    points = np.array([[0, 0, 0], [1, 0, 1], [0, 0, 90], [90, 0, 90], [90, 0, 0]], float)
+    lines = np.array([[2, 3], [0, 1], [3, 4], [2, 0], [0, 4]])  # they share their points, as the edges of a block do
+    colours = np.array([[9, 9, 9], [1, 2, 3], [9, 9, 9], [4, 5, 6], [7, 8, 9]], np.uint8)
+    planes = view_planes(camera, WIDTH, HEIGHT, NEAR)
+    ends, source = cut_lines(points, lines, planes)
+    half = WIDTH / HEIGHT * 4.0
+    assert colours[source].tolist() == [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+    assert np.allclose(ends, [[0, 0, 0], [1, 0, 1], [0, 0, 4], [0, 0, 0], [0, 0, 0], [half, 0, 0]], rtol=0, atol=1e-9)
+    assert cut_lines(points, np.zeros((0, 2), int), planes) is None
+    assert cut_lines(np.zeros((0, 3)), np.zeros((0, 2), int), planes) is None
+    # a point out of the view that no line uses changes nothing
+    assert cut_lines(points, [[0, 1]], planes) is None

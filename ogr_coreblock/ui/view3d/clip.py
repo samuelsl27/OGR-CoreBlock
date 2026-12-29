@@ -3,13 +3,13 @@
 """What is left of the scene when it is cut to what a camera sees (spec 015, RF-49), with numbers only:
 no Qt and no VTK here.
 
-On macOS, OpenGL loses faces that cross the side of the view or go on behind the eye (measured on
-Apple's software renderer, spec 015, T57): the scene hands it only their visible part. VTK's own
+On macOS, OpenGL loses faces and lines that cross the side of the view or go on behind the eye (measured on
+Apple's software renderer, spec 015, T57 and T63): the scene hands it only their visible part. VTK's own
 clipping filters are too slow for an image with thousands of blocks (plan of the change of 2026-12-29).
 
 A face that is all in the view is left as it is; one that is out of it goes away; one that crosses it is
 cut by its triangles, the ones it is painted with, so that a face with a notch keeps its shape and a
-field keeps its value at the cut.
+field keeps its value at the cut. A line gives a shorter one, or none.
 """
 
 from __future__ import annotations
@@ -144,3 +144,38 @@ def _cut_triangles(polygons, source, normals, distances) -> tuple:
         left = count >= 3
         polygons, count, source = polygons[left], count[left], source[left]
     return polygons[np.arange(polygons.shape[1]) < count[:, None]], count, source
+
+
+def lines_outwards(widest: float) -> float:
+    """How far outside the view all the lines of a scene are cut, px, from the width of the ``widest`` of them:
+    half of it, so that the end of none is seen, and one more pixel. The same for all: an edge and the
+    outline of the chosen block painted over it, cut apart, would be mixed (plan, extension to the lines)."""
+
+    return widest / 2.0 + 1.0
+
+
+def cut_lines(points, lines, planes: tuple) -> Optional[tuple]:
+    """The part of some straight lines inside ``planes`` (:func:`view_planes`), or None if they all are whole:
+    then there is nothing to change. ``points`` (P, 3); ``lines`` (L, 2), of point indices.
+
+    (ends (2K, 3), the two of each line one after the other; source (K), the line each is a part of). They
+    keep their order, as the one painted last is seen where two are at the same depth, and their way."""
+
+    points, lines = np.asarray(points, dtype=float).reshape(-1, 3), np.asarray(lines, dtype=np.int64).reshape(-1, 2)
+    normals, distances = planes
+    side = points @ normals.T - distances
+    start, end = side[lines[:, 0]], side[lines[:, 1]]
+    if not ((start < 0.0) | (end < 0.0)).any():
+        return None
+    enters, leaves = (start < 0.0) & (end >= 0.0), (start >= 0.0) & (end < 0.0)
+    # where the line crosses each plane, as a share of it: it is inside from its last way in to its first way out
+    share = np.divide(start, start - end, out=np.zeros_like(start), where=enters | leaves)
+    first = np.where(enters, share, 0.0).max(axis=1)
+    last = np.where(leaves, share, 1.0).min(axis=1)
+    source = np.nonzero(~((start < 0.0) & (end < 0.0)).any(axis=1) & (first < last))[0]
+    a, b = points[lines[source, 0]], points[lines[source, 1]]
+    first, last = first[source, None], last[source, None]
+    # an end that is not cut stays to the last bit: the lines that share it go on meeting there
+    ends = np.stack([np.where(first > 0.0, a + first * (b - a), a),
+                     np.where(last < 1.0, a + last * (b - a), b)], axis=1)
+    return ends.reshape(-1, 3), source
