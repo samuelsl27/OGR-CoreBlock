@@ -279,7 +279,7 @@ Archivos: `ui/view3d/scene.py`, `CHANGELOG.md`. Tests: `test_ui_view3d_events.py
 ## Cambio del 2026-12-29: en Mac, lo que se sale de la vista no desaparece (RF-49 y RF-50)
 
 > Estado: las caras, **aprobado** por la propietaria (2026-12-29). Las líneas («Ampliación a las líneas», abajo),
-> **pendiente de aprobación**.
+> **aprobado** el mismo día.
 
 Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 

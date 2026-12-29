@@ -40,7 +40,7 @@
 > Cambio del 2026-12-29 (RF-49 y RF-50 nuevos: en Mac, las caras que se salen de la vista no desaparecen):
 > **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
 > caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** y aprobados el mismo día;
-> el plan y las tareas de las líneas (T58 a T64), pendientes de aprobación. Sin código.
+> el plan y las tareas de las líneas (T58 a T64), también. Sin código.
 
 ## Dependencias
 

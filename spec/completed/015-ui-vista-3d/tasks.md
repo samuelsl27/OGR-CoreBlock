@@ -733,8 +733,8 @@ en la rama falla tres y dos veces, siempre por poco.
 
 ## Cambio del 2026-12-29: en Mac, lo que se sale de la vista no desaparece (RF-49 y RF-50)
 
-> Estado: T57, aprobada y hecha (2026-12-29). Las demás, rehechas para cubrir también las líneas: **pendientes de
-> aprobación** por la propietaria. Una cada vez, tests primero, en este orden: T63, T58, T64, T59, T60, T61, T62.
+> Estado: T57, aprobada y hecha (2026-12-29). Las demás, rehechas para cubrir también las líneas: **aprobadas** por la
+> propietaria el mismo día. Una cada vez, tests primero, en este orden: T63, T58, T64, T59, T60, T61, T62.
 
 Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 
