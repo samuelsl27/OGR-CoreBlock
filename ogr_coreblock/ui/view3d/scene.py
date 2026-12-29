@@ -18,7 +18,6 @@ from typing import Optional
 
 import numpy as np
 import pyvista as pv
-import vtkmodules.vtkRenderingOpenGL2  # noqa: F401  (the OpenGL classes behind the factories)
 from ogr_ui.contours import ContourMode
 from vtkmodules.util.numpy_support import vtk_to_numpy
 from vtkmodules.vtkCommonCore import vtkLookupTable, vtkOutputWindow
@@ -29,6 +28,7 @@ from vtkmodules.vtkRenderingCore import (
     vtkRenderWindow,
     vtkWindowToImageFilter,
 )
+from vtkmodules.vtkRenderingOpenGL2 import vtkOpenGLRenderWindow
 
 from ..colours import readable_colour
 from .camera import Camera
@@ -328,6 +328,21 @@ class Viewport:
 
     camera: Camera
     rect: tuple
+
+
+def paint_window(window: vtkRenderWindow) -> None:
+    """Paint ``window`` without attending any event of the system (RF-48).
+
+    On macOS ``vtkCocoaRenderWindow.Render`` paints with its parent class and then, after the first picture
+    of each window, runs the event loop of the program once, so that a VTK program without a loop shows its
+    window. Here Qt has the loop and calls from inside ``paintEvent``: Qt began to paint the view again with
+    the first painting unfinished and the program ended (SIGSEGV). There the parent class paints alone. The
+    windows of the other systems attend nothing, and keep their own ``Render``."""
+
+    if window.IsA("vtkCocoaRenderWindow"):
+        vtkOpenGLRenderWindow.Render(window)  # called through the class: not the one of Cocoa
+    else:
+        window.Render()
 
 
 class Scene:
@@ -640,7 +655,7 @@ class Scene:
             renderer.SetBackground(*background)
             renderer.SetBackgroundAlpha(0.0 if transparent else 1.0)
             copy_camera(viewport.camera, renderer)
-        window.Render()
+        paint_window(window)
         self._capture.Modified()
         self._capture.Update()
         image = self._capture.GetOutput()

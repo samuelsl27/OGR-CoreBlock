@@ -1,7 +1,7 @@
 # Roadmap
 
-> Estado (2026-12-26): las dieciocho specs están hechas y publicadas; la
-> última versión es la `v0.1.32`. Una spec nueva, o un cambio de una hecha,
+> Estado (2026-12-29): las dieciocho specs están hechas y publicadas; la
+> última versión es la `v0.1.33`. Una spec nueva, o un cambio de una hecha,
 > necesita la aprobación de la propietaria antes de su plan.
 
 La spec 016 es una sola con tres entregas (a, b, c), porque los programas
@@ -115,6 +115,8 @@ sigue en 0.1 (un cambio compatible sube el tercer número, `AGENTS.md`).
   propietaria.
 - **`v0.1.32`** (2026-12-26) — la cabecera de licencia nombra solo al autor (001, RF-23), decisión de la propietaria; cada
   programa cambia sus cabeceras en el mismo commit en que la fija.
+- **`v0.1.33`** (2026-12-29) — en Mac, el programa ya no se cierra solo al dibujar la vista 3D (015, RF-48), ficha R03-53 de
+  la revisión de OGR SupraBlock.
 
 Qué fija cada programa está en `docs/consumidores.md`.
 

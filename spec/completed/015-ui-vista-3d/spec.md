@@ -34,6 +34,9 @@
 > Cambio del 2026-12-25 (2) (RF-7 ampliado: el sentido del giro con el ratón, a petición de la propietaria):
 > **implementado** el mismo día (T55) y publicado en la `v0.1.31`.
 
+> Cambio del 2026-12-28 (RF-48 nuevo: la vista no atiende avisos mientras se pinta; en Mac el programa se cerraba, ficha
+> R03-53 de la Revisión 03 de OGR SupraBlock): **implementado** el mismo día (T56) y publicado en la `v0.1.33`.
+
 ## Dependencias
 
 > **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
@@ -63,6 +66,9 @@ La necesitan (dependencia dura): I-011, S-010 (roadmap de Block; coincide con es
 2026-12-11 no cambia esta tabla ni la dependencia externa (no necesita nada nuevo de OGR-GUI); I-011, ya
 terminada (`spec/completed/011-vistas` de OGR InfraBlock), lo tiene como dependencia **blanda** (funciona
 sin él con la `v0.1.2`).
+
+Última reevaluación: 2026-12-28, para el cambio del mismo día (contra `scene.py` y `canvas.py` en la `v0.1.32`): C-004
+sigue hecha y no necesita nada nuevo de OGR-GUI. Las anteriores:
 
 Última reevaluación: 2026-12-25, para el cambio del mismo día (contra `ui/view3d/` en la `v0.1.29` y los contextos que
 dan los dos programas): C-004 sigue hecha; no necesita nada nuevo de OGR-GUI. Para el cambio del 2026-12-25 (2), el
@@ -1011,6 +1017,32 @@ Decisiones del cambio:
 
 Validación: un punto cercano, proyectado antes y después, se mueve con el cursor en los cuatro sentidos; el ojo sube y baja
 como el de VTK con los mismos arrastres; cada tope se alcanza en su sentido.
+
+## Cambio 2026-12-28: la vista no atiende avisos mientras se pinta (RF-48)
+
+[PEDIDO 2026-12-28 por la propietaria: corregir primero la ficha R03-53 de la Revisión 03 de OGR SupraBlock. En Mac, la
+0.1.1 se cierra sola a los pocos segundos de abrirse.]
+
+En macOS, `vtkCocoaRenderWindow::Render()` (VTK 9.7.3) pinta con su clase madre y, tras la primera imagen de cada ventana,
+da una vuelta al bucle de avisos del sistema, para que un programa de VTK sin bucle propio llegue a enseñar su ventana.
+Aquí el bucle es de Qt y a VTK se le llama desde `paintEvent`: entre esos avisos está el de repintar, Qt empieza otro
+pintado con el primero a medias y el programa se cierra (`SIGSEGV`). Medido con la 0.1.1 de OGR SupraBlock y su proyecto
+inicial, de tres vistas: 8 cierres de 8 arranques en macOS 26 y 8 de 8 en macOS 15; pintando con la clase madre, 0 de 8.
+
+- **RF-48** (ubicuo), nuevo: EL SISTEMA no atenderá ningún aviso del sistema ni de la interfaz mientras pinta la vista, en
+  la pantalla, en un PNG, en el portapapeles o en la imagen de un informe.
+
+Decisiones del cambio:
+
+- **Pintar con la clase madre de la ventana de VTK, solo en macOS.** Es lo mismo que hace VTK sin la vuelta final al bucle,
+  así que la imagen no cambia. En Windows y en Linux la ventana de VTK no atiende avisos y se la llama como antes.
+- **Descartado: hacer el primer dibujo fuera de `paintEvent`.** VTK seguiría atendiendo avisos en mitad de otra orden (el
+  informe pide la imagen de una vista que quizá no se ha pintado nunca), y la vista saldría vacía al principio.
+- El proceso hijo de RF-15 no cambia: no tiene interfaz a la que avisar.
+- Compatible: ningún nombre cambia.
+
+Validación: con una ventana que atiende avisos como la de macOS, ninguno se atiende al pintar la pantalla ni una imagen, y
+la imagen sale; en macOS, el bucle del sistema no corre mientras se pinta, y sí con el `Render` propio de VTK.
 
 ## Dudas abiertas
 

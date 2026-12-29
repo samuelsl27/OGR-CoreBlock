@@ -10,6 +10,26 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.33 — 2026-12-29 — compatible
+
+Compatible: ningún nombre cambia y la imagen es la misma.
+
+- **En Mac, el programa ya no se cierra solo al dibujar la vista 3D** (spec 015, RF-48; ficha R03-53 de la revisión de OGR
+  SupraBlock). Tras el primer dibujo de cada ventana, VTK atendía allí los avisos del sistema, entre ellos el de volver a
+  pintar la vista que se estaba pintando. Ahora se pinta sin atenderlos. Windows y Linux no cambian. Afecta a los dos
+  programas, que no tienen que cambiar nada más que la versión que fijan.
+
+Probada en Mac el 2026-12-28 (spec 015, T56) y en Windows el 2026-12-29, con el núcleo instalado desde el commit de la versión
+(`d9fafdf`) en un entorno nuevo por programa:
+
+- **Este repositorio:** en serie, sin tiempos, 1337 pasados y 0 fallos.
+- **OGR SupraBlock** en `5279af7`, ya con esta fijación: 1910 pasados, 0 fallos.
+- **OGR InfraBlock** en `8043979`, con la fijación cambiada: 1596 pasados y 3 fallos: el test que pide cambiar la `v0.1.32` y dos
+  de `test_processes.py`, que con el equipo menos cargado pasan 3 de 3 veces, igual que con la `v0.1.32`.
+- **Los tiempos**, aparte y con el equipo ocupado por otros trabajos, alternando esta versión y la `v0.1.32`: fallan 7 y 4 de 38 aquí,
+  3 y 2 de 28 en OGR SupraBlock y 1 y 1 de 21 en OGR InfraBlock. Con esta versión pasan todos los de la vista 3D; los que
+  fallan son de código que no cambia (geometría, estereográfica, regla 9, arranque).
+
 ## v0.1.32 — 2026-12-26 — compatible
 
 Compatible: ningún nombre cambia. **Al fijarla, cada programa cambia la cabecera de sus archivos en el mismo commit.**

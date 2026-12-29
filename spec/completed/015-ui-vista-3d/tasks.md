@@ -637,3 +637,40 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 | RF-7 | `test_ui_view3d_camera.py::test_turning_keeps_up_up_and_never_turns_the_picture_over`, `test_ui_view3d_scene.py::test_dragging_turns_the_eye_the_way_vtk_does`, `test_ui_view3d_canvas.py::test_dragging_off_a_block_turns_the_view_and_the_middle_button_pans` | verde |
 
 Publicado en la `v0.1.31` (2026-12-25); sus suites, en `CHANGELOG.md`.
+
+## Cambio del 2026-12-28: la vista no atiende avisos mientras se pinta (RF-48)
+
+Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+- [x] **T56** En macOS, la ventana de VTK se pinta con su clase madre, sin la vuelta al bucle de avisos. — RF-48
+  - Hecho cuando: con una ventana que atiende avisos como la de macOS, el test falla sin el cambio y pasa con él, en la
+    pantalla y en una imagen; en Windows y en Linux se llama a VTK como antes.
+  - Hecha el 2026-12-28. Sin el cambio, el test dice «an event was attended while painting (screen)».
+
+### Validación del cambio del 2026-12-28
+
+A `test_ui_view3d_events.py`.
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-48 | A `test_no_event_is_attended_while_the_view_paints_on_the_screen_and_to_an_image`, `test_only_the_window_of_macos_is_painted_by_its_parent_class` | verde en Windows |
+| RF-48 | A `test_on_macos_the_loop_of_the_system_does_not_run_while_the_view_paints` | verde en macOS 26 y 15; sin el cambio, falla (macOS 26) |
+
+En Mac (2026-12-28, máquinas de GitHub con pantalla, macOS 15.8 y 26.7), cierres a los 35 s de abrir:
+
+| Programa | Antes | Con el cambio |
+|---|---|---|
+| OGR SupraBlock, instalado, proyecto inicial (tres vistas) | la 0.1.1 se cierra | 0 de 8 y 0 de 8 |
+| OGR SupraBlock, instalado, proyecto de una vista | sin repetir | 0 de 8 y 0 de 8 |
+| OGR InfraBlock, desde el código, por tres de sus vistas 3D | 3 de 4 y 3 de 4 (0.1.1) | 0 de 8 y 0 de 8 (`main`) |
+
+La integración en macOS 15 da 1310 pasados, 3 fallos y 58 omitidos. Los fallos no son de este cambio: las mismas pruebas,
+tres veces en cada sistema, fallan también con la `v0.1.32`. Son `test_ui_editors_orientations.py` (el proceso acaba en
+`test_the_property_reached_with_tab_opens_with_its_list_closed`), `test_ui_view3d_wireframe.py`
+(`test_the_surroundings_are_lines_that_an_opacity_of_zero_hides`) y, unas veces sí y otras no, `test_ui_view3d_scene.py`
+(`test_with_flat_fields_…` o `test_each_layer_changes_the_picture`: 6 de 6 rondas con la `v0.1.32`, 3 de 6 con el cambio).
+
+Suite entera de este repositorio (2026-12-28, en paralelo, 6 procesos): 1372 pasados, 3 fallos y 1 omitido (el de macOS). Los
+fallos: la versión de los metadatos, porque el `.venv` tiene instalada la `v0.1.31`; el tiempo de la regla 9 (3,33 s, con 3 de
+tope), que ya fallaba; y un tiempo de la estereográfica (1152 ms, con 1000 de tope), que repetido seis veces en `main` y seis
+en la rama falla tres y dos veces, siempre por poco.
