@@ -35,7 +35,7 @@
 > **implementado** el mismo día (T55) y publicado en la `v0.1.31`.
 
 > Cambio del 2026-12-28 (RF-48 nuevo: la vista no atiende avisos mientras se pinta; en Mac el programa se cerraba, ficha
-> R03-53 de la Revisión 03 de OGR SupraBlock): **implementado** el mismo día (T56), sin publicar.
+> R03-53 de la Revisión 03 de OGR SupraBlock): **implementado** el mismo día (T56) y publicado en la `v0.1.33`.
 
 ## Dependencias
 

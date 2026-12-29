@@ -10,6 +10,8 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.33 — 2026-12-29 — compatible
+
 Compatible: ningún nombre cambia y la imagen es la misma.
 
 - **En Mac, el programa ya no se cierra solo al dibujar la vista 3D** (spec 015, RF-48; ficha R03-53 de la revisión de OGR
