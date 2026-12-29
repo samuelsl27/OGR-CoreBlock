@@ -40,7 +40,8 @@
 > Cambio del 2026-12-29 (RF-49 y RF-50 nuevos: en Mac, las caras que se salen de la vista no desaparecen):
 > **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
 > caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** y aprobados el mismo día;
-> el plan y las tareas de las líneas (T58 a T64), también. Sin código.
+> el plan y las tareas de las líneas (T58 a T64), también. T63, hecha: el recorte devuelve también las líneas;
+> dos ajustes de RF-50, **pendientes de aprobación**. Sin código.
 
 ## Dependencias
 
@@ -1172,6 +1173,21 @@ Validación de la ampliación:
 
 Las caras (T58 y T59) no dependen de esa medida. Con esta ampliación aprobada se rehacen el plan y las tareas, y se piden de
 nuevo.
+
+### Ajustes de RF-50 tras medir las líneas (2026-12-29)
+
+> Estado: **pendientes de aprobación** por la propietaria.
+
+T63 (`tasks.md`, «Medida de T63») enseña dos cosas que RF-50 no preveía cuando pide que nada más cambie:
+
+1. **El grosor.** Hoy, en los Mac medidos, una línea que se sale de la vista en perspectiva sale con un grosor que no es el suyo,
+   hasta unas cuatro veces mayor, también en Intel. Al recortarla recupera el suyo, el mismo que en Windows. Es un cambio de la
+   imagen en Mac, y es el correcto.
+2. **La arista que comparten un bloque y una superficie del contexto.** Hoy la pinta el color de uno o de otra según la cámara, y
+   en Mac a veces a trozos: están a la misma profundidad y decide el redondeo. Donde se recorta, será siempre la del bloque,
+   entera. En Windows y en Linux sigue como hoy.
+
+RF-50 queda con estas dos excepciones; lo demás no cambia.
 
 ## Dudas abiertas
 

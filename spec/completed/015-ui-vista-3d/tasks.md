@@ -745,11 +745,13 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
     vistas y desde la primera imagen. Si no, **se para** y se vuelve a la spec.
   - Hecha el 2026-12-29: con cualquiera de los dos cortes no falta ninguna cara. **Faltan líneas** que se salen de la vista:
     según el plan, se vuelve a la spec antes de seguir (abajo, «Medida de T57»).
-- [ ] **T63** Medir en Mac el ensayo del recorte de las líneas, sin tocar el programa, desde una rama temporal. — RF-49
+- [x] **T63** Medir en Mac el ensayo del recorte de las líneas, sin tocar el programa, desde una rama temporal. — RF-49
   - Con el sí de la propietaria para lanzarla. Segmentos, borde del bloque elegido, modo alámbrico y contornos sin luz, con
     aristas de 1,5, 3 y 10 px; sin recorte, con el corte por fuera de la vista y en el borde.
   - Hecho cuando: en al menos una máquina en la que sin recorte faltan líneas no falta ninguna con uno de los cortes, en
     perspectiva, de frente y en planta y desde la primera imagen. Si no, **se para** y se vuelve a la spec.
+  - Hecha el 2026-12-29: con los tres cortes probados salen todas. Vale el del plan, por fuera de la vista (abajo, «Medida de
+    T63»). De paso salen dos ajustes de RF-50, en la spec.
 - [ ] **T58** `clip.py`: los planos de una cámara y el recorte de las caras, con sus valores y colores. — RF-49, RF-50
   - Hecho cuando: los casos cerrados y los casos límite de la spec dan el área exacta (1e-9), en paralelo y en perspectiva.
 - [ ] **T64** `clip.py`: el recorte de las líneas, con su color. — RF-49, RF-50
@@ -757,12 +759,12 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 - [ ] **T59** La escena pinta en cada vista sus caras y sus líneas recortadas, con la profundidad de la escena entera. — RF-49,
   RF-50
   - Hecho cuando: con el recorte activado a propósito, la imagen es la de antes en las cuatro vistas: menos del 0,01 % de los
-    píxeles distintos sin líneas que se salgan, menos del 0,05 % con ellas y ninguna apartada más de 1 px; sin activarlo, en
-    Windows y Linux se pinta lo mismo que hoy, sin preparar nada.
+    píxeles distintos sin líneas que se salgan, menos del 0,05 % con ellas y ninguna apartada más de 1 px, sin contar la arista
+    que comparten un bloque y el contexto; sin activarlo, en Windows y Linux se pinta lo mismo que hoy, sin preparar nada.
 - [ ] **T60** Campos, transparencia, fondo transparente, separación de bloques, flechas, bloque y segmento elegidos, alámbrico y
   contornos sin luz. — RF-50
   - Hecho cuando: cada uno da la imagen de antes con los límites de T59, ninguno enseña la línea ni la punta del corte, y la
-    arista que comparten un bloque y el talud no cambia de color.
+    arista que comparten un bloque y el talud sale entera del color del bloque.
 - [ ] **T61** Los tiempos de «Rendimiento», con el recorte activado; y, para saberlo, con cuatro vistas y con 2000 segmentos. —
   RF-50
   - Hecho cuando: 200 bloques en menos de 33 ms y 2000 en menos de 67, a solas en el PC de desarrollo.
@@ -799,3 +801,29 @@ cinco pedidas (macOS 26 ARM, macOS 15 ARM y macOS 15 Intel, una de cada; las otr
   aristas y contornos de 1,5 px salen, con una arista más tenue en perspectiva. Afecta a lo que se pinta grueso: segmentos
   (pernos) y, por su grosor, quizá las aristas del bloque elegido (4 px), que no se han mirado.
 - Sin saber: si recortar las líneas las devuelve (sin ensayar) y qué pasa en un Mac con tarjeta gráfica.
+
+### Medida de T63 (2026-12-29)
+
+Con el ensayo puesto por un guion entre el programa y VTK, sin tocar el programa. Cuatro máquinas de GitHub de las cinco pedidas:
+tres con macOS 26 (ARM) y una con macOS 15 Intel; la de macOS 15 ARM no llegó a arrancar. Todas con «Apple Software Renderer».
+Cada línea se busca donde la geometría, calculada sin VTK, dice que está; cuenta como incompleta la imagen en la que falta más del
+2 % de alguna de las que Windows enseña. Imágenes incompletas, sumando las tres máquinas con macOS 26:
+
+| Escena | Sin recorte | Cortando por fuera | En el borde | 0,25 px por dentro |
+|---|---|---|---|---|
+| Segmentos de 4 px (perspectiva, frente y planta) | 108 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Lo mismo, con uno elegido (7 px) | 108 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Borde del bloque elegido | 2 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Modo alámbrico, aristas de 1,5 px | 1 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Modo alámbrico, aristas de 3 px | 0 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Modo alámbrico, aristas de 10 px | 36 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Contornos sin luz (perspectiva, frente y planta) | 23 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+
+- En la máquina Intel no falta ninguna, ni con recorte ni sin él.
+- **El grosor también sale mal hoy**, en las cuatro máquinas: en perspectiva, las aristas de 3 px ocupan cuatro veces lo que en
+  Windows, y los segmentos de 4 px, casi el doble en Intel. Con el recorte, entre 0,80 (las de 1,5 px) y 1,08 veces.
+- **Corte elegido: por fuera, el del plan.** Entre repeticiones cambian como mucho 2 píxeles; en el borde, 3; por dentro, 61.
+- **La arista que comparten el bloque y el talud** sale con el recorte entera del color del bloque, en las cuatro máquinas y en
+  Windows. Sin él es de uno o de otro según la cámara, y en Mac a veces a trozos.
+- Los contornos sin luz más de cerca no enseñan ninguna línea del talud de frente ni en planta: ahí no dicen nada.
+- Sin medir: las líneas en macOS 15 ARM (la medida de T57 sí las vio faltar allí) y un Mac con tarjeta gráfica.
