@@ -211,6 +211,26 @@ La suite entera pasa en esa máquina con macOS 15 (una ronda: 1318 pasados, 0 fa
 Queda como un defecto acotado, sin causa conocida, visto solo con el renderizador por software de Apple. El programa no
 cambia. Sigue sin comprobarse en un Mac con tarjeta gráfica; si allí faltase, lo primero que probar es partir las caras.
 
+**Tercera medida del 2026-12-29: a una imagen de informe sí le puede faltar el talud.** Corrige la conclusión anterior: aquel
+talud era pequeño (7 m, con un bloque de 1 m) y las imágenes se hicieron al final. Esta vez, un talud de 70 m, desde la
+primera imagen de cada proceso y comparando la imagen entera con la de Windows
+(https://github.com/samuelsl27/OGR-CoreBlock/actions/runs/52524307857; respondieron 3 máquinas de 6):
+
+| Imágenes con el talud incompleto o sin él | macOS 26 (ARM, una máquina) | macOS 15 (Intel, dos) |
+|---|---|---|
+| Informe, perspectiva | 36 de 36 (falta entero) | 0 de 42 y 0 de 54 |
+| Informe, frente | 8 de 36 (al principio de cada proceso) | 0 de 42 y 0 de 54 |
+| Informe, planta | 4 de 36 (igual) | 0 de 42 y 0 de 54 |
+| Informe, perspectiva, caras partidas en 20 × 20 | 18 de 18 (faltan trozos) | incluidas arriba |
+
+- **Son las caras que cruzan el borde de lo que se ve.** Con las caras partidas faltan solo unas cuantas, y las demás salen
+  bien. Partirlas no basta; lo que queda por probar es recortarlas a la vista antes de dárselas a VTK.
+- **No es todo el renderizador por software de Apple:** es el mismo en las máquinas Intel con macOS 15, y allí no falta nada.
+  En ellas, 2 de 30 procesos pasaron de 120 s y no cuentan.
+- **Sigue sin comprobarse en un Mac con tarjeta gráfica,** que es donde lo usaría casi todo el mundo.
+
+El programa sigue sin cambiar; el arreglo, si se aprueba, llevará su spec.
+
 ## Cambio del 2026-12-11: segmentos que se eligen, asas, reglas, nombres de panel y cámara (RF-23 a RF-37)
 
 > Estado: **aprobadas** (2026-12-11) por la propietaria. Spec y plan aprobados el mismo día (plan,
