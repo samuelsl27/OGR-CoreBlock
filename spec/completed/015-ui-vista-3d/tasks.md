@@ -731,9 +731,10 @@ fallos: la versión de los metadatos, porque el `.venv` tiene instalada la `v0.1
 tope), que ya fallaba; y un tiempo de la estereográfica (1152 ms, con 1000 de tope), que repetido seis veces en `main` y seis
 en la rama falla tres y dos veces, siempre por poco.
 
-## Cambio del 2026-12-29: en Mac, las caras que se salen de la vista no desaparecen (RF-49 y RF-50)
+## Cambio del 2026-12-29: en Mac, lo que se sale de la vista no desaparece (RF-49 y RF-50)
 
-> Estado: **aprobadas** por la propietaria (2026-12-29). En orden, una cada vez, tests primero.
+> Estado: T57, aprobada y hecha (2026-12-29). Las demás, rehechas para cubrir también las líneas: **pendientes de
+> aprobación** por la propietaria. Una cada vez, tests primero, en este orden: T63, T58, T64, T59, T60, T61, T62.
 
 Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 
@@ -744,18 +745,30 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
     vistas y desde la primera imagen. Si no, **se para** y se vuelve a la spec.
   - Hecha el 2026-12-29: con cualquiera de los dos cortes no falta ninguna cara. **Faltan líneas** que se salen de la vista:
     según el plan, se vuelve a la spec antes de seguir (abajo, «Medida de T57»).
+- [ ] **T63** Medir en Mac el ensayo del recorte de las líneas, sin tocar el programa, desde una rama temporal. — RF-49
+  - Con el sí de la propietaria para lanzarla. Segmentos, borde del bloque elegido, modo alámbrico y contornos sin luz, con
+    aristas de 1,5, 3 y 10 px; sin recorte, con el corte por fuera de la vista y en el borde.
+  - Hecho cuando: en al menos una máquina en la que sin recorte faltan líneas no falta ninguna con uno de los cortes, en
+    perspectiva, de frente y en planta y desde la primera imagen. Si no, **se para** y se vuelve a la spec.
 - [ ] **T58** `clip.py`: los planos de una cámara y el recorte de las caras, con sus valores y colores. — RF-49, RF-50
   - Hecho cuando: los casos cerrados y los casos límite de la spec dan el área exacta (1e-9), en paralelo y en perspectiva.
-- [ ] **T59** La escena pinta en cada vista sus caras recortadas, con la profundidad de la escena entera. — RF-49, RF-50
-  - Hecho cuando: con el recorte activado a propósito, la imagen es la de antes en las cuatro vistas (menos del 0,01 % de los
-    píxeles distintos); sin activarlo, en Windows y Linux se pinta lo mismo que hoy, sin preparar nada.
-- [ ] **T60** Campos, transparencia, fondo transparente, separación de bloques, alámbrico y contornos sin luz. — RF-50
-  - Hecho cuando: cada uno da la imagen de antes, y ninguno enseña la línea del corte.
-- [ ] **T61** Los tiempos de «Rendimiento», con el recorte activado; y, para saberlo, con cuatro vistas. — RF-50
+- [ ] **T64** `clip.py`: el recorte de las líneas, con su color. — RF-49, RF-50
+  - Hecho cuando: los casos cerrados del plan dan los extremos exactos (1e-9), en paralelo y en perspectiva.
+- [ ] **T59** La escena pinta en cada vista sus caras y sus líneas recortadas, con la profundidad de la escena entera. — RF-49,
+  RF-50
+  - Hecho cuando: con el recorte activado a propósito, la imagen es la de antes en las cuatro vistas: menos del 0,01 % de los
+    píxeles distintos sin líneas que se salgan, menos del 0,05 % con ellas y ninguna apartada más de 1 px; sin activarlo, en
+    Windows y Linux se pinta lo mismo que hoy, sin preparar nada.
+- [ ] **T60** Campos, transparencia, fondo transparente, separación de bloques, flechas, bloque y segmento elegidos, alámbrico y
+  contornos sin luz. — RF-50
+  - Hecho cuando: cada uno da la imagen de antes con los límites de T59, ninguno enseña la línea ni la punta del corte, y la
+    arista que comparten un bloque y el talud no cambia de color.
+- [ ] **T61** Los tiempos de «Rendimiento», con el recorte activado; y, para saberlo, con cuatro vistas y con 2000 segmentos. —
+  RF-50
   - Hecho cuando: 200 bloques en menos de 33 ms y 2000 en menos de 67, a solas en el PC de desarrollo.
 - [ ] **T62** La medida en Mac con el cambio, y las pruebas que hoy no miran el talud en Mac vuelven a mirarlo. — RF-49
-  - Con el sí de la propietaria para lanzarla. Hecho cuando: ninguna imagen incompleta en macOS 26 y 15, la suite entera pasa
-    en macOS, y `CHANGELOG.md` dice qué cambia y que en un Mac con tarjeta gráfica no se ha probado.
+  - Con el sí de la propietaria para lanzarla. Hecho cuando: ninguna cara ni línea incompleta en macOS 26 y 15, la suite entera
+    pasa en macOS, y `CHANGELOG.md` dice qué cambia y que en un Mac con tarjeta gráfica no se ha probado.
 
 ### Medida de T57 (2026-12-29)
 

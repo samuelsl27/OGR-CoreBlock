@@ -276,9 +276,10 @@ Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 
 Archivos: `ui/view3d/scene.py`, `CHANGELOG.md`. Tests: `test_ui_view3d_events.py`.
 
-## Cambio del 2026-12-29: en Mac, las caras que se salen de la vista no desaparecen (RF-49 y RF-50)
+## Cambio del 2026-12-29: en Mac, lo que se sale de la vista no desaparece (RF-49 y RF-50)
 
-> Estado: **aprobado** por la propietaria (2026-12-29).
+> Estado: las caras, **aprobado** por la propietaria (2026-12-29). Las líneas («Ampliación a las líneas», abajo),
+> **pendiente de aprobación**.
 
 Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 
@@ -292,7 +293,6 @@ Sin código. Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 | **La profundidad se calcula con la escena entera**, sin recortar. | Con lo recortado: cambia el 0,9 % de los píxeles en perspectiva (ensayo). | RF-50 |
 | **El valor de un campo en un corte se interpola en el triángulo**, y el color de una cara pasa a sus trozos. | Volver a calcular el campo: la vista no calcula nada. | RF-50 |
 | **Solo con la ventana de VTK de macOS** (`vtkCocoaRenderWindow`), como RF-48; los tests lo activan a propósito en cualquier sistema. | `sys.platform`: no se podría probar fuera de un Mac. | RF-49, RF-50 |
-| **Las líneas no se recortan**: aristas, segmentos, modo alámbrico y contornos sin luz. T57 mira si también faltan; si faltan, se vuelve a la spec. **Faltan las gruesas** (medida de T57, en `tasks.md`). | Recortar como caras las que se pintan solo con sus líneas: saldría la línea del corte. | RF-50 |
 
 Archivos: `ui/view3d/clip.py` (nuevo), `ui/view3d/scene.py`, `tests/_view3d.py`, `CHANGELOG.md`. Interfaz pública: no cambia.
 
@@ -304,3 +304,31 @@ Riesgos: que el recorte no quite el fallo en Mac (T57 lo dice antes de escribir 
 tres medidas (se repite, con el sí de la propietaria); y el tiempo con cuatro vistas y 2000 bloques, sin medir (T61).
 
 Tests: `test_ui_view3d_clip.py` (nuevo) y los tiempos en `test_ui_view3d_output.py`.
+
+### Ampliación a las líneas
+
+Sin código. Sustituye a la decisión de no recortar las líneas, tomada antes de saber que en Mac también faltan (T57). De T57
+queda además decidido que **las caras se cortan 0,25 px por dentro de la vista**: en el borde exacto, una imagen cambiaba 552
+píxeles entre repeticiones; por dentro, uno como mucho.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Primero, medir en Mac el ensayo de las líneas** (T63), con el corte por fuera de la vista y en el borde. Si con ninguno salen todas, se para y se vuelve a la spec. | Programarlo y medirlo al final: el ensayo solo se ha visto en Windows, que no tiene el fallo. | RF-49 |
+| **Las líneas se recortan en `clip.py` con los mismos cinco planos**, como segmentos rectos: cada uno da otro segmento, con su color, o nada. | Los filtros de recorte de VTK: ya eran lentos con las caras. | RF-49 |
+| **Todas las líneas se cortan a la misma distancia, por fuera de la vista**: la mitad del grosor de la más gruesa de la escena más 1 px. T63 dice si vale; si no, en el borde. | Cada una según su grosor: el borde del bloque elegido y la arista que tapa se mezclan (0,05 % de los píxeles, contra 0,003 %). | RF-50 |
+| **Los contornos sin luz pasan a pintarse con las aristas de sus caras, como líneas, solo donde se recorta.** Enteras dan la misma imagen, píxel a píxel. | Recortar sus caras: saldría la línea del corte. | RF-50 |
+| **Donde se recorta, las líneas del contexto van un poco detrás de las del bloque** (desplazamiento de profundidad de VTK para líneas: factor 0, 4 unidades). | Dejarlas empatadas: al recortar, la arista que comparten el talud y un bloque cambia de color a trozos (0,31 % de los píxeles; con el desplazamiento, 0,009 %). | RF-50 |
+| **Las flechas se recortan como caras**: ya lo son. | — | RF-49 |
+
+Las cifras son de un ensayo en Windows, fuera del repositorio: 60 segmentos, el bloque elegido, el modo alámbrico y los
+contornos sin luz, de frente, en planta y en perspectiva.
+
+Archivos: los mismos. Interfaz pública: no cambia.
+
+Validación: casos cerrados del recorte de un segmento (cruza la vista, un extremo dentro, por detrás del ojo, fuera, por el
+borde), a 1e-9; en Windows, la imagen con el recorte y sin él; en Mac, la línea proyectada sin VTK contra lo pintado.
+
+Riesgos: que cortar por fuera no baste en Mac, porque la línea aún cruza el borde (T63); que en el borde se vea la punta de una
+línea gruesa que llega inclinada (se mira en T63 y T59); y el tiempo con muchos segmentos, sin medir (T61).
+
+Tests: los mismos archivos.

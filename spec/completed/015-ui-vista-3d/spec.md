@@ -39,8 +39,8 @@
 
 > Cambio del 2026-12-29 (RF-49 y RF-50 nuevos: en Mac, las caras que se salen de la vista no desaparecen):
 > **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
-> caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** el mismo día, **pendientes de
-> aprobación** por la propietaria. Sin código.
+> caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** y aprobados el mismo día;
+> el plan y las tareas de las líneas (T58 a T64), pendientes de aprobación. Sin código.
 
 ## Dependencias
 
@@ -1055,7 +1055,7 @@ la imagen sale; en macOS, el bucle del sistema no corre mientras se pinta, y sí
 ## Cambio 2026-12-29: en Mac, lo que se sale de la vista no desaparece (RF-49 y RF-50)
 
 > Estado: las caras, **aprobado** por la propietaria (2026-12-29), también que el arreglo vaya en todos los Mac. Las líneas
-> («Ampliación a las líneas», abajo), **pendiente de aprobación**.
+> («Ampliación a las líneas», abajo), **aprobado** por la propietaria el mismo día.
 
 [PEDIDO 2026-12-29 por la propietaria: preparar la spec para arreglar el talud que falta en Mac.]
 
