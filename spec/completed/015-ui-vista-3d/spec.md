@@ -37,6 +37,9 @@
 > Cambio del 2026-12-28 (RF-48 nuevo: la vista no atiende avisos mientras se pinta; en Mac el programa se cerraba, ficha
 > R03-53 de la Revisión 03 de OGR SupraBlock): **implementado** el mismo día (T56) y publicado en la `v0.1.33`.
 
+> Cambio del 2026-12-29 (RF-49 y RF-50 nuevos: en Mac, las caras que se salen de la vista no desaparecen):
+> **pendiente de aprobación** por la propietaria; sin plan, sin tareas y sin código.
+
 ## Dependencias
 
 > **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
@@ -66,6 +69,9 @@ La necesitan (dependencia dura): I-011, S-010 (roadmap de Block; coincide con es
 2026-12-11 no cambia esta tabla ni la dependencia externa (no necesita nada nuevo de OGR-GUI); I-011, ya
 terminada (`spec/completed/011-vistas` de OGR InfraBlock), lo tiene como dependencia **blanda** (funciona
 sin él con la `v0.1.2`).
+
+Última reevaluación: 2026-12-29, para el cambio del mismo día (contra `scene.py` en la `v0.1.33` y las tres medidas en Mac
+de `tasks.md`): C-004 sigue hecha y no necesita nada nuevo de OGR-GUI. Las anteriores:
 
 Última reevaluación: 2026-12-28, para el cambio del mismo día (contra `scene.py` y `canvas.py` en la `v0.1.32`): C-004
 sigue hecha y no necesita nada nuevo de OGR-GUI. Las anteriores:
@@ -1044,6 +1050,69 @@ Decisiones del cambio:
 Validación: con una ventana que atiende avisos como la de macOS, ninguno se atiende al pintar la pantalla ni una imagen, y
 la imagen sale; en macOS, el bucle del sistema no corre mientras se pinta, y sí con el `Render` propio de VTK.
 
+## Cambio 2026-12-29: en Mac, las caras que se salen de la vista no desaparecen (RF-49 y RF-50)
+
+> Estado: **pendiente de aprobación** por la propietaria.
+
+[PEDIDO 2026-12-29 por la propietaria: preparar la spec para arreglar el talud que falta en Mac.]
+
+En una máquina con macOS 26, a la vista 3D le faltan caras del talud y no avisa: el bloque sale bien y el talud no está, o
+está a trozos. Un informe con esa imagen engaña. Medido el 2026-12-29 con la `v0.1.33` (`tasks.md`, tercera medida), con un
+talud de 70 m y un bloque de 1 m:
+
+| Imágenes de informe con el talud incompleto o sin él | macOS 26 (ARM, una máquina) | macOS 15 (Intel, dos) |
+|---|---|---|
+| Perspectiva | 36 de 36 | 0 de 66 |
+| Frente | 8 de 36 | 0 de 66 |
+| Planta | 4 de 36 | 0 de 66 |
+
+Lo que se sabe: faltan caras que cruzan el borde de lo que se ve, y ninguna de las que caben enteras; es cosa del dibujo con
+OpenGL, no de los datos del programa. Lo que no se sabe: la causa exacta, si pasa en un Mac con tarjeta gráfica (las máquinas
+medidas dibujan por software) y si le pasa también a un bloque al acercarse tanto que se sale de la vista.
+
+- **RF-49** (condicional), nuevo: SI en macOS una cara de un bloque o de una superficie del contexto se sale de la vista, o
+  sigue por detrás del ojo, ENTONCES EL SISTEMA dibujará completa la parte que se ve, desde la primera imagen, en la
+  pantalla, en un PNG, en el portapapeles y en la imagen de un informe, con una vista o con cuatro.
+- **RF-50** (ubicuo), nuevo: EL SISTEMA no cambiará con ello nada más de la imagen: ni los colores, ni los valores de los
+  contornos, ni la transparencia, ni qué cara queda delante; no aparecerá ninguna línea en el borde de la vista; y elegir,
+  encuadrar, las reglas y los datos que da el programa seguirán igual. En Windows y en Linux la imagen es la de antes.
+
+**Rendimiento.** Valen los límites de «Rendimiento» de esta spec (30 imágenes por segundo con 200 bloques, 15 con 2000), con
+el arreglo activado a propósito en el PC de desarrollo.
+
+Decisiones del cambio:
+
+- **Recortar cada cara a lo que se ve antes de dibujarla**, y solo las que cruzan el borde. Un ensayo en Windows, fuera del
+  repositorio, da la misma imagen: cambia como mucho el 0,001 % de los píxeles con el talud de la medida. Para eso hay que
+  conservar la profundidad de la escena entera; calculándola con lo recortado cambiaba el 0,9 %.
+- **Descartado: partir las caras en trozos.** Medido con 20 × 20: en perspectiva siguen faltando trozos en 18 de 18.
+- **Descartado: avisar de que la imagen puede estar incompleta.** El programa no sabe cuándo falta algo.
+- **En todos los Mac, no solo en los que dibujan por software** [SIN FUENTE]. En los que tienen tarjeta gráfica no se sabe si
+  falta, y una imagen de informe sin talud es peor que unos milisegundos más por imagen.
+- Compatible: ningún nombre cambia.
+
+Casos límite:
+
+- Una cara que tapa toda la vista, sin ningún vértice dentro: se ve.
+- El ojo dentro del macizo, con caras por detrás: se ve lo que queda delante.
+- Una cara entera fuera de la vista: no se dibuja nada de ella.
+- Una cara con un campo en los vértices: el valor en el corte es el de esa cara en ese punto.
+- Modo alámbrico y contornos sin luz (RF-43, RF-45): las líneas del contexto siguen siendo las suyas, sin las del corte. No
+  se ha medido si a las líneas les pasa lo mismo que a las caras; se mira en la primera medida.
+
+Validación:
+
+1. **Antes de tocar el programa, una medida en Mac con el ensayo del recorte.** El ensayo solo se ha probado en Windows, que
+   no tiene el fallo. Si en macOS 26 sigue faltando algo, se para y se vuelve a esta spec. La lanza quien implemente, con el
+   sí de la propietaria.
+2. Con el cambio, en macOS 26 y 15: ninguna imagen incompleta en las cuatro vistas, desde la primera de cada proceso, con la
+   medida que hoy falla. La referencia es la geometría: el área que ocupa cada cara proyectada, calculada sin VTK.
+3. En Windows, con el arreglo activado a propósito: la misma imagen que sin él y los tiempos de «Rendimiento».
+4. En un Mac con tarjeta gráfica, cuando lo haya. No bloquea la publicación; hasta entonces se dice que no se ha probado.
+
+Riesgo conocido: el tiempo con 2000 bloques. El ensayo, sin optimizar, añade hasta 81 ms por imagen, y el límite son 67 en
+total; con 200 bloques añade de 16 a 33, y el límite son 33. El plan tiene que resolverlo.
+
 ## Dudas abiertas
 
-Ninguna.
+- **D-1 (cambio del 2026-12-29).** ¿El arreglo va en todos los Mac o solo en los que dibujan por software? Propuesta: en todos.
