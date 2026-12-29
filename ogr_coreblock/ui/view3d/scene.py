@@ -7,6 +7,9 @@ Translucency is VTK's order-independent one, its default: depth peeling, off scr
 from its first ``Render()`` on the development PC (plan). The blocks are one mesh with a colour per
 face (:class:`~.mesh.BlockMesh`); the context surfaces, the segments and the arrows are an actor per
 layer; a field on the vertices is an actor with a table of the bands of its contour settings.
+
+On macOS each view paints copies of those actors cut to what it sees (change of 2026-12-29, RF-49): OpenGL
+loses there what leaves the view. In the other systems the views paint the actors themselves.
 """
 
 from __future__ import annotations
@@ -19,8 +22,10 @@ from typing import Optional
 import numpy as np
 import pyvista as pv
 from ogr_ui.contours import ContourMode
-from vtkmodules.util.numpy_support import vtk_to_numpy
+from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy
 from vtkmodules.vtkCommonCore import vtkLookupTable, vtkOutputWindow
+from vtkmodules.vtkCommonDataModel import vtkBoundingBox, vtkCellArray, vtkPolyData
+from vtkmodules.vtkFiltersCore import vtkTriangleFilter
 from vtkmodules.vtkRenderingCore import (
     vtkActor,
     vtkPolyDataMapper,
@@ -32,6 +37,7 @@ from vtkmodules.vtkRenderingOpenGL2 import vtkOpenGLRenderWindow
 
 from ..colours import readable_colour
 from .camera import Camera
+from .clip import FACES_OUTWARDS, Faces, cut_lines, face_edges, lines_outwards, view_planes
 from .mesh import BlockMesh, outline, rgb
 from .model import View3DData, View3DOptions
 
@@ -272,7 +278,14 @@ def _flat_cells(polygons) -> np.ndarray:
 #: (factor, units) of the polygon offset of each context surface, on top of VTK's common one: behind a
 #: block face in the same plane (spec 015, change of 2026-12-20, RF-41); the value OGR SupraBlock measured
 CONTEXT_OFFSET = (2.0, 2.0)
+#: the same for the lines of the context where the views cut (change of 2026-12-29, RF-50): behind the edge of a
+#: block in the same place, that would otherwise change its colour in stretches, cut apart from it. The value
+#: tried on Windows and macOS (T63)
+CONTEXT_LINE_OFFSET = (0.0, 4.0)
 
+
+#: ``VTK_WIREFRAME`` of VTK, that its Python modules do not have by its name: the faces, painted as lines
+VTK_WIREFRAME = 1
 
 #: the width of the edges of the chosen block, px (RF-10), and how much wider than the others they are at least
 #: (change of 2026-12-25, RF-46) [SIN FUENTE]
@@ -345,6 +358,97 @@ def paint_window(window: vtkRenderWindow) -> None:
         window.Render()
 
 
+def cuts_to_view(window: vtkRenderWindow) -> bool:
+    """Whether the views painted in ``window`` cut the scene to what they see (RF-49): in the windows of macOS,
+    whose OpenGL loses the faces and the lines that leave the view. The tests replace it to try the cut in
+    any system."""
+
+    return bool(window.IsA("vtkCocoaRenderWindow"))
+
+
+def _cells(offsets, corners) -> vtkCellArray:
+    cells = vtkCellArray()
+    cells.SetData(numpy_to_vtkIdTypeArray(np.asarray(offsets, dtype=np.int64), deep=1),
+                  numpy_to_vtkIdTypeArray(np.asarray(corners, dtype=np.int64), deep=1))
+    return cells
+
+
+def _arrays_of(cells: vtkCellArray) -> tuple:
+    """(offsets, corners) of some cells."""
+
+    return tuple(vtk_to_numpy(a).astype(np.int64) for a in (cells.GetOffsetsArray(), cells.GetConnectivityArray()))
+
+
+class _Whole:
+    """An actor of the scene made ready to be cut for any view (RF-49): once, when the actor is built."""
+
+    def __init__(self, actor: vtkActor, context: bool) -> None:
+        mesh = pv.wrap(actor.GetMapper().GetInput())
+        self.context = context
+        self._points = np.asarray(mesh.points)
+        self._colours = np.asarray(mesh.cell_data["rgb"]) if "rgb" in mesh.cell_data else None
+        self._values = np.asarray(mesh.point_data["value"]) if "value" in mesh.point_data else None
+        self._lines = self._faces = None
+        look = actor.GetProperty()
+        self.width = 0.0  # of its lines, px
+        if mesh.GetNumberOfLines():
+            self._lines = _arrays_of(mesh.GetLines())[1].reshape(-1, 2)  # every line of the scene has two points
+        elif look.GetRepresentation() == VTK_WIREFRAME:
+            # RF-43: of these faces only the edges are seen. Cut as faces they would show the line of the cut
+            self._lines = face_edges(*_arrays_of(mesh.GetPolys()))
+            cells = _cells(2 * np.arange(len(self._lines) + 1), self._lines.ravel())
+            mesh = self._mesh(self._points, cells, lines=True)
+        else:
+            self._faces = Faces(self._points, *_arrays_of(mesh.GetPolys()), *_triangles(mesh))
+        if self._lines is not None:
+            self.width = look.GetLineWidth()
+        self.mesh = mesh  # what a view that holds it all paints
+
+    def _mesh(self, points, cells, lines=False, colours=None, values=None) -> vtkPolyData:
+        mesh = pv.PolyData()
+        mesh.points = np.asarray(points, dtype=self._points.dtype)  # as the actor: VTK rounds them the same
+        (mesh.SetLines if lines else mesh.SetPolys)(cells)
+        if colours is not None:
+            mesh.cell_data["rgb"] = colours
+        if values is not None:
+            mesh.point_data["value"] = values
+        return mesh
+
+    def cut(self, faces: tuple, lines: tuple) -> vtkPolyData:
+        """Its part inside the planes ``faces`` or ``lines``, whichever it is made of."""
+
+        colours = self._colours
+        if self._lines is not None:
+            part = cut_lines(self._points, self._lines, lines)
+            if part is None:
+                return self.mesh
+            ends, source = part
+            return self._mesh(ends, _cells(np.arange(0, len(ends) + 1, 2), np.arange(len(ends))), lines=True,
+                              colours=None if colours is None else colours[source])
+        part = self._faces.cut(faces, self._values)
+        if part is None:
+            return self.mesh
+        return self._mesh(part.points, _cells(part.offsets, part.corners), values=part.values,
+                          colours=None if colours is None else colours[part.source])
+
+
+def _triangles(mesh: vtkPolyData) -> tuple:
+    """((T, 3) point indices, (T) the face of each) of the triangles VTK paints the faces with."""
+
+    bare = vtkPolyData()
+    bare.SetPoints(mesh.GetPoints())
+    bare.SetPolys(mesh.GetPolys())
+    number = numpy_to_vtk(np.arange(mesh.GetNumberOfPolys()), deep=1)
+    number.SetName("face")
+    bare.GetCellData().AddArray(number)
+    cut = vtkTriangleFilter()
+    cut.SetInputData(bare)
+    cut.Update()
+    out = cut.GetOutput()
+    return (vtk_to_numpy(out.GetPolys().GetConnectivityArray()).reshape(-1, 3).copy(),
+            vtk_to_numpy(out.GetCellData().GetArray("face")).copy())
+
+
 class Scene:
     """The actors of a view and the window off screen they are painted in."""
 
@@ -368,6 +472,12 @@ class Scene:
         self._segment_actors: list = []
         self._segments_dirty = True
         self._segment_actors_in: list = []  # the segment actors the renderers hold
+        # change of 2026-12-29 (RF-49), only where the views cut: each actor made ready to be cut, and what each
+        # renderer paints of it, an actor of its own with the look of the first
+        self._cuts = False
+        self._context_lines: list = []  # the actors of the lines of the context
+        self._wholes: dict = {}
+        self._parts: dict = {}
         # change of 2026-12-25 (RF-45): the outline of each surface, kept while the program keeps the surface
         self._outlines: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
         self.builds = 0  # how many times every actor was built (the tests see a handle does not)
@@ -407,6 +517,7 @@ class Scene:
 
     def _build(self) -> None:
         self._actors = []
+        self._context_lines = []
         options, data, mesh = self.options, self.data, self.mesh
         visible = self._visible()
         points = mesh.moved(self._offsets) if mesh.count else np.zeros((0, 3))
@@ -499,6 +610,7 @@ class Scene:
                     if opacity > 0.0:
                         look.SetOpacity(1.0)
                         self._actors.append((actor, False))
+                        self._context_lines.append(actor)
                 elif opacity > 0.0:
                     self._actors.append((actor, opacity < 1.0))
         if flat:
@@ -539,6 +651,7 @@ class Scene:
         look.SetLineWidth(self.options.edge_width)
         look.LightingOff()
         self._actors.append((actor, False))
+        self._context_lines.append(actor)
 
     def _build_segments(self) -> None:
         """The segments (RF-3) where they are drawn, with their block when they are tied to one, and the
@@ -611,7 +724,48 @@ class Scene:
             capture.ReadFrontBufferOff()
             capture.ShouldRerenderOff()
             self._capture = capture
+            self._cuts = cuts_to_view(window)
         return self._window
+
+    def _show(self, renderer, actors) -> None:
+        """Hand ``actors`` to ``renderer``: themselves or, where the views cut, a copy of each for it."""
+
+        for actor in actors:
+            if self._cuts:
+                if actor not in self._wholes:
+                    self._wholes[actor] = _Whole(actor, actor in self._context_lines)
+                part, mapper = vtkActor(), vtkPolyDataMapper()
+                mapper.ShallowCopy(actor.GetMapper())
+                if self._wholes[actor].context:
+                    mapper.SetRelativeCoincidentTopologyLineOffsetParameters(*CONTEXT_LINE_OFFSET)
+                part.SetMapper(mapper)
+                part.SetProperty(actor.GetProperty())
+                self._parts.setdefault(renderer, {})[actor] = part
+                actor = part
+            renderer.AddActor(actor)
+
+    def _cut(self, renderer, camera: Camera, width: float, height: float) -> None:
+        """Leave in ``renderer`` what ``camera`` sees of the scene in its panel (RF-49)."""
+
+        near = renderer.GetActiveCamera().GetClippingRange()[0]
+        parts = self._parts.get(renderer, {})
+        widest = max((self._wholes[actor].width for actor in parts), default=0.0)
+        faces = view_planes(camera, width, height, near, FACES_OUTWARDS)
+        lines = view_planes(camera, width, height, near, lines_outwards(widest))
+        for actor, part in parts.items():
+            mesh = self._wholes[actor].cut(faces, lines)
+            part.GetMapper().SetInputData(mesh)
+            part.SetVisibility(mesh.GetNumberOfCells() > 0)
+
+    def _bounds(self) -> tuple:
+        """The box of the whole scene, that the views do not have where they cut."""
+
+        box = vtkBoundingBox()
+        for actor in self._wholes:
+            box.AddBounds(actor.GetBounds())
+        bounds = [0.0] * 6
+        box.GetBounds(bounds)
+        return tuple(bounds)
 
     def render(self, width: int, height: int, viewports, transparent: bool = False) -> np.ndarray:
         """The picture (height, width, 4) RGBA, top row first, with one renderer per viewport."""
@@ -620,33 +774,34 @@ class Scene:
         window = self._ensure_window()
         if self._dirty:
             self._build()
+            self._wholes, self._parts = {}, {}
             for renderer in self._renderers:
                 renderer.RemoveAllViewProps()
-                for actor, _ in self._actors:
-                    renderer.AddActor(actor)
+                self._show(renderer, [actor for actor, _ in self._actors])
             self._segment_actors_in = []  # gone with the rest: built again below
             self._segments_dirty = True
         if self._segments_dirty:
             self._build_segments()
             for renderer in self._renderers:
+                parts = self._parts.get(renderer, {})
                 for actor in self._segment_actors_in:
-                    renderer.RemoveActor(actor)
-                for actor in self._segment_actors:
-                    renderer.AddActor(actor)
+                    renderer.RemoveActor(parts.pop(actor, actor))
+                self._show(renderer, self._segment_actors)
+            for actor in self._segment_actors_in:
+                self._wholes.pop(actor, None)
             self._segment_actors_in = list(self._segment_actors)
         while len(self._renderers) < len(viewports):
             renderer = vtkRenderer()
             renderer.SetUseFXAA(True)
             # VTK's order-independent translucency where it blends here; plain blending where not
             renderer.SetUseOIT(_OIT)
-            for actor, _ in self._actors:
-                renderer.AddActor(actor)
-            for actor in self._segment_actors_in:
-                renderer.AddActor(actor)
+            self._show(renderer, [actor for actor, _ in self._actors] + self._segment_actors_in)
             window.AddRenderer(renderer)
             self._renderers.append(renderer)
         while len(self._renderers) > len(viewports):
-            window.RemoveRenderer(self._renderers.pop())
+            renderer = self._renderers.pop()
+            window.RemoveRenderer(renderer)
+            self._parts.pop(renderer, None)
         window.SetSize(width, height)
         background = _unit_rgb(self._look.background)
         for renderer, viewport in zip(self._renderers, viewports):
@@ -654,7 +809,12 @@ class Scene:
             renderer.SetViewport(x / width, 1.0 - (y + h) / height, (x + w) / width, 1.0 - y / height)
             renderer.SetBackground(*background)
             renderer.SetBackgroundAlpha(0.0 if transparent else 1.0)
-            copy_camera(viewport.camera, renderer)
+            if self._cuts:
+                # the depth of the whole scene: with that of what is left the pictures were others (plan)
+                copy_camera(viewport.camera, renderer, self._bounds())
+                self._cut(renderer, viewport.camera, w, h)
+            else:
+                copy_camera(viewport.camera, renderer)
         paint_window(window)
         self._capture.Modified()
         self._capture.Update()
@@ -672,14 +832,16 @@ class Scene:
         for renderer in self._renderers:
             renderer.RemoveAllViewProps()
         self._renderers = []
+        self._parts = {}
         if self._window is not None:
             self._window.Finalize()
             self._window = None
             self._capture = None
 
 
-def copy_camera(camera: Camera, renderer: vtkRenderer) -> None:
-    """Our camera into the renderer's ``vtkCamera``; the clipping range from what it holds."""
+def copy_camera(camera: Camera, renderer: vtkRenderer, bounds: Optional[tuple] = None) -> None:
+    """Our camera into the renderer's ``vtkCamera``; the clipping range from what it holds, or from
+    ``bounds``."""
 
     target = renderer.GetActiveCamera()
     target.SetFocalPoint(*camera.focal)
@@ -688,7 +850,10 @@ def copy_camera(camera: Camera, renderer: vtkRenderer) -> None:
     target.SetParallelProjection(bool(camera.parallel))
     target.SetParallelScale(camera.scale)
     target.SetViewAngle(camera.angle)
-    renderer.ResetCameraClippingRange()
+    if bounds is None:
+        renderer.ResetCameraClippingRange()
+    else:
+        renderer.ResetCameraClippingRange(bounds)
     near, far = target.GetClippingRange()
     # a little room beyond the props, so a block dragged right to the edge is not cut
     target.SetClippingRange(max(near * 0.5, 1e-6 * max(far, 1.0)), far * 1.5 + 1.0)

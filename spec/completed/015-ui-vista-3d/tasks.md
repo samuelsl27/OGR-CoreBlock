@@ -763,11 +763,18 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
     proyección de la imagen. El color va por el número de la línea de la que sale cada trozo. La escena aún no lo usa: la
     imagen es la de antes. Suite entera: 1390 pasados, 1 omitido y 2 fallos ajenos: la versión de los metadatos y el límite de
     3 s de la regla 9 (3,29 s; sin este cambio, de 3,03 a 3,38 s en cinco de seis veces y 6,12 s en la otra).
-- [ ] **T59** La escena pinta en cada vista sus caras y sus líneas recortadas, con la profundidad de la escena entera. — RF-49,
+- [x] **T59** La escena pinta en cada vista sus caras y sus líneas recortadas, con la profundidad de la escena entera. — RF-49,
   RF-50
   - Hecho cuando: con el recorte activado a propósito, la imagen es la de antes en las cuatro vistas: menos del 0,01 % de los
     píxeles distintos sin líneas que se salgan, menos del 0,05 % con ellas y ninguna apartada más de 1 px, sin contar la arista
     que comparten un bloque y el contexto; sin activarlo, en Windows y Linux se pinta lo mismo que hoy, sin preparar nada.
+  - Hecha el 2026-12-29: 8 pruebas más en `test_ui_view3d_clip.py`. En Windows cambia el 0,0007 % de los píxeles con las caras
+    y el 0,032 % con las líneas, y ninguna línea se aparta más de 1 px. Suite entera: 1399 pasados, 1 omitido y 1 fallo ajeno,
+    la versión de los metadatos. Con el recorte a la fuerza pasan también las demás pruebas de la vista, con sus tiempos.
+  - **Qué es un píxel distinto** (por confirmar por la propietaria): el que cambia más de 1 nivel de 255. El ensayo del que
+    salieron los límites contaba solo los de más de 8, y ni la spec ni el plan lo decían. Con el recorte, hasta el 25 % de los
+    píxeles cambia justo 1 nivel, que no se ve: VTK redondea la luz de una cara según el triángulo que pinta. Sin recorte pasa
+    lo mismo al mover la cámara una centésima de milímetro (0,2 % de los píxeles).
 - [ ] **T60** Campos, transparencia, fondo transparente, separación de bloques, flechas, bloque y segmento elegidos, alámbrico y
   contornos sin luz. — RF-50
   - Hecho cuando: cada uno da la imagen de antes con los límites de T59, ninguno enseña la línea ni la punta del corte, y la

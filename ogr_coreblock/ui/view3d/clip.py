@@ -179,3 +179,15 @@ def cut_lines(points, lines, planes: tuple) -> Optional[tuple]:
     ends = np.stack([np.where(first > 0.0, a + first * (b - a), a),
                      np.where(last < 1.0, a + last * (b - a), b)], axis=1)
     return ends.reshape(-1, 3), source
+
+
+def face_edges(offsets, corners) -> np.ndarray:
+    """(E, 2) the edges of some faces, each once, in the order in which the faces have them: what is seen of
+    the faces painted as lines (RF-43). The face f has the corners ``corners[offsets[f]:offsets[f + 1]]``."""
+
+    offsets, corners = np.asarray(offsets, dtype=np.int64), np.asarray(corners, dtype=np.int64)
+    following = np.arange(1, len(corners) + 1)
+    following[offsets[1:] - 1] = offsets[:-1]  # the last corner of a face goes back to its first
+    edges = np.column_stack([corners, corners[following]]) if len(corners) else np.zeros((0, 2), dtype=np.int64)
+    _, first = np.unique(np.sort(edges, axis=1), axis=0, return_index=True)
+    return edges[np.sort(first)]

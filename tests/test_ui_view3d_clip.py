@@ -2,14 +2,17 @@
 # Copyright (C) 2026 Samuel Sáez López
 """Spec 015, RF-49 and RF-50: what is left of the faces and the lines of the scene when they are cut to what
 a camera sees (``view3d/clip.py``). Against closed values, by their geometry: the area a face covers in the
-picture and the ends of a line.
-Numbers only: no OpenGL here."""
+picture and the ends of a line, with numbers only. At the end, the pictures of the scene that cuts (T59),
+against those of the one that does not: skipped where VTK cannot paint off screen (RF-16 of spec 001)."""
 
 from __future__ import annotations
 
+import contextlib
 import math
+import unittest
 
 import numpy as np
+from _view3d import require_opengl, translucency_drawn
 
 WIDTH, HEIGHT = 640.0, 480.0
 #: near enough to the eye to cut nothing but what goes on behind it
@@ -380,3 +383,249 @@ def test_each_line_keeps_its_colour_and_no_lines_are_none():
     assert cut_lines(np.zeros((0, 3)), np.zeros((0, 2), int), planes) is None
     # a point out of the view that no line uses changes nothing
     assert cut_lines(points, [[0, 1]], planes) is None
+
+
+def test_the_edges_of_some_faces_once_each():
+    from ogr_coreblock.ui.view3d.clip import face_edges
+
+    # a square and a triangle that share the side 1-2, and a face alone
+    corners = np.array([0, 1, 2, 3, 2, 1, 4, 7, 6, 5])
+    edges = face_edges(np.array([0, 4, 7, 10]), corners)
+    expected = [(0, 1), (1, 2), (2, 3), (0, 3), (1, 4), (2, 4), (6, 7), (5, 6), (5, 7)]
+    assert [tuple(sorted(e)) for e in edges.tolist()] == expected
+    assert face_edges(np.array([0]), np.zeros(0, int)).shape == (0, 2)
+
+
+# ---------------------------------------------------------------- the pictures (T59)
+W, H = 900, 600
+VIEWS = ("perspective", "front", "side", "plan")
+#: a slope of three faces that goes out of every view by its sides and, in perspective, on behind the eye
+SLOPE = ([[-30, -2, -1], [40, -2, -1], [40, 0, 1], [-30, 0, 1], [40, 40, 1], [-30, 40, 1], [-30, -40, -1],
+          [40, -40, -1]], ((0, 1, 2, 3), (3, 2, 4, 5), (6, 7, 1, 0)))
+
+
+@contextlib.contextmanager
+def _cutting(cuts=True):
+    """The scenes made here cut to the view, or not, in any system."""
+
+    from ogr_coreblock.ui.view3d import scene
+
+    before = scene.cuts_to_view
+    scene.cuts_to_view = lambda window: cuts
+    try:
+        yield
+    finally:
+        scene.cuts_to_view = before
+
+
+def _require_whole_pictures():
+    """Skip where the picture without the cut is not to be trusted: it is what this change mends."""
+
+    require_opengl()
+    if not translucency_drawn():
+        raise unittest.SkipTest("without the cut, Apple's software renderer loses what leaves the view (spec 015, "
+                                "RF-49)")
+
+
+def _state(slope=True, **kwargs):
+    from ogr_coreblock.ui.view3d import Block3D, Surface3D, View3DData
+    from test_ui_view3d_scene import CUBE, CUBE_FACES
+
+    surfaces = (Surface3D("rock", "Rock", *SLOPE, "#0000ff"),) if slope else ()
+    return View3DData(blocks=(Block3D("b", "1", CUBE, CUBE_FACES, colour="#ff0000", direction=(0, -1, 0)),),
+                      surfaces=surfaces, **kwargs)
+
+
+def _view(name, zoom=1.0, width=W, height=H):
+    """The view of the block; nearer, moved so that the block leaves it by a corner."""
+
+    from ogr_coreblock.ui.view3d.camera import standard
+    from test_ui_view3d_scene import CUBE
+
+    camera = standard(name, 0.0, CUBE, width, height)
+    if camera.parallel:
+        camera.scale /= zoom
+        camera.focal = camera.focal + (zoom - 1.0) / 1.5 * (0.42 * camera.right + 0.38 * camera.up)
+    else:
+        camera.distance /= zoom
+    return camera
+
+
+def _scene(data, options=None, selection=None, segment_selection=None):
+    from ogr_coreblock.ui.view3d import View3DOptions
+    from ogr_coreblock.ui.view3d.mesh import BlockMesh
+    from ogr_coreblock.ui.view3d.scene import Look, Scene
+
+    scene, mesh, options = Scene(), BlockMesh.build(data.blocks), options or View3DOptions()
+    scene.set_state(data, mesh, options, mesh.offsets(options.separation), selection, Look(selection="#00a000"),
+                    segment_selection=segment_selection)
+    return scene
+
+
+def _pictures(cameras, *args, **kwargs):
+    """What each camera sees without the cut and with it: [(before, after), …]."""
+
+    from ogr_coreblock.ui.view3d.scene import Viewport
+
+    both = []
+    for cuts in (False, True):
+        with _cutting(cuts):
+            scene = _scene(*args, **kwargs)
+            try:
+                both.append([scene.render(W, H, [Viewport(c, (0, 0, W, H))]).copy() for c in cameras])
+            finally:
+                scene.close()
+    return list(zip(*both))
+
+
+def _changed(before, after) -> float:
+    """The share of the pixels that are not the same. One level of 255 is not counted: VTK rounds the light
+    of a face from the triangles it paints, and it is another triangle; without any cut, moving the camera a
+    hundredth of a millimetre does it too."""
+
+    return float((np.abs(before.astype(int) - after.astype(int)) > 1).any(axis=2).mean())
+
+
+def _near(mask):
+    """The pixels of ``mask`` and those round them."""
+
+    wide = np.pad(mask, 1)
+    return np.any([wide[1 + i:wide.shape[0] - 1 + i, 1 + j:wide.shape[1] - 1 + j]
+                   for i in (-1, 0, 1) for j in (-1, 0, 1)], axis=0)
+
+
+def test_only_the_window_of_macos_cuts_and_the_others_are_handed_the_same_as_ever():
+    from ogr_coreblock.ui.view3d.scene import Viewport, cuts_to_view
+
+    class Window:
+        def __init__(self, name):
+            self.name = name
+
+        def IsA(self, name):
+            return int(name == self.name)
+
+    assert cuts_to_view(Window("vtkCocoaRenderWindow")) is True
+    assert not any(cuts_to_view(Window(name)) for name in ("vtkWin32OpenGLRenderWindow", "vtkXOpenGLRenderWindow",
+                                                            "vtkEGLRenderWindow", "vtkOSOpenGLRenderWindow"))
+    require_opengl()
+    with _cutting(False):
+        scene = _scene(_state())
+        try:
+            scene.render(W, H, [Viewport(_view("perspective"), (0, 0, W, H))])
+            held = scene.renderer(0).GetActors()
+            assert [held.GetItemAsObject(k) for k in range(held.GetNumberOfItems())] == [a for a, _ in scene._actors]
+            assert not scene._wholes and not scene._parts  # nothing made ready
+        finally:
+            scene.close()
+
+
+def test_the_faces_that_leave_the_view_give_the_picture_of_before():
+    _require_whole_pictures()
+    for name, (before, after) in zip(VIEWS, _pictures([_view(name) for name in VIEWS], _state())):
+        assert _changed(before, after) < 1e-4, (name, _changed(before, after))
+        if name != "side":  # seen from its side the slope has no area
+            assert (after[..., 2].astype(int) > after[..., 0].astype(int) + 20).mean() > 0.2, name  # and it is there
+
+
+def test_what_is_handed_to_vtk_is_inside_the_view_and_its_depth_is_that_of_the_whole_scene():
+    require_opengl()
+    from ogr_coreblock.ui.view3d.camera import project
+    from ogr_coreblock.ui.view3d.scene import Viewport
+    from vtkmodules.util.numpy_support import vtk_to_numpy
+
+    for name in VIEWS:
+        camera, ranges, far = _view(name, 2.5), [], []
+        for cuts in (False, True):
+            with _cutting(cuts):
+                scene = _scene(_state(), selection="b")
+                try:
+                    scene.render(W, H, [Viewport(camera, (0, 0, W, H))])
+                    renderer, most = scene.renderer(0), 0.0
+                    ranges.append(renderer.GetActiveCamera().GetClippingRange())
+                    held = renderer.GetActors()
+                    for k in range(held.GetNumberOfItems()):
+                        mesh = held.GetItemAsObject(k).GetMapper().GetInput()
+                        points = vtk_to_numpy(mesh.GetPoints().GetData())
+                        for cells in (mesh.GetPolys(), mesh.GetLines()):
+                            if cells.GetNumberOfCells():
+                                used = points[vtk_to_numpy(cells.GetConnectivityArray())]
+                                xy, depth = project(camera, used, W, H)
+                                most = max(most, float(np.max([-xy, xy - [W, H]])), 1e9 * float(depth.min() <= 0))
+                    far.append(most)
+                finally:
+                    scene.close()
+        assert ranges[0] == ranges[1], (name, ranges)
+        # the widest line is that of the chosen block, 4 px: its lines end 3 px outside; the faces, inside
+        assert far[0] > 100.0 and far[1] < 3.0 + 1e-3, (name, far)
+
+
+def test_the_lines_that_leave_the_view_stay_where_they_were():
+    _require_whole_pictures()
+    from ogr_coreblock.ui.view3d import Segments3D, View3DOptions
+
+    starts = [[-9, 0.7, 0.95], [0.5, 0.5, -9], [0.9, -9, 0.9], [-5, -3, -4], [0.9, 0.9, 0.9]]
+    ends = [[9, 1.1, 0.75], [0.5, 0.5, 9], [0.8, 9, 0.7], [7, 4.6, 5.8], [9, 9, 3]]
+    bolts = Segments3D("bolts", "Bolts", starts, ends, ("#00a000",) * 5, width=4.0)
+    cameras = [_view(name, zoom) for name in VIEWS for zoom in (1.0, 2.5)]
+    cases = (("segments", dict(data=_state(slope=False, segments=(bolts,)), segment_selection=("bolts", 0))),
+             ("chosen block", dict(data=_state(), selection="b")),
+             ("wide edges", dict(data=_state(), options=View3DOptions(edge_width=10.0), selection="b")))
+    for name, case in cases:
+        seen = 0
+        for k, (before, after) in enumerate(_pictures(cameras, **case)):
+            assert _changed(before, after) < 5e-4, (name, k, _changed(before, after))
+            was, now = ((p[..., 1].astype(int) > 100) & (p[..., 0] < 90) & (p[..., 2] < 90) for p in (before, after))
+            seen += was.sum()
+            assert not (now & ~_near(was)).any() and not (was & ~_near(now)).any(), (name, k)
+        assert seen > 1000, name
+
+
+def test_each_panel_of_a_picture_has_its_own_part():
+    _require_whole_pictures()
+    from ogr_coreblock.ui.view3d.scene import Viewport
+
+    w, h = W // 2, H // 2
+    viewports = [Viewport(_view(name, zoom, w, h), (w * (k % 2), h * (k // 2), w, h))
+                 for k, (name, zoom) in enumerate(zip(VIEWS, (1.0, 2.5, 1.0, 1.6)))]
+    both = []
+    for cuts in (False, True):
+        with _cutting(cuts):
+            scene = _scene(_state(), selection="b")
+            try:
+                scene.render(W, H, viewports[:1])  # one panel first, then four, then one again
+                four = scene.render(W, H, viewports).copy()
+                both.append((four, scene.render(W, H, viewports[:1]).copy()))
+            finally:
+                scene.close()
+    for before, after in zip(*both):
+        assert _changed(before, after) < 5e-4, _changed(before, after)
+
+
+def test_a_view_that_holds_the_whole_scene_gives_the_very_picture_of_before_also_after_cutting():
+    _require_whole_pictures()
+    far = _view("perspective")
+    far.distance *= 60.0
+    pairs = _pictures([far, _view("perspective", 2.5), far], _state(), selection="b")
+    assert np.array_equal(*pairs[0]) and np.array_equal(*pairs[2])
+
+
+def test_moving_a_segment_where_the_scene_cuts_builds_only_the_segments():
+    require_opengl()
+    from ogr_coreblock.ui.view3d import Segments3D
+    from ogr_coreblock.ui.view3d.scene import Viewport
+
+    bolts = Segments3D("bolts", "Bolts", [[-90.0, -1.0, 0.5]], [[90.0, -1.0, 0.5]], ("#00a000",), width=4.0)
+    panel, rows = [Viewport(_view("front"), (0, 0, W, H))], []
+    with _cutting():
+        scene = _scene(_state(slope=False, segments=(bolts,)))
+        try:
+            for z in (0.5, 0.9, 0.5):
+                scene.set_segments({"bolts": (np.array([[-90.0, -1.0, z]]), np.array([[90.0, -1.0, z]]))}, None)
+                picture = scene.render(W, H, panel).astype(int)
+                green = (picture[..., 1] > picture[..., 0] + 60) & (picture[..., 1] > picture[..., 2] + 60)
+                assert green.any(axis=0).all()  # from side to side
+                rows.append(np.nonzero(green)[0].mean())
+                assert scene.renderer(0).GetActors().GetNumberOfItems() == len(scene._parts[scene.renderer(0)]) == 3
+            assert scene.builds == 1 and rows[1] < rows[0] - 20 and rows[2] == rows[0]
+        finally:
+            scene.close()
