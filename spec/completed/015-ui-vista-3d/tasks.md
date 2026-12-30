@@ -800,7 +800,7 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
     de caras y 96 de líneas.
   - Suite entera: 1410 pasados, 1 omitido y 1 fallo ajeno, la versión de los metadatos. Con el recorte a la fuerza pasan también
     las demás pruebas de la vista. Los tiempos en un Mac no se han medido.
-- [ ] **T62** La medida en Mac con el cambio, y las pruebas que hoy no miran el talud en Mac vuelven a mirarlo. — RF-49
+- [x] **T62** La medida en Mac con el cambio, y las pruebas que hoy no miran el talud en Mac vuelven a mirarlo. — RF-49
   - Con el sí de la propietaria para lanzarla. Hecho cuando: ninguna cara ni línea incompleta en macOS 26 y 15, la suite entera
     pasa en macOS, y `CHANGELOG.md` dice qué cambia y que en un Mac con tarjeta gráfica no se ha probado.
   - Medida el 2026-12-30 (abajo, «Medida de T62»): con el recorte no falta ninguna cara ni línea en las cinco máquinas. Las pruebas
@@ -809,15 +809,16 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
   - La suite, en Mac: la primera vez falló en dos pruebas que pedían dos imágenes iguales hasta el último píxel; allí la misma escena
     pintada dos veces no lo es. Corregidas con el criterio de T59 (más de 1 nivel), **pasa entera: 1345 pasados y 0 fallos en macOS
     26 y en macOS 15**.
-  - **Falta comprobar una prueba en Mac**, `test_the_surroundings_are_lines_that_an_opacity_of_zero_hides`. Pedía dos imágenes iguales y
-    fallaba a veces (una de tres repeticiones en cada máquina). Con el límite de las caras (0,01 %), falló una de diez en macOS 15:
-    11 píxeles de 38 400, de 61 niveles como mucho, y ninguna línea incompleta. El límite no era el suyo: en esa imagen solo hay
-    líneas. Ahora esta y las parecidas llevan el de las líneas (0,05 %), a 900×600 como en T59; los fallos que vigilan cambiarían del
-    0,66 al 0,82 % de los píxeles.
-  - En esa ronda macOS 15 volvió a pasar la suite entera. Con el límite corregido, sus pruebas de la vista 3D pasan las diez veces, pero
-    en ninguna cambió un píxel de esa imagen: el límite nuevo no se ha visto actuar. La misma escena, dibujada 40 veces con el recorte y
-    40 sin él a cada tamaño, tampoco cambió. **La causa de aquellos 11 píxeles no se sabe**, ni si tiene que ver con el recorte.
-  - macOS 26 no consiguió máquina en ninguna de las dos rondas: ahí faltan las diez repeticiones.
+  - **Una prueba fallaba a veces en Mac**, `test_the_surroundings_are_lines_that_an_opacity_of_zero_hides`: compara dos imágenes que
+    deben ser iguales, y con el límite de las caras (0,01 %) falló una de diez en macOS 15, por 11 píxeles de 38 400. Ahora esta y las
+    parecidas llevan el límite de las líneas (0,05 %), a 900×600 como en T59; los fallos que vigilan cambiarían del 0,66 al 0,82 %.
+  - **No lo causa el recorte.** Con la misma comparación en 60 procesos en cada sistema, a 240×160 macOS dibuja la escena de una de dos
+    maneras, que se distinguen en un tramo de 11 píxeles de una línea (hasta 61 niveles). La menos frecuente sale en 12 de 120 comparaciones con el
+    recorte apagado y en 12 de 120 con el del programa. A 900×600, ninguna diferencia en 240 comparaciones.
+  - Con ese límite, las pruebas de la vista 3D pasan diez de diez en macOS 15. En macOS 26 las diez repeticiones no se hicieron: GitHub
+    no dio máquina en tres intentos. Allí consta la suite entera, con las comparaciones de antes, más estrictas.
+  - En el PC de desarrollo: 1407 pasados, 1 omitido y 5 fallos, ninguno de la vista 3D: los metadatos instalados y cuatro límites de
+    tiempo. Tres de ellos fallan igual en `main`; el cuarto, el de los pernos, pasó al repetirlo, tres de tres.
 
 ### Medida de T62 (2026-12-30)
 
