@@ -208,7 +208,8 @@ La suite entera pasa en esa máquina con macOS 15 (una ronda: 1318 pasados, 0 fa
   vista) hay talud. La cuenta no vería que faltase una parte.
 - **VTK solo, sin este paquete,** la dibujó siempre (12 ventanas), con una cara opaca mayor que la vista.
 
-Queda como un defecto acotado, sin causa conocida, visto solo con el renderizador por software de Apple. El programa no
+Queda como un defecto acotado, sin causa conocida, visto solo con el renderizador por software de Apple (2026-12-30: se pierde lo
+que se sale de la vista; lo arregla el recorte de RF-49 y los tests ya no omiten nada por esto). El programa no
 cambia. Sigue sin comprobarse en un Mac con tarjeta gráfica; si allí faltase, lo primero que probar es partir las caras.
 
 **Tercera medida del 2026-12-29: a una imagen de informe sí le puede faltar el talud.** Corrige la conclusión anterior: aquel
@@ -802,6 +803,39 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
 - [ ] **T62** La medida en Mac con el cambio, y las pruebas que hoy no miran el talud en Mac vuelven a mirarlo. — RF-49
   - Con el sí de la propietaria para lanzarla. Hecho cuando: ninguna cara ni línea incompleta en macOS 26 y 15, la suite entera
     pasa en macOS, y `CHANGELOG.md` dice qué cambia y que en un Mac con tarjeta gráfica no se ha probado.
+  - Medida el 2026-12-30 (abajo, «Medida de T62»): con el recorte no falta ninguna cara ni línea en las cinco máquinas. Las pruebas
+    miran otra vez el talud en Mac, y `test_nothing_that_leaves_the_view_is_missing_in_the_system_of_the_test` compara lo pintado
+    con la geometría, sin VTK: pasa en macOS 26 y 15. `CHANGELOG.md`, escrito.
+  - **Falta repetir la suite en Mac.** Dio 1344 pasados y 1 fallo en macOS 15, y 1343 y 2 en macOS 26, de dos pruebas que pedían dos
+    imágenes iguales hasta el último píxel; allí la misma escena pintada dos veces no lo es. Corregidas con el criterio de T59
+    (más de 1 nivel), sin repetir aún en Mac.
+
+### Medida de T62 (2026-12-30)
+
+El programa con su propio recorte, sin guiones por medio, y con él apagado, en las escenas de T57 y T63. Cinco máquinas de GitHub:
+dos con macOS 26 ARM, dos con macOS 15 ARM y una con macOS 15 Intel, todas con «Apple Software Renderer». Imágenes incompletas,
+sumando las cuatro ARM:
+
+| Escena | Sin recorte | Con el recorte del programa |
+|---|---|---|
+| Talud en perspectiva | 72 de 72 | 0 de 72 |
+| Talud de frente | 13 de 72 | 0 de 72 |
+| Talud en planta | 7 de 72 | 0 de 72 |
+| Cuatro vistas en una imagen | 96 de 96 | 0 de 96 |
+| Lámina delante del bloque | 117 de 288 | 0 de 288 |
+| Bloque que se sale de la vista, en perspectiva | 48 de 48 | 0 de 48 |
+| Segmentos de 4 px (perspectiva, frente y planta) | 144 de 144 | 0 de 144 |
+| Lo mismo, con uno elegido (7 px) | 144 de 144 | 0 de 144 |
+| Borde del bloque elegido | 0 de 144 | 0 de 144 |
+| Modo alámbrico, aristas de 1,5, 3 y 10 px | 49 de 432 | 0 de 432 |
+| Contornos sin luz | 39 de 144 | 0 de 144 |
+
+- En la Intel no falta nada, ni con recorte ni sin él, como en las medidas anteriores.
+- Cuenta como incompleta la imagen a la que le falta más del 1 % del talud o del bloque, o más del 2 % de una línea. No cuentan
+  los textos ni el suavizado de las aristas finas, que en Mac son otros, con recorte y sin él.
+- **La misma escena pintada dos veces no es idéntica** en las ARM: con el recorte cambian más de 1 nivel 2 píxeles de 540 000 como
+  mucho, y hasta 2700 cambian justo 1.
+- Sin medir: un Mac con tarjeta gráfica, y los tiempos en Mac.
 
 ### Medida de T61 (2026-12-30)
 

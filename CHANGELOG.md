@@ -10,10 +10,17 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+Compatible: ningún nombre cambia. En Windows y Linux la imagen es la misma.
+
+- **En Mac, a la vista 3D ya no le faltan caras ni líneas** (spec 015, RF-49 y RF-50). Las que se salen de la vista, o siguen por
+  detrás del ojo, podían no dibujarse: un talud entero, parte de un bloque o un perno, también en las imágenes de informe y sin
+  avisar. Ahora la escena se recorta allí a lo que se ve antes de pintarla. Medido en máquinas de GitHub con macOS 26 y 15, que
+  pintan por software; **no se ha probado en un Mac con tarjeta gráfica**. Afecta a los dos programas, que no tienen que cambiar
+  nada más que la versión que fijan.
+- En Mac, la arista que comparten un bloque y el talud sale siempre del color del bloque.
 - Solo tests (specs 015 y 016), por tres archivos que fallaban en macOS: la tabla de orientaciones recupera el foco al
   cerrarse la lista, que allí tarda y es la ventana activa; el color de las líneas del alámbrico se mira en las de 4 px; y
-  la escena no compara dos imágenes con el contexto translúcido, que con el renderizador por software de Apple sale unas
-  veces sí y otras no (acotado, sin causa conocida: `tasks.md` de la 015).
+  dos imágenes de la misma escena se comparan sin contar un nivel de 255.
 
 ## v0.1.33 — 2026-12-29 — compatible
 

@@ -13,6 +13,8 @@ from __future__ import annotations
 import contextlib
 import unittest
 
+import numpy as np
+
 #: words of the names of OpenGL renderers that paint in software or in a virtual machine
 SOFTWARE = ("llvmpipe", "softpipe", "swrast", "software", "swiftshader", "paravirtual", "basic render", "gdi")
 
@@ -72,3 +74,12 @@ def cutting(cuts=True):
         yield
     finally:
         scene.cuts_to_view = before
+
+
+def changed(before, after, levels=1) -> float:
+    """The share of the pixels of two pictures that are not the same. One level of 255 is not counted (``levels``): VTK
+    rounds the light of a face from the triangles it paints, and it is another triangle where the scene is cut;
+    without any cut, moving the camera a hundredth of a millimetre does it too. On macOS the same scene painted twice
+    may change two pixels of 540 000 by more than that (spec 015, T62)."""
+
+    return float((np.abs(before.astype(int) - after.astype(int)) > levels).any(axis=2).mean())

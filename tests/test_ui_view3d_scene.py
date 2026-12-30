@@ -7,7 +7,7 @@ projection against VTK's (NFR «Exactitud»). Skipped where VTK cannot paint off
 from __future__ import annotations
 
 import numpy as np
-from _view3d import require_opengl
+from _view3d import changed, require_opengl
 
 CUBE = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
 CUBE_FACES = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -167,13 +167,13 @@ def test_each_layer_changes_the_picture():
                                                                 vmax=7, intervals=4)),))
     plain = View3DOptions(show_segments=False, show_arrows=False, show_fields=False)
     reference = _paint(data, plain)
-    assert (_paint(base, plain) == reference).all()  # the layers off: as if there were none
+    assert changed(_paint(base, plain), reference) < 1e-4  # the layers off: as if there were none
     for option in ("show_segments", "show_arrows", "show_fields"):
         image = _paint(data, View3DOptions(**{**plain.__dict__, option: True}))
-        assert (image != reference).any(), option
+        assert changed(image, reference) > 1e-3, option
     for option in ("show_context", "show_edges"):
         image = _paint(data, View3DOptions(**{**plain.__dict__, option: False}))
-        assert (image != reference).any(), option
+        assert changed(image, reference) > 1e-3, option
     # a field on the faces paints them with the colour of their band
     faces = _data(fields=(ScalarField3D("f", "F", "b", [0.0, 1.0, 9.0, 3.0, 4.0, 5.0],
                                        settings=ContourSettings(palette="Viridis", vmin=0, vmax=9, intervals=9)),))

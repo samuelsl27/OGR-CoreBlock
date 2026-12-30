@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from _view3d import changed as _changed
 from _view3d import cutting, require_opengl, require_whole_without_cut
 
 WIDTH, HEIGHT = 640.0, 480.0
@@ -453,14 +454,6 @@ def _pictures(cameras, *args, transparent=False, **kwargs):
     return list(zip(*both))
 
 
-def _changed(before, after, levels=1) -> float:
-    """The share of the pixels that are not the same. One level of 255 is not counted (``levels``): VTK rounds the light
-    of a face from the triangles it paints, and it is another triangle; without any cut, moving the camera a
-    hundredth of a millimetre does it too."""
-
-    return float((np.abs(before.astype(int) - after.astype(int)) > levels).any(axis=2).mean())
-
-
 def _near(mask):
     """The pixels of ``mask`` and those round them."""
 
@@ -649,7 +642,8 @@ def test_only_the_view_that_moves_is_cut_again():
                     counts.append(len(cut))
                 each = counts[0] // 4
                 assert each > 0 and counts == [4 * each, 0, each], counts
-                assert np.array_equal(picture, fresh.render(W, H, panels(1.6)))
+                # on macOS the same scene painted twice is not the same to the last pixel (T62)
+                assert _changed(picture, fresh.render(W, H, panels(1.6))) < 1e-4
                 scene.set_state(scene.data, scene.mesh, scene.options, scene._offsets, "b", scene._look)
                 cut.clear()
                 scene.render(W, H, panels(1.6))

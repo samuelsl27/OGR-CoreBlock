@@ -41,7 +41,7 @@
 > **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
 > caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** y aprobados el mismo día;
 > el plan y las tareas de las líneas (T58 a T64), también. T63, hecha: el recorte devuelve también las líneas;
-> dos ajustes de RF-50, aprobados el mismo día. T58, T64, T59, T60 y T61, hechas; sigue la T62.
+> dos ajustes de RF-50, aprobados el mismo día. T58, T64, T59, T60 y T61, hechas. T62, medida en Mac: no falta nada; queda repetir allí la suite.
 
 ## Dependencias
 
@@ -256,8 +256,8 @@ Añadidos en la reevaluación:
 - **Tests**: sin pantalla, con renderizado fuera de pantalla; si el entorno no tiene OpenGL 3.2 para
   VTK, los tests que pintan en 3D se omiten con su motivo (spec 001, RF-16) y los demás corren.
   Con el renderizador por software de Apple (la máquina virtual de macOS de la integración continua)
-  se omite además, con su motivo, lo que comprueba que el contexto translúcido se dibuja: allí no se
-  dibuja y está sin diagnosticar (cambio del 2026-12-07, ver «Decisiones de la reevaluación»).
+  se omiten además, con su motivo, los que comparan con la imagen sin recortar, que allí sale incompleta
+  (RF-49, cambio del 2026-12-29). Hasta entonces se omitía lo que comprueba el contexto translúcido.
 - Licencias de VTK y pyvista compatibles con AGPL (`tech-stack.md`: BSD-3 y MIT).
 
 ## UX
