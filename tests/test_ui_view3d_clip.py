@@ -8,10 +8,9 @@ against those of the one that does not: skipped where VTK cannot paint off scree
 from __future__ import annotations
 
 import math
-import unittest
 
 import numpy as np
-from _view3d import cutting, require_opengl, translucency_drawn
+from _view3d import cutting, require_opengl, require_whole_without_cut
 
 WIDTH, HEIGHT = 640.0, 480.0
 #: near enough to the eye to cut nothing but what goes on behind it
@@ -403,15 +402,6 @@ SLOPE = ([[-30, -2, -1], [40, -2, -1], [40, 0, 1], [-30, 0, 1], [40, 40, 1], [-3
           [40, -40, -1]], ((0, 1, 2, 3), (3, 2, 4, 5), (6, 7, 1, 0)))
 
 
-def _require_whole_pictures():
-    """Skip where the picture without the cut is not to be trusted: it is what this change mends."""
-
-    require_opengl()
-    if not translucency_drawn():
-        raise unittest.SkipTest("without the cut, Apple's software renderer loses what leaves the view (spec 015, "
-                                "RF-49)")
-
-
 def _state(slope=True, **kwargs):
     from ogr_coreblock.ui.view3d import Block3D, Surface3D, View3DData
     from test_ui_view3d_scene import CUBE, CUBE_FACES
@@ -505,11 +495,59 @@ def test_only_the_window_of_macos_cuts_and_the_others_are_handed_the_same_as_eve
 
 
 def test_the_faces_that_leave_the_view_give_the_picture_of_before():
-    _require_whole_pictures()
+    require_whole_without_cut()
     for name, (before, after) in zip(VIEWS, _pictures([_view(name) for name in VIEWS], _state())):
         assert _changed(before, after) < 1e-4, (name, _changed(before, after))
         if name != "side":  # seen from its side the slope has no area
             assert (after[..., 2].astype(int) > after[..., 0].astype(int) + 20).mean() > 0.2, name  # and it is there
+
+
+def _hit(camera, polygons):
+    """Which pixels of a grid see one of some convex ``polygons`` (lists of corners), by their lines of sight and
+    without VTK; and the pixels, (row, column)."""
+
+    from ogr_coreblock.ui.view3d.camera import ray
+
+    pixels = np.array([(y, x) for y in range(4, H, 9) for x in range(4, W, 9)])
+    lines = [ray(camera, x + 0.5, y + 0.5, W, H) for y, x in pixels]
+    start, way = np.array([a for a, _ in lines]), np.array([b for _, b in lines])
+    seen = np.zeros(len(pixels), dtype=bool)
+    for polygon in polygons:
+        corners = np.asarray(polygon, float)
+        normal = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+        across = way @ normal
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = (corners[0] - start) @ normal / across
+        point = start + np.where(np.isfinite(t), t, 0.0)[:, None] * way
+        sides = [np.cross(b - a, point - a) @ normal for a, b in zip(corners, np.roll(corners, -1, axis=0))]
+        seen |= (np.abs(across) > 1e-9) & (t > 0.0) & (np.min(sides, axis=0) >= 0.0)
+    return seen, pixels
+
+
+def test_nothing_that_leaves_the_view_is_missing_in_the_system_of_the_test():
+    """RF-49 as the program paints here, on a Mac too: a pixel is painted where its line of sight meets the slope or
+    the block, and only there. Without the cut, a Mac loses the slope in every picture in perspective."""
+
+    require_opengl()
+    from ogr_coreblock.ui.view3d.scene import Viewport
+    from test_ui_view3d_scene import CUBE, CUBE_FACES
+
+    faces = [[SLOPE[0][i] for i in face] for face in SLOPE[1]] + [[CUBE[i] for i in face] for face in CUBE_FACES]
+    scene = _scene(_state())
+    try:
+        for name in VIEWS:
+            for zoom in (1.0, 2.5):
+                camera = _view(name, zoom)
+                expected, pixels = _hit(camera, faces)
+                rows, columns = pixels.T
+                for _ in range(2):  # the first picture of a window and the next
+                    picture = scene.render(W, H, [Viewport(camera, (0, 0, W, H))])[..., :3].astype(int)
+                    painted = (np.abs(picture - 255) > 8).any(axis=2)[rows, columns]
+                    # a line that passes by a pixel paints it too: hardly one in a hundred of them
+                    assert (painted != expected).mean() < 0.02, (name, zoom, (painted != expected).mean())
+                    assert (expected & ~painted).mean() < 0.002, (name, zoom, (expected & ~painted).mean())
+    finally:
+        scene.close()
 
 
 def test_what_is_handed_to_vtk_is_inside_the_view_and_its_depth_is_that_of_the_whole_scene():
@@ -545,7 +583,7 @@ def test_what_is_handed_to_vtk_is_inside_the_view_and_its_depth_is_that_of_the_w
 
 
 def test_the_lines_that_leave_the_view_stay_where_they_were():
-    _require_whole_pictures()
+    require_whole_without_cut()
     from ogr_coreblock.ui.view3d import Segments3D, View3DOptions
 
     starts = [[-9, 0.7, 0.95], [0.5, 0.5, -9], [0.9, -9, 0.9], [-5, -3, -4], [0.9, 0.9, 0.9]]
@@ -566,7 +604,7 @@ def test_the_lines_that_leave_the_view_stay_where_they_were():
 
 
 def test_each_panel_of_a_picture_has_its_own_part():
-    _require_whole_pictures()
+    require_whole_without_cut()
     from ogr_coreblock.ui.view3d.scene import Viewport
 
     w, h = W // 2, H // 2
@@ -624,7 +662,7 @@ def test_only_the_view_that_moves_is_cut_again():
 
 
 def test_a_view_that_holds_the_whole_scene_gives_the_very_picture_of_before_also_after_cutting():
-    _require_whole_pictures()
+    require_whole_without_cut()
     far = _view("perspective")
     far.distance *= 60.0
     pairs = _pictures([far, _view("perspective", 2.5), far], _state(), selection="b")
@@ -680,7 +718,7 @@ def _same(limits, cameras=CAMERAS, but=None, levels=1, **case):
     of the views the block is all in and that of the others. ``but``: the pixels of a camera that are left
     out. Returns the pictures."""
 
-    _require_whole_pictures()
+    require_whole_without_cut()
     pairs = _pictures([_view(*c) for c in cameras], **case)
     for (name, zoom), (before, after) in zip(cameras, pairs):
         if but is not None:
