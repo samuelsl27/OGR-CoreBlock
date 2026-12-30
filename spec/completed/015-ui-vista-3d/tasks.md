@@ -806,9 +806,14 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
   - Medida el 2026-12-30 (abajo, «Medida de T62»): con el recorte no falta ninguna cara ni línea en las cinco máquinas. Las pruebas
     miran otra vez el talud en Mac, y `test_nothing_that_leaves_the_view_is_missing_in_the_system_of_the_test` compara lo pintado
     con la geometría, sin VTK: pasa en macOS 26 y 15. `CHANGELOG.md`, escrito.
-  - **Falta repetir la suite en Mac.** Dio 1344 pasados y 1 fallo en macOS 15, y 1343 y 2 en macOS 26, de dos pruebas que pedían dos
-    imágenes iguales hasta el último píxel; allí la misma escena pintada dos veces no lo es. Corregidas con el criterio de T59
-    (más de 1 nivel), sin repetir aún en Mac.
+  - La suite, en Mac: la primera vez falló en dos pruebas que pedían dos imágenes iguales hasta el último píxel; allí la misma escena
+    pintada dos veces no lo es. Corregidas con el criterio de T59 (más de 1 nivel), **pasa entera: 1345 pasados y 0 fallos en macOS
+    26 y en macOS 15**.
+  - **Falta comprobar una prueba en Mac.** Repetidas tres veces más las de la escena, el recorte y el modo alámbrico, una de este,
+    que también pedía dos imágenes iguales, falló una vez de tres en cada máquina
+    (`test_the_surroundings_are_lines_that_an_opacity_of_zero_hides`). No se apuntó cuántos píxeles cambiaban; su escena cabe entera
+    en la vista, así que no se recorta. Lleva ya el mismo criterio, y mezclar las líneas, que es lo que vigila, cambiaría el 2,6 % de los
+    píxeles, contra un límite del 0,01 %.
 
 ### Medida de T62 (2026-12-30)
 

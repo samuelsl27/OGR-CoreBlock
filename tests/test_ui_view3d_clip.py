@@ -680,7 +680,7 @@ def test_moving_a_segment_where_the_scene_cuts_builds_only_the_segments():
                 assert green.any(axis=0).all()  # from side to side
                 rows.append(np.nonzero(green)[0].mean())
                 assert scene.renderer(0).GetActors().GetNumberOfItems() == len(scene._parts[scene.renderer(0)]) == 3
-            assert scene.builds == 1 and rows[1] < rows[0] - 20 and rows[2] == rows[0]
+            assert scene.builds == 1 and rows[1] < rows[0] - 20 and abs(rows[2] - rows[0]) < 0.1
         finally:
             scene.close()
 

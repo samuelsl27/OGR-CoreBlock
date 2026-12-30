@@ -41,7 +41,8 @@
 > **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
 > caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** y aprobados el mismo día;
 > el plan y las tareas de las líneas (T58 a T64), también. T63, hecha: el recorte devuelve también las líneas;
-> dos ajustes de RF-50, aprobados el mismo día. T58, T64, T59, T60 y T61, hechas. T62, medida en Mac: no falta nada; queda repetir allí la suite.
+> dos ajustes de RF-50, aprobados el mismo día. T58, T64, T59, T60 y T61, hechas. T62, medida en Mac: no falta nada y la suite pasa; queda
+> comprobar una prueba que fallaba a veces.
 
 ## Dependencias
 
