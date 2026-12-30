@@ -7,7 +7,7 @@ projection against VTK's (NFR «Exactitud»). Skipped where VTK cannot paint off
 from __future__ import annotations
 
 import numpy as np
-from _view3d import require_opengl, require_translucency, translucency_drawn
+from _view3d import SAME_LINES, SAME_SIZE, changed, require_opengl
 
 CUBE = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
 CUBE_FACES = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -139,7 +139,7 @@ def test_the_background_is_that_of_the_theme_and_a_block_shows_its_colour():
 
 
 def test_a_block_behind_the_translucent_context_mixes_with_it_and_the_opacity_moves_it():
-    require_translucency()  # not with Apple's software renderer (spec 015, change of 2026-12-07)
+    require_opengl()
     from ogr_coreblock.ui.view3d import View3DOptions
 
     mixed = _centre(_paint(options=View3DOptions(opacity=0.5)))
@@ -165,18 +165,16 @@ def test_each_layer_changes_the_picture():
                  fields=(ScalarField3D("u", "U", "b", np.arange(8.0), at="vertex",
                                        settings=ContourSettings(mode=ContourMode.FILLED, palette="Viridis", vmin=0,
                                                                 vmax=7, intervals=4)),))
-    # the context is translucent, and Apple's software renderer draws it in some windows and not in others: two
-    # pictures of the same scene differ there, so it is left out (spec 015, changes of 2026-12-07 and 2026-12-29)
-    context = translucency_drawn()
-    plain = View3DOptions(show_segments=False, show_arrows=False, show_fields=False, show_context=context)
+    plain = View3DOptions(show_segments=False, show_arrows=False, show_fields=False)
+    # the layers off: as if there were none
+    assert changed(_paint(base, plain, **SAME_SIZE), _paint(data, plain, **SAME_SIZE)) < SAME_LINES
     reference = _paint(data, plain)
-    assert (_paint(base, plain) == reference).all()  # the layers off: as if there were none
     for option in ("show_segments", "show_arrows", "show_fields"):
         image = _paint(data, View3DOptions(**{**plain.__dict__, option: True}))
-        assert (image != reference).any(), option
-    for option in ("show_context", "show_edges") if context else ("show_edges",):
+        assert changed(image, reference) > 1e-3, option
+    for option in ("show_context", "show_edges"):
         image = _paint(data, View3DOptions(**{**plain.__dict__, option: False}))
-        assert (image != reference).any(), option
+        assert changed(image, reference) > 1e-3, option
     # a field on the faces paints them with the colour of their band
     faces = _data(fields=(ScalarField3D("f", "F", "b", [0.0, 1.0, 9.0, 3.0, 4.0, 5.0],
                                        settings=ContourSettings(palette="Viridis", vmin=0, vmax=9, intervals=9)),))
@@ -303,7 +301,7 @@ def test_a_block_face_in_the_plane_of_the_context_is_drawn_in_front_of_it():
     and at 1000 m (the offset goes by the depth's resolution, not by the size), and with a field on the
     vertices of the context."""
 
-    require_translucency()  # not with Apple's software renderer (spec 015, change of 2026-12-07)
+    require_opengl()
     from ogr_ui.contours import ContourMode, ContourSettings
 
     from ogr_coreblock.ui.view3d import Block3D, ScalarField3D, Surface3D, View3DData, View3DOptions
@@ -450,14 +448,13 @@ def test_with_flat_fields_a_face_has_exactly_the_colour_of_its_value_in_the_lege
         options = View3DOptions(flat_fields=True)
         patch = _paint(data, options)[H // 2 - 10:H // 2 + 10, W // 2 - 10:W // 2 + 10, :3].astype(int)
         assert np.abs(patch - expected).max() <= 1, (at, patch[10, 10], expected)
-        # rule 7: the option moves the picture, by the light alone on a face seen aslant (without the sheet) and,
-        # where it is always drawn, by the translucent sheet over a face seen squarely (2026-12-29)
+        # rule 7: the option moves the picture, by the light alone on a face seen aslant (without the sheet) and by
+        # the translucent sheet over a face seen squarely
         aslant = [_paint(data, replace(options, flat_fields=flat, show_context=False), view="perspective")
                   [H // 2, W // 2, :3].astype(int) for flat in (True, False)]
         assert np.abs(aslant[0] - expected).max() <= 1 and np.abs(aslant[1] - expected).max() > 5, (at, aslant)
-        if translucency_drawn():
-            lit = _paint(data, replace(options, flat_fields=False))[H // 2, W // 2, :3].astype(int)
-            assert np.abs(lit - expected).max() > 5, (at, lit)
+        lit = _paint(data, replace(options, flat_fields=False))[H // 2, W // 2, :3].astype(int)
+        assert np.abs(lit - expected).max() > 5, (at, lit)
 
 
 def test_flat_fields_leave_the_view_without_values_and_the_surfaces_with_them_as_they_are():

@@ -10,7 +10,10 @@ PC, with a graphics card: with OpenGL in software (the integration machines) the
 
 from __future__ import annotations
 
+import contextlib
 import unittest
+
+import numpy as np
 
 #: words of the names of OpenGL renderers that paint in software or in a virtual machine
 SOFTWARE = ("llvmpipe", "softpipe", "swrast", "software", "swiftshader", "paravirtual", "basic render", "gdi")
@@ -30,28 +33,21 @@ def require_opengl() -> None:
         raise unittest.SkipTest(f"no 3D off screen here: {reason}")
 
 
-#: the OpenGL renderer of the macOS virtual machine of the integration, which draws the translucent
-#: context in some windows and not in others (spec 015, changes of 2026-12-07 and 2026-12-29; undiagnosed)
-NO_TRANSLUCENCY = "apple software renderer"
+#: the OpenGL renderer of the macOS virtual machines of the integration, which loses faces and thick lines that
+#: leave the view unless the scene is cut to it (spec 015, RF-49)
+LOSES_WHAT_LEAVES = "apple software renderer"
 
 
-def translucency_drawn() -> bool:
-    """Whether a translucent surface is always drawn here: not with Apple's software renderer (spec 015,
-    change of 2026-12-07), where what checks it is skipped with its reason. A test that compares two
-    pictures leaves the context out there."""
-
-    from ogr_coreblock.ui.view3d.scene import renderer_name
-
-    return renderer_name().lower() != NO_TRANSLUCENCY
-
-
-def require_translucency() -> None:
-    """Skip the test unless VTK paints here and draws a translucent surface."""
+def require_whole_without_cut() -> None:
+    """Skip the test unless VTK paints here and paints the whole of a scene that is not cut to the view: for those
+    that compare the picture with the cut to the one without it (spec 015, RF-50)."""
 
     require_opengl()
-    if not translucency_drawn():
-        raise unittest.SkipTest("the translucent context is not always drawn by Apple's software renderer "
-                                "(spec 015, pending: undiagnosed)")
+    from ogr_coreblock.ui.view3d.scene import renderer_name
+
+    if renderer_name().lower() == LOSES_WHAT_LEAVES:
+        raise unittest.SkipTest("without the cut, Apple's software renderer loses what leaves the view (spec 015, "
+                                "RF-49)")
 
 
 def require_graphics_card() -> None:
@@ -64,3 +60,32 @@ def require_graphics_card() -> None:
     name = renderer_name()
     if any(word in name.lower() for word in SOFTWARE):
         raise unittest.SkipTest(f"OpenGL in software here ({name}): the times of spec 015 are for a graphics card")
+
+
+@contextlib.contextmanager
+def cutting(cuts=True):
+    """The scenes made here cut to the view, or not, in any system."""
+
+    from ogr_coreblock.ui.view3d import scene
+
+    before = scene.cuts_to_view
+    scene.cuts_to_view = lambda window: cuts
+    try:
+        yield
+    finally:
+        scene.cuts_to_view = before
+
+
+#: the pictures two scenes that must look the same are compared in, px, and the share of their pixels that may
+#: change (:func:`changed`) where there are lines (spec 015, T59)
+SAME_SIZE = {"width": 900, "height": 600}
+SAME_LINES = 5e-4
+
+
+def changed(before, after, levels=1) -> float:
+    """The share of the pixels of two pictures that are not the same. One level of 255 is not counted (``levels``): VTK
+    rounds the light of a face from the triangles it paints, and it is another triangle where the scene is cut;
+    without any cut, moving the camera a hundredth of a millimetre does it too. On macOS the same lines
+    come out now and then with a few pixels that change by more than that, cut or not (spec 015, T62)."""
+
+    return float((np.abs(before.astype(int) - after.astype(int)) > levels).any(axis=2).mean())

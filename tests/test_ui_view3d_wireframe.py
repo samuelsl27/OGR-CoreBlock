@@ -9,7 +9,7 @@ import math
 from dataclasses import replace
 
 import numpy as np
-from _view3d import require_opengl
+from _view3d import SAME_LINES, SAME_SIZE, changed, require_opengl
 from ogr_ui import i18n
 from PySide6.QtCore import QPointF
 from test_ui_view3d_canvas import _no_vtk, _pixel
@@ -120,9 +120,9 @@ def test_in_wireframe_there_are_no_faces_and_the_edges_behind_are_seen():
 
 def test_the_wireframe_draws_the_edges_whatever_show_edges_says():
     require_opengl()
-    on, off = (_paint(options=_options(wireframe=True, show_edges=e)) for e in (True, False))
-    assert (on == off).all() and _ink(on) > 0
-    assert (_paint(options=_options(show_edges=False)) != _paint()).any()  # with faces, it still counts
+    on, off = (_paint(options=_options(wireframe=True, show_edges=e), **SAME_SIZE) for e in (True, False))
+    assert changed(on, off) < SAME_LINES and _ink(on) > 0, changed(on, off)
+    assert changed(_paint(options=_options(show_edges=False)), _paint()) > 1e-3  # with faces, it still counts
     hidden = _paint(options=_options(wireframe=True, hidden=("b",), show_context=False))
     assert _ink(hidden) == 0
 
@@ -166,7 +166,9 @@ def test_the_surroundings_are_lines_that_an_opacity_of_zero_hides():
     assert _ink(lines) > 0
     # neither its face nor the diagonal of its two triangles, that goes through the middle
     assert (lines[H // 2 - 5:H // 2 + 5, W // 2 - 5:W // 2 + 5, :3] == lines[1, 1, :3]).all()
-    assert (_paint(wall, _options(opacity=0.9, **alone)) == lines).all()  # the opacity does not mix them
+    # the opacity does not mix them
+    mixed = changed(*(_paint(wall, _options(opacity=o, **alone), **SAME_SIZE) for o in (0.9, 0.3)))
+    assert mixed < SAME_LINES, mixed
     assert _ink(_paint(wall, _options(opacity=0.0, **alone))) == 0
     assert _ink(_paint(wall, _options(show_context=False, **alone))) == 0
 
@@ -175,12 +177,13 @@ def test_no_values_are_painted_in_wireframe_and_the_block_keeps_its_edges():
     require_opengl()
     from ogr_coreblock.ui.view3d import ScalarField3D
 
-    plain = _paint(options=_options(wireframe=True))
+    plain = _paint(options=_options(wireframe=True), **SAME_SIZE)
     for target, count in (("b", 6), ("b", 8), ("rock", 1), ("rock", 4)):
         at = "face" if count in (6, 1) else "vertex"
         data = _data(fields=(ScalarField3D("u", "U", target, np.arange(float(count)), at=at),))
         for flat in (False, True):
-            assert (_paint(data, _options(wireframe=True, flat_fields=flat)) == plain).all(), (target, at, flat)
+            other = changed(_paint(data, _options(wireframe=True, flat_fields=flat), **SAME_SIZE), plain)
+            assert other < SAME_LINES, (target, at, flat, other)
 
 
 def test_the_command_says_why_the_edges_and_the_contours_are_grey_and_gives_them_back():

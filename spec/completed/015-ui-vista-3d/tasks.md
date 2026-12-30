@@ -208,8 +208,29 @@ La suite entera pasa en esa máquina con macOS 15 (una ronda: 1318 pasados, 0 fa
   vista) hay talud. La cuenta no vería que faltase una parte.
 - **VTK solo, sin este paquete,** la dibujó siempre (12 ventanas), con una cara opaca mayor que la vista.
 
-Queda como un defecto acotado, sin causa conocida, visto solo con el renderizador por software de Apple. El programa no
+Queda como un defecto acotado, sin causa conocida, visto solo con el renderizador por software de Apple (2026-12-30: se pierde lo
+que se sale de la vista; lo arregla el recorte de RF-49 y los tests ya no omiten nada por esto). El programa no
 cambia. Sigue sin comprobarse en un Mac con tarjeta gráfica; si allí faltase, lo primero que probar es partir las caras.
+
+**Tercera medida del 2026-12-29: a una imagen de informe sí le puede faltar el talud.** Corrige la conclusión anterior: aquel
+talud era pequeño (7 m, con un bloque de 1 m) y las imágenes se hicieron al final. Esta vez, un talud de 70 m, desde la
+primera imagen de cada proceso y comparando la imagen entera con la de Windows
+(https://github.com/samuelsl27/OGR-CoreBlock/actions/runs/52524307857; respondieron 3 máquinas de 6):
+
+| Imágenes con el talud incompleto o sin él | macOS 26 (ARM, una máquina) | macOS 15 (Intel, dos) |
+|---|---|---|
+| Informe, perspectiva | 36 de 36 (falta entero) | 0 de 42 y 0 de 54 |
+| Informe, frente | 8 de 36 (al principio de cada proceso) | 0 de 42 y 0 de 54 |
+| Informe, planta | 4 de 36 (igual) | 0 de 42 y 0 de 54 |
+| Informe, perspectiva, caras partidas en 20 × 20 | 18 de 18 (faltan trozos) | incluidas arriba |
+
+- **Son las caras que cruzan el borde de lo que se ve.** Con las caras partidas faltan solo unas cuantas, y las demás salen
+  bien. Partirlas no basta; lo que queda por probar es recortarlas a la vista antes de dárselas a VTK.
+- **No es todo el renderizador por software de Apple:** es el mismo en las máquinas Intel con macOS 15, y allí no falta nada.
+  En ellas, 2 de 30 procesos pasaron de 120 s y no cuentan.
+- **Sigue sin comprobarse en un Mac con tarjeta gráfica,** que es donde lo usaría casi todo el mundo.
+
+El programa sigue sin cambiar; el arreglo, si se aprueba, llevará su spec.
 
 ## Cambio del 2026-12-11: segmentos que se eligen, asas, reglas, nombres de panel y cámara (RF-23 a RF-37)
 
@@ -710,3 +731,192 @@ Suite entera de este repositorio (2026-12-28, en paralelo, 6 procesos): 1372 pas
 fallos: la versión de los metadatos, porque el `.venv` tiene instalada la `v0.1.31`; el tiempo de la regla 9 (3,33 s, con 3 de
 tope), que ya fallaba; y un tiempo de la estereográfica (1152 ms, con 1000 de tope), que repetido seis veces en `main` y seis
 en la rama falla tres y dos veces, siempre por poco.
+
+## Cambio del 2026-12-29: en Mac, lo que se sale de la vista no desaparece (RF-49 y RF-50)
+
+> Estado: T57, aprobada y hecha (2026-12-29). Las demás, rehechas para cubrir también las líneas: **aprobadas** por la
+> propietaria el mismo día. Una cada vez, tests primero, en este orden: T63, T58, T64, T59, T60, T61, T62.
+
+Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
+
+- [x] **T57** Medir en Mac el ensayo del recorte, sin tocar el programa, desde una rama temporal. — RF-49
+  - Con el sí de la propietaria para lanzarla. Compara, en las mismas máquinas, sin recorte, con el corte en el borde y con
+    el corte un poco por dentro; y mira las líneas y un bloque que se sale de la vista.
+  - Hecho cuando: al menos una máquina en la que sin recorte falta talud no pierde nada con uno de los cortes, en las cuatro
+    vistas y desde la primera imagen. Si no, **se para** y se vuelve a la spec.
+  - Hecha el 2026-12-29: con cualquiera de los dos cortes no falta ninguna cara. **Faltan líneas** que se salen de la vista:
+    según el plan, se vuelve a la spec antes de seguir (abajo, «Medida de T57»).
+- [x] **T63** Medir en Mac el ensayo del recorte de las líneas, sin tocar el programa, desde una rama temporal. — RF-49
+  - Con el sí de la propietaria para lanzarla. Segmentos, borde del bloque elegido, modo alámbrico y contornos sin luz, con
+    aristas de 1,5, 3 y 10 px; sin recorte, con el corte por fuera de la vista y en el borde.
+  - Hecho cuando: en al menos una máquina en la que sin recorte faltan líneas no falta ninguna con uno de los cortes, en
+    perspectiva, de frente y en planta y desde la primera imagen. Si no, **se para** y se vuelve a la spec.
+  - Hecha el 2026-12-29: con los tres cortes probados salen todas. Vale el del plan, por fuera de la vista (abajo, «Medida de
+    T63»). De paso salen dos ajustes de RF-50, en la spec.
+- [x] **T58** `clip.py`: los planos de una cámara y el recorte de las caras, con sus valores y colores. — RF-49, RF-50
+  - Hecho cuando: los casos cerrados y los casos límite de la spec dan el área exacta (1e-9), en paralelo y en perspectiva.
+  - Hecha el 2026-12-29: `test_ui_view3d_clip.py`, 11 pruebas. Las áreas, contra la geometría de cada caso y, con 120 triángulos
+    al azar, contra la intersección de semiplanos de SciPy. La escena aún no lo usa: la imagen es la de antes. Suite entera:
+    1385 pasados, 1 omitido y 1 fallo ajeno, la versión de los metadatos (el `.venv` tiene instalada la `v0.1.31`).
+- [x] **T64** `clip.py`: el recorte de las líneas, con su color. — RF-49, RF-50
+  - Hecho cuando: los casos cerrados del plan dan los extremos exactos (1e-9), en paralelo y en perspectiva.
+  - Hecha el 2026-12-29: 6 pruebas más en `test_ui_view3d_clip.py`: los casos cerrados del plan y 3000 líneas al azar contra la
+    proyección de la imagen. El color va por el número de la línea de la que sale cada trozo. La escena aún no lo usa: la
+    imagen es la de antes. Suite entera: 1390 pasados, 1 omitido y 2 fallos ajenos: la versión de los metadatos y el límite de
+    3 s de la regla 9 (3,29 s; sin este cambio, de 3,03 a 3,38 s en cinco de seis veces y 6,12 s en la otra).
+- [x] **T59** La escena pinta en cada vista sus caras y sus líneas recortadas, con la profundidad de la escena entera. — RF-49,
+  RF-50
+  - Hecho cuando: con el recorte activado a propósito, la imagen es la de antes en las cuatro vistas: menos del 0,01 % de los
+    píxeles distintos sin líneas que se salgan, menos del 0,05 % con ellas y ninguna apartada más de 1 px, sin contar la arista
+    que comparten un bloque y el contexto; sin activarlo, en Windows y Linux se pinta lo mismo que hoy, sin preparar nada.
+  - Hecha el 2026-12-29: 8 pruebas más en `test_ui_view3d_clip.py`. En Windows cambia el 0,0007 % de los píxeles con las caras
+    y el 0,032 % con las líneas, y ninguna línea se aparta más de 1 px. Suite entera: 1399 pasados, 1 omitido y 1 fallo ajeno,
+    la versión de los metadatos. Con el recorte a la fuerza pasan también las demás pruebas de la vista, con sus tiempos.
+  - **Qué es un píxel distinto** (confirmado por la propietaria, 2026-12-30): el que cambia más de 1 nivel de 255. El ensayo del que
+    salieron los límites contaba solo los de más de 8, y ni la spec ni el plan lo decían. Con el recorte, hasta el 25 % de los
+    píxeles cambia justo 1 nivel, que no se ve: VTK redondea la luz de una cara según el triángulo que pinta. Sin recorte pasa
+    lo mismo al mover la cámara una centésima de milímetro (0,2 % de los píxeles).
+- [x] **T60** Campos, transparencia, fondo transparente, separación de bloques, flechas, bloque y segmento elegidos, alámbrico y
+  contornos sin luz. — RF-50
+  - Hecho cuando: cada uno da la imagen de antes con los límites de T59, ninguno enseña la línea ni la punta del corte, y la
+    arista que comparten un bloque y el talud sale entera del color del bloque.
+  - Hecha el 2026-12-30: 8 pruebas más en `test_ui_view3d_clip.py`. **Salió un fallo de T58 y T59, corregido**: un campo en los
+    vértices cambiaba de color en las caras cortadas (hasta el 90 % de los píxeles), porque VTK no pinta las caras con los
+    triángulos de su `vtkTriangleFilter`. Ahora los da `clip.py` (`paint_triangles`), con la regla de VTK 9.7. Si otra versión
+    de VTK la cambia, falla `test_a_field_on_faces_of_any_shape_gives_the_picture_of_before`.
+  - Con seis fallos puestos a propósito, cada uno lo caza al menos una prueba. Suite entera: 1404 pasados, 1 omitido y 4 fallos
+    ajenos: la versión de los metadatos y tres tiempos (geometría, regla 9 y estereográfica), que repetidos a solas pasan.
+  - **Dos precisiones a los límites** (confirmadas por la propietaria, 2026-12-30): las flechas, largas y finas, llevan el de las líneas
+    (0,05 %; llegan al 0,024 %); y con contornos suaves no cuenta un paso de su paleta, de 3 niveles de 255 como mucho.
+  - Junto a la arista que comparten un bloque y el talud puede quedar algún píxel suelto del color del talud (en una de 60
+    imágenes); la arista sale siempre del color del bloque.
+- [x] **T61** Los tiempos de «Rendimiento», con el recorte activado; y, para saberlo, con cuatro vistas y con 2000 segmentos. —
+  RF-50
+  - Hecho cuando: 200 bloques en menos de 33 ms y 2000 en menos de 67, a solas en el PC de desarrollo.
+  - Hecha el 2026-12-30: 16 ms con 200 bloques y 41 con 2000 (sin recorte, 14 y 32). Tres pruebas nuevas: dos de tiempos en
+    `test_ui_view3d_output.py` y `test_only_the_view_that_moves_is_cut_again`. Tabla abajo, «Medida de T61».
+  - **La primera medida, de cerca, pasaba del límite** (hasta 71 ms con 2000 bloques). Ahora el recorte solo trabaja con lo que
+    cruza cada plano, y una vista que no se mueve no se recorta otra vez. Da lo mismo que antes, bit a bit, en 288 recortes
+    de caras y 96 de líneas.
+  - Suite entera: 1410 pasados, 1 omitido y 1 fallo ajeno, la versión de los metadatos. Con el recorte a la fuerza pasan también
+    las demás pruebas de la vista. Los tiempos en un Mac no se han medido.
+- [x] **T62** La medida en Mac con el cambio, y las pruebas que hoy no miran el talud en Mac vuelven a mirarlo. — RF-49
+  - Con el sí de la propietaria para lanzarla. Hecho cuando: ninguna cara ni línea incompleta en macOS 26 y 15, la suite entera
+    pasa en macOS, y `CHANGELOG.md` dice qué cambia y que en un Mac con tarjeta gráfica no se ha probado.
+  - Medida el 2026-12-30 (abajo, «Medida de T62»): con el recorte no falta ninguna cara ni línea en las cinco máquinas. Las pruebas
+    miran otra vez el talud en Mac, y `test_nothing_that_leaves_the_view_is_missing_in_the_system_of_the_test` compara lo pintado
+    con la geometría, sin VTK: pasa en macOS 26 y 15. `CHANGELOG.md`, escrito.
+  - La suite, en Mac: la primera vez falló en dos pruebas que pedían dos imágenes iguales hasta el último píxel; allí la misma escena
+    pintada dos veces no lo es. Corregidas con el criterio de T59 (más de 1 nivel), **pasa entera: 1345 pasados y 0 fallos en macOS
+    26 y en macOS 15**.
+  - **Una prueba fallaba a veces en Mac**, `test_the_surroundings_are_lines_that_an_opacity_of_zero_hides`: compara dos imágenes que
+    deben ser iguales, y con el límite de las caras (0,01 %) falló una de diez en macOS 15, por 11 píxeles de 38 400. Ahora esta y las
+    parecidas llevan el límite de las líneas (0,05 %), a 900×600 como en T59; los fallos que vigilan cambiarían del 0,66 al 0,82 %.
+  - **No lo causa el recorte.** Con la misma comparación en 60 procesos en cada sistema, a 240×160 macOS dibuja la escena de una de dos
+    maneras, que se distinguen en un tramo de 11 píxeles de una línea (hasta 61 niveles). La menos frecuente sale en 12 de 120 comparaciones con el
+    recorte apagado y en 12 de 120 con el del programa. A 900×600, ninguna diferencia en 240 comparaciones.
+  - Con ese límite, las pruebas de la vista 3D pasan diez de diez en macOS 15. En macOS 26 las diez repeticiones no se hicieron: GitHub
+    no dio máquina en tres intentos. Allí consta la suite entera, con las comparaciones de antes, más estrictas.
+  - En el PC de desarrollo: 1407 pasados, 1 omitido y 5 fallos, ninguno de la vista 3D: los metadatos instalados y cuatro límites de
+    tiempo. Tres de ellos fallan igual en `main`; el cuarto, el de los pernos, pasó al repetirlo, tres de tres.
+
+### Medida de T62 (2026-12-30)
+
+El programa con su propio recorte, sin guiones por medio, y con él apagado, en las escenas de T57 y T63. Cinco máquinas de GitHub:
+dos con macOS 26 ARM, dos con macOS 15 ARM y una con macOS 15 Intel, todas con «Apple Software Renderer». Imágenes incompletas,
+sumando las cuatro ARM:
+
+| Escena | Sin recorte | Con el recorte del programa |
+|---|---|---|
+| Talud en perspectiva | 72 de 72 | 0 de 72 |
+| Talud de frente | 13 de 72 | 0 de 72 |
+| Talud en planta | 7 de 72 | 0 de 72 |
+| Cuatro vistas en una imagen | 96 de 96 | 0 de 96 |
+| Lámina delante del bloque | 117 de 288 | 0 de 288 |
+| Bloque que se sale de la vista, en perspectiva | 48 de 48 | 0 de 48 |
+| Segmentos de 4 px (perspectiva, frente y planta) | 144 de 144 | 0 de 144 |
+| Lo mismo, con uno elegido (7 px) | 144 de 144 | 0 de 144 |
+| Borde del bloque elegido | 0 de 144 | 0 de 144 |
+| Modo alámbrico, aristas de 1,5, 3 y 10 px | 49 de 432 | 0 de 432 |
+| Contornos sin luz | 39 de 144 | 0 de 144 |
+
+- En la Intel no falta nada, ni con recorte ni sin él, como en las medidas anteriores.
+- Cuenta como incompleta la imagen a la que le falta más del 1 % del talud o del bloque, o más del 2 % de una línea. No cuentan
+  los textos ni el suavizado de las aristas finas, que en Mac son otros, con recorte y sin él.
+- **La misma escena pintada dos veces no es idéntica** en las ARM: con el recorte cambian más de 1 nivel 2 píxeles de 540 000 como
+  mucho, y hasta 2700 cambian justo 1.
+- Sin medir: un Mac con tarjeta gráfica, y los tiempos en Mac.
+
+### Medida de T61 (2026-12-30)
+
+Un paso de giro con su dibujo, a 1366×768, en el PC de desarrollo y a solas, con unos 5000 triángulos de contexto: la mediana de 30
+pasos, la mejor de dos veces. En ms, sin recorte y con él. «De cerca» es acercar la cámara 1,5, 2, 3 o 5 veces: el peor caso.
+
+| Escena | Encuadrada | De cerca, el peor |
+|---|---|---|
+| 200 bloques (límite 33) | 14 y 16 | 15 y 19 (5 veces) |
+| 2000 bloques (límite 67) | 32 y 41 | 39 y 59 (1,5 veces) |
+| 2000 bloques y 2000 segmentos | 40 y 44 | 41 y 48 (3 veces) |
+| Cuatro vistas, 200 bloques | 25 y 25 | 24 y 27 (3 veces) |
+| Cuatro vistas, 2000 bloques | 84 y 105 | 112 y 117 (3 veces) |
+
+- Las cuatro vistas y los 2000 segmentos no tienen límite en la spec. Con 2000 bloques, las cuatro vistas ya pasaban de 67 ms
+  sin el recorte.
+- Con segmentos y con cuatro vistas, de cerca solo se ha medido a 3 veces.
+- En las mismas condiciones los tiempos cambian de una vez a otra hasta un 30 %.
+
+### Medida de T57 (2026-12-29)
+
+Con el recorte del ensayo puesto por un guion entre el programa y VTK, sin tocar el programa. Tres máquinas de GitHub de las
+cinco pedidas (macOS 26 ARM, macOS 15 ARM y macOS 15 Intel, una de cada; las otras dos no llegaron a arrancar), todas con
+«Apple Software Renderer». Cada imagen se compara con la de Windows sin recorte; se cuenta como incompleta si le falta más del
+1 % del talud, o si a través del bloque se ve su interior. Imágenes incompletas:
+
+| Escena | macOS 26 ARM, sin recorte | macOS 15 ARM, sin recorte | Las dos, cortando en el borde | Las dos, 0,25 px por dentro |
+|---|---|---|---|---|
+| Talud en perspectiva | 18 de 18 | 18 de 18 | 0 de 36 | 0 de 36 |
+| Talud de frente | 4 de 18 | 3 de 18 | 0 de 36 | 0 de 36 |
+| Talud en planta | 2 de 18 | 1 de 18 | 0 de 36 | 0 de 36 |
+| Cuatro vistas en una imagen | 24 de 24 | 24 de 24 | 0 de 48 | 0 de 48 |
+| Lámina delante del bloque | 26 de 72 | 26 de 72 | 0 de 144 | 0 de 144 |
+| Bloque que se sale de la vista, en perspectiva | 12 de 12 | 12 de 12 | 0 de 24 | 0 de 24 |
+
+- De lado el talud está de canto y no se ve: no dice nada. Un bloque que se sale, de frente y en planta, sale siempre entero.
+- El bloque que se sale pierde un triángulo de la cara de delante y se ve hueco (39 % de los píxeles): el fallo no es solo del
+  contexto.
+- En macOS 15 Intel no falta ninguna cara, ni con recorte ni sin él. Con tan pocas máquinas, parece que falla en las ARM, no solo
+  en macOS 26, como apuntaba la tercera medida.
+- **Corte elegido: 0,25 px por dentro.** Los dos sirven, pero en el borde una imagen del bloque cambia 552 píxeles entre
+  repeticiones; por dentro, como mucho 1 en las caras.
+- **Las líneas gruesas también faltan** en las dos máquinas ARM, siempre (12 de 12 imágenes en cada una) y con cualquier corte
+  de caras, porque el ensayo no las recorta: de tres segmentos de 4 px, de frente faltan los dos que cruzan la vista de lado
+  a lado, y en perspectiva el que sigue por detrás del ojo. En planta no falta ninguno. En Intel y en Windows salen todos. Las
+  aristas y contornos de 1,5 px salen, con una arista más tenue en perspectiva. Afecta a lo que se pinta grueso: segmentos
+  (pernos) y, por su grosor, quizá las aristas del bloque elegido (4 px), que no se han mirado.
+- Sin saber: si recortar las líneas las devuelve (sin ensayar) y qué pasa en un Mac con tarjeta gráfica.
+
+### Medida de T63 (2026-12-29)
+
+Con el ensayo puesto por un guion entre el programa y VTK, sin tocar el programa. Cuatro máquinas de GitHub de las cinco pedidas:
+tres con macOS 26 (ARM) y una con macOS 15 Intel; la de macOS 15 ARM no llegó a arrancar. Todas con «Apple Software Renderer».
+Cada línea se busca donde la geometría, calculada sin VTK, dice que está; cuenta como incompleta la imagen en la que falta más del
+2 % de alguna de las que Windows enseña. Imágenes incompletas, sumando las tres máquinas con macOS 26:
+
+| Escena | Sin recorte | Cortando por fuera | En el borde | 0,25 px por dentro |
+|---|---|---|---|---|
+| Segmentos de 4 px (perspectiva, frente y planta) | 108 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Lo mismo, con uno elegido (7 px) | 108 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Borde del bloque elegido | 2 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Modo alámbrico, aristas de 1,5 px | 1 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Modo alámbrico, aristas de 3 px | 0 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Modo alámbrico, aristas de 10 px | 36 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+| Contornos sin luz (perspectiva, frente y planta) | 23 de 108 | 0 de 108 | 0 de 108 | 0 de 108 |
+
+- En la máquina Intel no falta ninguna, ni con recorte ni sin él.
+- **El grosor también sale mal hoy**, en las cuatro máquinas: en perspectiva, las aristas de 3 px ocupan cuatro veces lo que en
+  Windows, y los segmentos de 4 px, casi el doble en Intel. Con el recorte, entre 0,80 (las de 1,5 px) y 1,08 veces.
+- **Corte elegido: por fuera, el del plan.** Entre repeticiones cambian como mucho 2 píxeles; en el borde, 3; por dentro, 61.
+- **La arista que comparten el bloque y el talud** sale con el recorte entera del color del bloque, en las cuatro máquinas y en
+  Windows. Sin él es de uno o de otro según la cámara, y en Mac a veces a trozos.
+- Los contornos sin luz más de cerca no enseñan ninguna línea del talud de frente ni en planta: ahí no dicen nada.
+- Sin medir: las líneas en macOS 15 ARM (la medida de T57 sí las vio faltar allí) y un Mac con tarjeta gráfica.

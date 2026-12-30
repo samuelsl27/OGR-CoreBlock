@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from _view3d import require_graphics_card, require_opengl
+from _view3d import cutting, require_graphics_card, require_opengl
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QColor, QGuiApplication, QImage
 from PySide6.QtWidgets import QApplication
@@ -21,7 +21,10 @@ TIMED = ("test_the_first_picture_in_less_than_a_second",
          "test_separating_two_hundred_blocks_takes_less_than_a_tenth_of_a_second",
          # change of 2026-12-11
          "test_dragging_a_handle_with_snapping_runs_at_thirty_images_a_second_or_more",
-         "test_the_segment_under_the_cursor_among_two_thousand_in_less_than_five_milliseconds")
+         "test_the_segment_under_the_cursor_among_two_thousand_in_less_than_five_milliseconds",
+         # change of 2026-12-29: cut to the view, as on a Mac
+         "test_turning_two_hundred_blocks_cut_to_the_view_runs_at_thirty_images_a_second_or_more",
+         "test_turning_two_thousand_blocks_cut_to_the_view_runs_at_fifteen_images_a_second_or_more")
 
 CUBE = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
 CUBE_FACES = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -151,11 +154,22 @@ def test_the_first_picture_in_less_than_a_second():
     assert _best(first) < 1.0
 
 
-def _turning(n) -> float:
-    widget = _widget(_many(n), SIZE)
+def _turning(data, layout="single", closer=1.0) -> float:
+    """The median time of a step of turning the view, of 30, with its picture; ``closer`` times nearer than framed."""
+
+    from dataclasses import replace
+
+    from ogr_coreblock.ui.view3d.camera import zoom
+
+    widget = _widget(data, SIZE)
+    widget.set_options(replace(widget.options(), layout=layout))
     widget.show()
     QApplication.processEvents()
     canvas = widget.canvas
+    if closer != 1.0:
+        for key, _, _ in canvas.panels():
+            canvas.set_camera(key, zoom(canvas.camera(key), closer))
+        canvas.repaint()
     assert canvas.paints >= 1
     from PySide6.QtCore import QEvent, QPointF, Qt
     from PySide6.QtGui import QMouseEvent
@@ -181,12 +195,25 @@ def _turning(n) -> float:
 
 def test_turning_two_hundred_blocks_runs_at_thirty_images_a_second_or_more():
     require_graphics_card()
-    assert min(_turning(200) for _ in range(3)) < 1.0 / 30.0
+    assert min(_turning(_many(200)) for _ in range(3)) < 1.0 / 30.0
 
 
 def test_turning_two_thousand_blocks_runs_at_fifteen_images_a_second_or_more():
     require_graphics_card()
-    assert min(_turning(2000) for _ in range(3)) < 1.0 / 15.0
+    assert min(_turning(_many(2000)) for _ in range(3)) < 1.0 / 15.0
+
+
+def test_turning_two_hundred_blocks_cut_to_the_view_runs_at_thirty_images_a_second_or_more():
+    require_graphics_card()  # RF-50: what a Mac does, timed here
+    with cutting():
+        for closer in (1.0, 1.5):  # framed, and with the blocks leaving the view: more to cut
+            assert min(_turning(_many(200), closer=closer) for _ in range(3)) < 1.0 / 30.0, closer
+
+
+def test_turning_two_thousand_blocks_cut_to_the_view_runs_at_fifteen_images_a_second_or_more():
+    require_graphics_card()
+    with cutting():
+        assert min(_turning(_many(2000)) for _ in range(3)) < 1.0 / 15.0
 
 
 def test_separating_two_hundred_blocks_takes_less_than_a_tenth_of_a_second():
