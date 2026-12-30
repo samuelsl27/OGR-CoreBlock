@@ -41,7 +41,7 @@
 > **aprobado** (2026-12-29); plan y tareas (T57 a T62), también. T57, hecha: el recorte devuelve las
 > caras, pero en Mac faltan además líneas: RF-49 y RF-50, **ampliados a las líneas** y aprobados el mismo día;
 > el plan y las tareas de las líneas (T58 a T64), también. T63, hecha: el recorte devuelve también las líneas;
-> dos ajustes de RF-50, aprobados el mismo día. T58, T64, T59, T60, T61 y T62, hechas; sin publicar.
+> dos ajustes de RF-50, aprobados el mismo día. T58, T64, T59, T60, T61 y T62, hechas; publicado en la `v0.1.34`.
 > En Mac no falta nada con el recorte; sin probar en uno con tarjeta gráfica.
 
 ## Dependencias

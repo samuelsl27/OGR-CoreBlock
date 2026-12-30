@@ -10,6 +10,8 @@ una versión antes (`AGENTS.md`, «Un núcleo y dos programas»). Lo comprueba
 
 ## Sin publicar
 
+## v0.1.34 — 2026-12-30 — compatible
+
 Compatible: ningún nombre cambia. En Windows y Linux la imagen es la misma.
 
 - **En Mac, a la vista 3D ya no le faltan caras ni líneas** (spec 015, RF-49 y RF-50). Las que se salen de la vista, o siguen por
