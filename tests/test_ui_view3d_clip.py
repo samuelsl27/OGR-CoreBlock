@@ -462,7 +462,7 @@ def _scene(data, options=None, selection=None, segment_selection=None):
     return scene
 
 
-def _pictures(cameras, *args, **kwargs):
+def _pictures(cameras, *args, transparent=False, **kwargs):
     """What each camera sees without the cut and with it: [(before, after), …]."""
 
     from ogr_coreblock.ui.view3d.scene import Viewport
@@ -472,18 +472,18 @@ def _pictures(cameras, *args, **kwargs):
         with _cutting(cuts):
             scene = _scene(*args, **kwargs)
             try:
-                both.append([scene.render(W, H, [Viewport(c, (0, 0, W, H))]).copy() for c in cameras])
+                both.append([scene.render(W, H, [Viewport(c, (0, 0, W, H))], transparent).copy() for c in cameras])
             finally:
                 scene.close()
     return list(zip(*both))
 
 
-def _changed(before, after) -> float:
-    """The share of the pixels that are not the same. One level of 255 is not counted: VTK rounds the light
+def _changed(before, after, levels=1) -> float:
+    """The share of the pixels that are not the same. One level of 255 is not counted (``levels``): VTK rounds the light
     of a face from the triangles it paints, and it is another triangle; without any cut, moving the camera a
     hundredth of a millimetre does it too."""
 
-    return float((np.abs(before.astype(int) - after.astype(int)) > 1).any(axis=2).mean())
+    return float((np.abs(before.astype(int) - after.astype(int)) > levels).any(axis=2).mean())
 
 
 def _near(mask):
@@ -629,3 +629,226 @@ def test_moving_a_segment_where_the_scene_cuts_builds_only_the_segments():
             assert scene.builds == 1 and rows[1] < rows[0] - 20 and rows[2] == rows[0]
         finally:
             scene.close()
+
+
+# ---------------------------------------------------------------- everything else the scene paints (T60)
+CAMERAS = [(name, zoom) for name in VIEWS for zoom in (1.0, 2.5)]
+
+
+def _field(target, values, at="vertex", smooth=False):
+    from ogr_ui.contours import ContourMode, ContourSettings
+
+    from ogr_coreblock.ui.view3d import ScalarField3D
+
+    settings = ContourSettings(mode=ContourMode.SMOOTH if smooth else ContourMode.FILLED, palette="Viridis",
+                               vmin=min(values), vmax=max(values), intervals=6)
+    return ScalarField3D(target + at, "U", target, np.array(values, float), at=at, settings=settings)
+
+
+#: values that are not linear on the faces of the block nor on those of the slope, both with 8 vertices: what is
+#: seen in a face depends on the triangles it is painted with
+VALUES = (0, 1, 3, 6, 2, 5, 4, 6)
+#: the most that a step of the smooth palette, of 256, changes a colour: a pixel between two of them takes one or
+#: the other by rounding
+STEP = 3
+
+
+def _same(limits, cameras=CAMERAS, but=None, levels=1, **case):
+    """Each picture of ``case`` with the cut is that without it, but for a share of its pixels: ``limits``, that
+    of the views the block is all in and that of the others. ``but``: the pixels of a camera that are left
+    out. Returns the pictures."""
+
+    _require_whole_pictures()
+    pairs = _pictures([_view(*c) for c in cameras], **case)
+    for (name, zoom), (before, after) in zip(cameras, pairs):
+        if but is not None:
+            before, after = before.copy(), after.copy()
+            before[but(_view(name, zoom))] = after[but(_view(name, zoom))] = 0
+        changed = _changed(before, after, levels)
+        assert changed < limits[zoom > 1.0], (name, zoom, changed)
+    return pairs
+
+
+def test_the_triangles_of_a_face_are_those_vtk_paints_it_with():
+    """A fan from its first corner, and one that covers the face if it has a notch."""
+
+    from ogr_coreblock.ui.view3d.clip import paint_triangles
+
+    square, hexagon = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[math.cos(a), math.sin(a), 2.0] for a in
+                                                                     np.radians([10, 60, 130, 200, 250, 300])]
+    ell = [[0, 0, 1], [6, 0, 1], [6, 1, 1], [1, 1, 1], [1, 3, 1], [0, 3, 1]]
+    # with a corner twice and another in the middle of a side; and one with no area
+    odd, flat = [[0, 0, 0], [2, 0, 0], [2, 0, 0], [2, 2, 0], [1, 2, 0], [0, 2, 0]], [[0, 0, 0], [1, 1, 1], [2, 2, 2],
+                                                                                  [3, 3, 3], [4, 4, 4]]
+    for start in range(6):  # wherever the notch falls, and seen from either side
+        shapes = [square, hexagon, ell[start:] + ell[:start], ell[start::-1] + ell[:start:-1], odd, flat]
+        points = np.vstack(shapes)
+        offsets = np.concatenate([[0], np.cumsum([len(s) for s in shapes])])
+        triangles, face = paint_triangles(points, offsets, np.arange(len(points)))
+        assert triangles[face == 0].tolist() == [[0, 1, 2], [0, 2, 3]]
+        assert triangles[face == 1].tolist() == [[4, 4 + k, 5 + k] for k in range(1, 5)]
+        a, b, c = (points[triangles[:, k]] for k in range(3))
+        areas = np.cross(b - a, c - a) / 2.0
+        for f, area in ((0, 1.0), (2, 8.0), (3, -8.0), (4, 4.0)):
+            own = areas[face == f][:, 2]
+            assert math.isclose(own.sum(), area, rel_tol=1e-12), (start, f)
+            assert (own * area >= 0.0).all(), (start, f)  # none turned over: they do not cover each other
+        assert (triangles >= offsets[face][:, None]).all() and (triangles < offsets[face + 1][:, None]).all()
+    empty = paint_triangles(np.zeros((0, 3)), [0], np.zeros(0, int))
+    assert empty[0].shape == (0, 3) and empty[1].shape == (0,)
+
+
+def test_a_field_on_faces_of_any_shape_gives_the_picture_of_before():
+    """This one fails if a later VTK paints the faces with other triangles."""
+
+    from ogr_coreblock.ui.view3d import Surface3D, View3DData, View3DOptions
+
+    rng = np.random.default_rng(5)
+    ring = [[14 * math.cos(a), 14 * math.sin(a)] for a in np.radians([15, 75, 140, 190, 230, 310])]
+    ell = [[-12, -9], [14, -9], [14, 0.3], [0.4, 0.3], [0.4, 12], [-12, 12]]
+    for shape in (ring[:4], ring[:5], ring, ell, ell[3:] + ell[:3], ell[::-1], ell[:4] + [[0.4, 6]] + ell[4:]):
+        for plane in ("front", "plan"):
+            vertices = [[x, 3.0, z] if plane == "front" else [x, z, -1.0] for x, z in shape]
+            face = Surface3D("face", "Face", vertices, (tuple(range(len(shape))),), "#0000ff")
+            data = View3DData(blocks=_state().blocks, surfaces=(face,),
+                              fields=(_field("face", rng.uniform(0, 6, len(shape)), smooth=True),))
+            _same((1e-4, 5e-4), [("perspective", 1.0), (plane, 1.0), (plane, 2.5)], levels=STEP, data=data,
+                  options=View3DOptions(opacity=1.0))
+
+
+def test_the_fields_keep_their_colours():
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    for smooth in (False, True):
+        case = dict(data=_state(fields=(_field("b", VALUES, smooth=smooth), _field("rock", VALUES, smooth=smooth))),
+                    levels=STEP if smooth else 1)
+        _same((1e-4, 5e-4), **case)
+        _same((1e-4, 5e-4), options=View3DOptions(opacity=1.0, flat_fields=True), **case)
+    _same((1e-4, 5e-4), data=_state(fields=(_field("b", range(6), "face"), _field("rock", range(3), "face"))))
+
+
+def _sheets():
+    """Three translucent sheets, two before the block and one behind it, that leave every view."""
+
+    from ogr_coreblock.ui.view3d import Surface3D
+
+    return tuple(Surface3D(f"s{k}", "Sheet", [[-30, y, -20], [40, y + 3, -20], [40, y + 3, 30], [-30, y, 30]],
+                           ((0, 1, 2, 3),), colour, opacity=opacity)
+                 for k, (y, colour, opacity) in enumerate(((-1.0, "#0000ff", 0.3), (-0.5, "#00ff00", 0.6),
+                                                           (2.0, "#ffff00", 0.4))))
+
+
+def test_translucent_surfaces_one_over_another_and_a_picture_with_no_background():
+    from ogr_coreblock.ui.view3d import View3DData
+
+    data = View3DData(blocks=_state().blocks, surfaces=_sheets())
+    _same((1e-4, 5e-4), data=data)
+    for before, after in _same((1e-4, 5e-4), data=data, transparent=True):
+        assert before.shape[2] == 4  # and its alpha is among what is compared
+    _same((1e-4, 5e-4), data=_state(), transparent=True)
+
+
+def test_the_blocks_apart_with_one_and_a_segment_chosen():
+    from ogr_coreblock.ui.view3d import Block3D, Segments3D, View3DData, View3DOptions
+    from test_ui_view3d_scene import CUBE, CUBE_FACES
+
+    blocks = _state().blocks + tuple(Block3D(key, key, CUBE + shift, CUBE_FACES, colour=colour) for key, shift, colour
+                                     in (("c", [1, 0, 0], "#ffcc00"), ("d", [0, 0, 1], "#00ccff")))
+    bolt = Segments3D("bolts", "Bolts", [[-9, 0.7, 0.95], [0.5, 0.5, 0.5]], [[9, 1.1, 0.75], [0.5, -9, 9]],
+                      ("#ff8000",) * 2, width=3.0, block="c")
+    for separation in (0.6, -0.5):
+        for chosen in (dict(selection="c"), dict(segment_selection=("bolts", 1))):
+            _same((5e-4, 5e-4), data=View3DData(blocks=blocks, surfaces=_state().surfaces, segments=(bolt,)),
+                  options=View3DOptions(separation=separation), **chosen)
+
+
+def test_the_arrows_that_leave_the_view():
+    """Long and thin: with the limit of the lines, as a side almost level moves a row of pixels by rounding."""
+
+    from ogr_coreblock.ui.view3d import Arrows3D
+
+    arrows = Arrows3D("a", "Forces", [[-9, -1, 0.5], [0.5, 0.5, 1], [0.5, -9, 0.5]],
+                      [[18, 1, 0.4], [2, 1, 9], [0, 18, 0.2]], "#00a000")
+    seen = 0
+    for before, after in _same((5e-4, 5e-4), data=_state(arrows=(arrows,))):
+        was, now = ((p[..., 1].astype(int) > p[..., 0] + 40) & (p[..., 1] > p[..., 2].astype(int) + 40)
+                    for p in (before, after))
+        seen += was.sum()
+        assert not (now & ~_near(was)).any() and not (was & ~_near(now)).any()
+    assert seen > 1000
+
+
+#: the edge of the block the slope shares with it: its upper one, to the south
+SHARED = np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 1.0]])
+
+
+def _round_the_shared_edge(width):
+    """The pixels of a camera where that edge is painted, ``width`` px wide."""
+
+    from ogr_coreblock.ui.view3d.camera import project
+
+    rows, columns = np.mgrid[:H, :W] + 0.5
+
+    def pixels(camera):
+        (x, y), (x1, y1) = project(camera, SHARED, W, H)[0]
+        dx, dy = x1 - x, y1 - y
+        share = np.clip(((columns - x) * dx + (rows - y) * dy) / max(dx * dx + dy * dy, 1e-9), 0.0, 1.0)
+        return np.hypot(columns - x - share * dx, rows - y - share * dy) <= width / 2.0 + 2.0
+
+    return pixels
+
+
+def _painted_as_lines():
+    """(name, case, width of the edges) of the pictures whose context is only lines."""
+
+    from ogr_coreblock.ui.view3d import View3DOptions
+
+    wires = [(f"wireframe {width}", dict(data=_state(), options=View3DOptions(wireframe=True, edge_width=width)),
+              width) for width in (1.5, 3.0, 10.0)]
+    flat = [(name, dict(data=_state(fields=(field,)), options=View3DOptions(flat_fields=True)), 1.5)
+            for name, field in (("flat, on the faces", _field("b", range(6), "face")),
+                                ("flat, on the vertices", _field("b", VALUES)))]
+    return wires + flat
+
+
+def test_the_wireframe_and_the_flat_fields_show_their_lines_and_not_those_of_the_cut():
+    """All but the edge that the block and the slope share, below."""
+
+    for name, case, width in _painted_as_lines():
+        shared, seen = _round_the_shared_edge(width), 0
+        for camera, (before, after) in zip(CAMERAS, _same((5e-4, 5e-4), but=shared, **case)):
+            was, now = ((p[..., 2].astype(int) > p[..., 0] + 100) & (p[..., 2] > p[..., 1].astype(int) + 100)
+                        for p in (before, after))
+            seen += was.sum()
+            assert not (now & ~_near(was) & ~shared(_view(*camera))).any(), (name, camera)  # none new, of the slope
+            assert not (was & ~_near(now) & ~shared(_view(*camera))).any(), (name, camera)  # and none lost
+        assert seen > 1000, name
+
+
+def test_the_edge_a_block_shares_with_the_slope_is_all_of_the_colour_of_the_block():
+    """RF-50, adjustment of 2026-12-29: whatever the camera and wherever the cut falls."""
+
+    require_opengl()
+    from ogr_coreblock.ui.view3d.camera import project
+    from ogr_coreblock.ui.view3d.scene import Viewport
+
+    looks = [_view(name, zoom) for name in ("perspective", "front", "plan") for zoom in (0.7, 1.0, 1.6, 2.5)]
+    with _cutting():
+        for name, case, _ in _painted_as_lines():
+            scene, read, beside = _scene(**case), 0, 0
+            try:
+                for camera in looks:
+                    picture = scene.render(W, H, [Viewport(camera, (0, 0, W, H))]).astype(int)
+                    xy, _ = project(camera, SHARED[0] + np.linspace(0.05, 0.95, 60)[:, None] * (SHARED[1] - SHARED[0]),
+                                    W, H)
+                    inside = ((xy > 3.0) & (xy < [W - 3.0, H - 3.0])).all(axis=1)
+                    for x, y in xy[inside].astype(int):
+                        # its ink is there; the blue of the slope is not, but for a pixel beside it now and then,
+                        # as the steps of two lines cut apart may differ in one
+                        round_it = picture[y - 1:y + 2, x - 1:x + 2, :3].reshape(-1, 3)
+                        assert round_it.max(axis=1).min() < 90, (name, x, y, round_it.tolist())
+                        beside += (round_it[:, 2] > round_it[:, :2].max(axis=1) + 100).any()
+                        read += 1
+            finally:
+                scene.close()
+            assert read > 300 and beside <= 0.01 * read, (name, beside, read)

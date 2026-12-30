@@ -771,14 +771,24 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
   - Hecha el 2026-12-29: 8 pruebas más en `test_ui_view3d_clip.py`. En Windows cambia el 0,0007 % de los píxeles con las caras
     y el 0,032 % con las líneas, y ninguna línea se aparta más de 1 px. Suite entera: 1399 pasados, 1 omitido y 1 fallo ajeno,
     la versión de los metadatos. Con el recorte a la fuerza pasan también las demás pruebas de la vista, con sus tiempos.
-  - **Qué es un píxel distinto** (por confirmar por la propietaria): el que cambia más de 1 nivel de 255. El ensayo del que
+  - **Qué es un píxel distinto** (confirmado por la propietaria, 2026-12-30): el que cambia más de 1 nivel de 255. El ensayo del que
     salieron los límites contaba solo los de más de 8, y ni la spec ni el plan lo decían. Con el recorte, hasta el 25 % de los
     píxeles cambia justo 1 nivel, que no se ve: VTK redondea la luz de una cara según el triángulo que pinta. Sin recorte pasa
     lo mismo al mover la cámara una centésima de milímetro (0,2 % de los píxeles).
-- [ ] **T60** Campos, transparencia, fondo transparente, separación de bloques, flechas, bloque y segmento elegidos, alámbrico y
+- [x] **T60** Campos, transparencia, fondo transparente, separación de bloques, flechas, bloque y segmento elegidos, alámbrico y
   contornos sin luz. — RF-50
   - Hecho cuando: cada uno da la imagen de antes con los límites de T59, ninguno enseña la línea ni la punta del corte, y la
     arista que comparten un bloque y el talud sale entera del color del bloque.
+  - Hecha el 2026-12-30: 8 pruebas más en `test_ui_view3d_clip.py`. **Salió un fallo de T58 y T59, corregido**: un campo en los
+    vértices cambiaba de color en las caras cortadas (hasta el 90 % de los píxeles), porque VTK no pinta las caras con los
+    triángulos de su `vtkTriangleFilter`. Ahora los da `clip.py` (`paint_triangles`), con la regla de VTK 9.7. Si otra versión
+    de VTK la cambia, falla `test_a_field_on_faces_of_any_shape_gives_the_picture_of_before`.
+  - Con seis fallos puestos a propósito, cada uno lo caza al menos una prueba. Suite entera: 1404 pasados, 1 omitido y 4 fallos
+    ajenos: la versión de los metadatos y tres tiempos (geometría, regla 9 y estereográfica), que repetidos a solas pasan.
+  - **Dos precisiones a los límites** (por confirmar por la propietaria): las flechas, largas y finas, llevan el de las líneas
+    (0,05 %; llegan al 0,024 %); y con contornos suaves no cuenta un paso de su paleta, de 3 niveles de 255 como mucho.
+  - Junto a la arista que comparten un bloque y el talud puede quedar algún píxel suelto del color del talud (en una de 60
+    imágenes); la arista sale siempre del color del bloque.
 - [ ] **T61** Los tiempos de «Rendimiento», con el recorte activado; y, para saberlo, con cuatro vistas y con 2000 segmentos. —
   RF-50
   - Hecho cuando: 200 bloques en menos de 33 ms y 2000 en menos de 67, a solas en el PC de desarrollo.

@@ -191,3 +191,70 @@ def face_edges(offsets, corners) -> np.ndarray:
     edges = np.column_stack([corners, corners[following]]) if len(corners) else np.zeros((0, 2), dtype=np.int64)
     _, first = np.unique(np.sort(edges, axis=1), axis=0, return_index=True)
     return edges[np.sort(first)]
+
+
+def paint_triangles(points, offsets, corners) -> tuple:
+    """((T, 3) point indices, (T) the face of each) of the triangles VTK paints some faces with, for
+    :class:`Faces`: with others, a field that is not linear on a face would show other colours in it.
+
+    A face is a fan from its first corner; with five corners or more and one of them reflex or in line with
+    its neighbours, its ears are taken off one after another from its second corner on. So does VTK 9.7
+    (``vtkOpenGLIndexBufferObject`` and ``vtkPolygon::EarClipPolygon3D``); ``vtkTriangleFilter`` does not."""
+
+    points = np.asarray(points, dtype=float).reshape(-1, 3)
+    offsets, corners = np.asarray(offsets, dtype=np.int64), np.asarray(corners, dtype=np.int64)
+    sizes = np.diff(offsets)
+    face = np.repeat(np.arange(len(sizes)), sizes - 2)
+    if len(face) == 0:
+        return np.zeros((0, 3), dtype=np.int64), face
+    first = np.concatenate([[0], np.cumsum(sizes - 2)])
+    k = offsets[face] + 1 + np.arange(len(face)) - first[face]
+    triangles = np.column_stack([corners[offsets[face]], corners[k], corners[k + 1]])
+
+    # which faces have a corner that does not turn the way of the face
+    after = np.arange(1, len(corners) + 1)
+    after[offsets[1:] - 1] = offsets[:-1]
+    side = points[corners[after]] - points[corners]
+    normal = np.add.reduceat(np.cross(points[corners], points[corners[after]]), offsets[:-1], axis=0)
+    turn = np.zeros(len(corners))
+    turn[after] = np.einsum("ij,ij->i", np.cross(side, side[after]), np.repeat(normal, sizes, axis=0))
+    notched = np.nonzero((np.minimum.reduceat(turn, offsets[:-1]) <= 0.0) & (sizes >= 5))[0]
+    if len(notched) == 0:
+        return triangles, face
+    keep = ~np.isin(face, notched)
+    parts, owners = [triangles[keep]], [face[keep]]
+    for f in notched:
+        own = corners[offsets[f]:offsets[f + 1]]
+        ears = _ears(points[own])
+        parts.append(own[ears])
+        owners.append(np.full(len(ears), f))
+    return np.concatenate(parts), np.concatenate(owners)
+
+
+def _ears(polygon) -> np.ndarray:
+    """(T, 3) the triangles of one polygon (N, 3) that may have notches, by its ears."""
+
+    left = [k for k in range(len(polygon)) if not np.array_equal(polygon[k], polygon[k - 1])]
+    if len(left) < 3:
+        return np.zeros((0, 3), dtype=np.int64)
+    ring = polygon[left]
+    normal = np.cross(ring, np.roll(ring, -1, axis=0)).sum(axis=0)
+
+    def turns(a, b, c):  # to which side of a-b is c
+        return np.cross(polygon[b] - polygon[a], polygon[c] - polygon[a]) @ normal
+
+    out, at, misses = [], 1, 0
+    while len(left) > 3 and misses < 2 * len(polygon):
+        a, b, c = left[at - 1], left[at], left[(at + 1) % len(left)]
+        if turns(a, b, c) > 0.0 and not any(turns(a, b, q) > 0.0 and turns(b, c, q) > 0.0 and turns(c, a, q) > 0.0
+                                            for q in left if q not in (a, b, c)):
+            out.append((a, b, c))
+            del left[at]
+            misses = 0
+        else:
+            at += 1
+            misses += 1
+        at %= len(left)
+    # what is left: its last triangle or, of a polygon that is no polygon, a fan that at least paints it
+    out += [(left[at - 1], left[(at + k) % len(left)], left[(at + k + 1) % len(left)]) for k in range(len(left) - 2)]
+    return np.array(out, dtype=np.int64)

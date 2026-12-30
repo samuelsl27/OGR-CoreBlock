@@ -22,10 +22,9 @@ from typing import Optional
 import numpy as np
 import pyvista as pv
 from ogr_ui.contours import ContourMode
-from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy
+from vtkmodules.util.numpy_support import numpy_to_vtkIdTypeArray, vtk_to_numpy
 from vtkmodules.vtkCommonCore import vtkLookupTable, vtkOutputWindow
 from vtkmodules.vtkCommonDataModel import vtkBoundingBox, vtkCellArray, vtkPolyData
-from vtkmodules.vtkFiltersCore import vtkTriangleFilter
 from vtkmodules.vtkRenderingCore import (
     vtkActor,
     vtkPolyDataMapper,
@@ -37,7 +36,7 @@ from vtkmodules.vtkRenderingOpenGL2 import vtkOpenGLRenderWindow
 
 from ..colours import readable_colour
 from .camera import Camera
-from .clip import FACES_OUTWARDS, Faces, cut_lines, face_edges, lines_outwards, view_planes
+from .clip import FACES_OUTWARDS, Faces, cut_lines, face_edges, lines_outwards, paint_triangles, view_planes
 from .mesh import BlockMesh, outline, rgb
 from .model import View3DData, View3DOptions
 
@@ -399,7 +398,8 @@ class _Whole:
             cells = _cells(2 * np.arange(len(self._lines) + 1), self._lines.ravel())
             mesh = self._mesh(self._points, cells, lines=True)
         else:
-            self._faces = Faces(self._points, *_arrays_of(mesh.GetPolys()), *_triangles(mesh))
+            faces = (self._points, *_arrays_of(mesh.GetPolys()))
+            self._faces = Faces(*faces, *paint_triangles(*faces))
         if self._lines is not None:
             self.width = look.GetLineWidth()
         self.mesh = mesh  # what a view that holds it all paints
@@ -430,23 +430,6 @@ class _Whole:
             return self.mesh
         return self._mesh(part.points, _cells(part.offsets, part.corners), values=part.values,
                           colours=None if colours is None else colours[part.source])
-
-
-def _triangles(mesh: vtkPolyData) -> tuple:
-    """((T, 3) point indices, (T) the face of each) of the triangles VTK paints the faces with."""
-
-    bare = vtkPolyData()
-    bare.SetPoints(mesh.GetPoints())
-    bare.SetPolys(mesh.GetPolys())
-    number = numpy_to_vtk(np.arange(mesh.GetNumberOfPolys()), deep=1)
-    number.SetName("face")
-    bare.GetCellData().AddArray(number)
-    cut = vtkTriangleFilter()
-    cut.SetInputData(bare)
-    cut.Update()
-    out = cut.GetOutput()
-    return (vtk_to_numpy(out.GetPolys().GetConnectivityArray()).reshape(-1, 3).copy(),
-            vtk_to_numpy(out.GetCellData().GetArray("face")).copy())
 
 
 class Scene:
