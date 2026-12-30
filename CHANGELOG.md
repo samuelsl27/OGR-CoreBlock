@@ -24,6 +24,19 @@ Compatible: ningún nombre cambia. En Windows y Linux la imagen es la misma.
   cerrarse la lista, que allí tarda y es la ventana activa; el color de las líneas del alámbrico se mira en las de 4 px; y
   dos imágenes de la misma escena se comparan sin contar un nivel de 255.
 
+Probada en Mac el 2026-12-30 (spec 015, T62) y en Windows el 2026-12-30, con el núcleo instalado desde el commit de la
+versión (`9e0470e`) en un entorno nuevo por programa:
+
+- **Este repositorio:** en serie, sin tiempos, 1372 pasados y 0 fallos.
+- **OGR SupraBlock** en `88fc618`, con la fijación cambiada: 1887 pasados y 0 fallos. Los diez archivos con tests que necesitan
+  `Referencias`, aparte, pasan (84 tests).
+- **OGR InfraBlock** en `db575cb`, con la fijación cambiada: 1598 pasados y 1 fallo, el test que pide cambiar la `v0.1.33`. Los
+  tres archivos con tests que necesitan `Referencias`, aparte, pasan (44 tests).
+- **Los tiempos**, aparte y alternando esta versión y la `v0.1.33`: con las dos fallan algunos, distintos de una vuelta a otra
+  salvo el de la regla 9 (más de 3 s casi siempre). Los cuatro que fallaban más con esta versión (arranque de OGR SupraBlock y de su
+  servidor MCP, histograma y arrastre en la estereográfica) se midieron en 12 o 16 pares en igualdad de condiciones: no hay
+  diferencia (cociente mediano entre 0,99 y 1,01).
+
 ## v0.1.33 — 2026-12-29 — compatible
 
 Compatible: ningún nombre cambia y la imagen es la misma.
