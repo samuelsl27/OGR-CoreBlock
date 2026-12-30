@@ -809,11 +809,13 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
   - La suite, en Mac: la primera vez falló en dos pruebas que pedían dos imágenes iguales hasta el último píxel; allí la misma escena
     pintada dos veces no lo es. Corregidas con el criterio de T59 (más de 1 nivel), **pasa entera: 1345 pasados y 0 fallos en macOS
     26 y en macOS 15**.
-  - **Falta comprobar una prueba en Mac.** Repetidas tres veces más las de la escena, el recorte y el modo alámbrico, una de este,
-    que también pedía dos imágenes iguales, falló una vez de tres en cada máquina
-    (`test_the_surroundings_are_lines_that_an_opacity_of_zero_hides`). No se apuntó cuántos píxeles cambiaban; su escena cabe entera
-    en la vista, así que no se recorta. Lleva ya el mismo criterio, y mezclar las líneas, que es lo que vigila, cambiaría el 2,6 % de los
-    píxeles, contra un límite del 0,01 %.
+  - **Falta comprobar una prueba en Mac**, `test_the_surroundings_are_lines_that_an_opacity_of_zero_hides`. Pedía dos imágenes iguales y
+    fallaba a veces (una de tres repeticiones en cada máquina). Con el límite de las caras (0,01 %), falló una de diez en macOS 15:
+    11 píxeles de 38 400, de 61 niveles como mucho, y ninguna línea incompleta. El límite no era el suyo: en esa imagen solo hay
+    líneas. Ahora esta y las parecidas llevan el de las líneas (0,05 %), a 900×600 como en T59; los fallos que vigilan cambiarían del
+    0,66 al 0,82 % de los píxeles.
+  - En esa ronda macOS 15 volvió a pasar la suite entera y lo demás de la vista 3D, diez veces; macOS 26 no consiguió máquina. Falta
+    saber si esos píxeles cambian también sin el recorte: la escena cabe entera en la vista y no se recorta.
 
 ### Medida de T62 (2026-12-30)
 

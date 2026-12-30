@@ -76,10 +76,16 @@ def cutting(cuts=True):
         scene.cuts_to_view = before
 
 
+#: the pictures two scenes that must look the same are compared in, px, and the share of their pixels that may
+#: change (:func:`changed`) where there are lines (spec 015, T59)
+SAME_SIZE = {"width": 900, "height": 600}
+SAME_LINES = 5e-4
+
+
 def changed(before, after, levels=1) -> float:
     """The share of the pixels of two pictures that are not the same. One level of 255 is not counted (``levels``): VTK
     rounds the light of a face from the triangles it paints, and it is another triangle where the scene is cut;
     without any cut, moving the camera a hundredth of a millimetre does it too. On macOS the same scene painted twice
-    may change two pixels of 540 000 by more than that (spec 015, T62)."""
+    may change a few pixels of its lines by more than that (spec 015, T62)."""
 
     return float((np.abs(before.astype(int) - after.astype(int)) > levels).any(axis=2).mean())
