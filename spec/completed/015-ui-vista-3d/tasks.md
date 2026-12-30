@@ -814,8 +814,10 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
     11 píxeles de 38 400, de 61 niveles como mucho, y ninguna línea incompleta. El límite no era el suyo: en esa imagen solo hay
     líneas. Ahora esta y las parecidas llevan el de las líneas (0,05 %), a 900×600 como en T59; los fallos que vigilan cambiarían del
     0,66 al 0,82 % de los píxeles.
-  - En esa ronda macOS 15 volvió a pasar la suite entera y lo demás de la vista 3D, diez veces; macOS 26 no consiguió máquina. Falta
-    saber si esos píxeles cambian también sin el recorte: la escena cabe entera en la vista y no se recorta.
+  - En esa ronda macOS 15 volvió a pasar la suite entera. Con el límite corregido, sus pruebas de la vista 3D pasan las diez veces, pero
+    en ninguna cambió un píxel de esa imagen: el límite nuevo no se ha visto actuar. La misma escena, dibujada 40 veces con el recorte y
+    40 sin él a cada tamaño, tampoco cambió. **La causa de aquellos 11 píxeles no se sabe**, ni si tiene que ver con el recorte.
+  - macOS 26 no consiguió máquina en ninguna de las dos rondas: ahí faltan las diez repeticiones.
 
 ### Medida de T62 (2026-12-30)
 

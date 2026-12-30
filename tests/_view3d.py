@@ -85,7 +85,8 @@ SAME_LINES = 5e-4
 def changed(before, after, levels=1) -> float:
     """The share of the pixels of two pictures that are not the same. One level of 255 is not counted (``levels``): VTK
     rounds the light of a face from the triangles it paints, and it is another triangle where the scene is cut;
-    without any cut, moving the camera a hundredth of a millimetre does it too. On macOS the same scene painted twice
-    may change a few pixels of its lines by more than that (spec 015, T62)."""
+    without any cut, moving the camera a hundredth of a millimetre does it too. On macOS two scenes that must look
+    the same differ now and then in a few pixels of their lines by more than that, for a reason
+    not known (spec 015, T62)."""
 
     return float((np.abs(before.astype(int) - after.astype(int)) > levels).any(axis=2).mean())
