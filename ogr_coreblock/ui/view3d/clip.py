@@ -87,13 +87,13 @@ class Faces:
         triangles. First the faces left whole, in their order, and then the pieces of the others."""
 
         normals, distances = planes
-        outside = self.points @ normals.T < distances
-        if len(self.sizes) == 0 or not outside.any():
+        code = _out_of(self.points @ normals.T < distances)
+        if len(self.sizes) == 0 or not code.any():
             return None
-        # how many corners of each face are out of each plane: all of them, and the face is out of the view
-        out = np.add.reduceat(outside[self.corners].astype(np.int32), self.offsets[:-1], axis=0)
-        gone = (out == self.sizes[:, None]).any(axis=1)
-        whole = ~out.any(axis=1)
+        # with all its corners out of the same plane, the face is out of the view
+        out = code[self.corners]
+        gone = np.bitwise_and.reduceat(out, self.offsets[:-1]) != 0
+        whole = np.bitwise_or.reduceat(out, self.offsets[:-1]) == 0
         crossing = ~gone & ~whole
         if whole.all():
             return None
@@ -116,6 +116,12 @@ class Faces:
                       source=np.concatenate([np.nonzero(whole)[0], source]), values=values)
 
 
+def _out_of(outside) -> np.ndarray:
+    """(P) which planes each point is out of, a bit for each, from (P, 5) whether it is."""
+
+    return (outside * (1 << np.arange(outside.shape[1]))).sum(axis=1).astype(np.uint8)
+
+
 def _cut_triangles(polygons, source, normals, distances) -> tuple:
     """Cut the triangles ``polygons`` (T, 3, 3 + k), whose first columns are their coordinates, by one plane
     after another (Sutherland and Hodgman 1974), all of them at once. (corners (C, 3 + k) one polygon after
@@ -123,27 +129,41 @@ def _cut_triangles(polygons, source, normals, distances) -> tuple:
 
     count = np.full(len(polygons), 3)
     for normal, distance in zip(normals, distances):
-        if len(polygons) == 0:
-            break
-        size = polygons.shape[1]
-        index = np.arange(size)
-        real = index < count[:, None]  # the polygons have room for the one with most corners
-        following = np.where(index + 1 < count[:, None], index + 1, 0)
         here = polygons[..., :3] @ normal - distance
-        there = np.take_along_axis(here, following, axis=1)
-        inside = real & (here >= 0.0)
-        across = real & ((here >= 0.0) != (there >= 0.0))
-        share = np.divide(here, here - there, out=np.zeros_like(here), where=across)
-        step = np.take_along_axis(polygons, following[..., None], axis=1) - polygons
-        # after each corner, the point where the side that leaves it crosses the plane; then those that stay
-        both = np.stack([polygons, polygons + share[..., None] * step], axis=2).reshape(len(polygons), 2 * size, -1)
-        stay = np.stack([inside, across], axis=2).reshape(len(polygons), 2 * size)
-        count = stay.sum(axis=1)
-        order = np.argsort(~stay, axis=1, kind="stable")[:, :max(int(count.max()), 1)]
-        polygons = np.take_along_axis(both, order[..., None], axis=1)
-        left = count >= 3
+        # the polygons have room for the one with most corners
+        inside = (np.arange(polygons.shape[1]) < count[:, None]) & (here >= 0.0)
+        kept = inside.sum(axis=1)
+        # most are whole on one side of the plane: only the others are worth the work (RF-50, its times)
+        crossing = (kept > 0) & (kept < count)
+        if crossing.any():
+            cut, corners = _cut_by_plane(polygons[crossing], count[crossing], here[crossing], inside[crossing])
+            room = max(polygons.shape[1], cut.shape[1])
+            wider = np.zeros((len(polygons), room, polygons.shape[2]))
+            wider[:, :polygons.shape[1]] = polygons
+            wider[crossing, :cut.shape[1]] = cut
+            polygons, count[crossing] = wider, corners
+        left = (kept > 0) & (count >= 3)
         polygons, count, source = polygons[left], count[left], source[left]
     return polygons[np.arange(polygons.shape[1]) < count[:, None]], count, source
+
+
+def _cut_by_plane(polygons, count, here, inside) -> tuple:
+    """What is left of some ``polygons`` of ``count`` corners cut by a plane, and how many corners each has then.
+    ``here``: how far each corner is inside the plane; ``inside``: whether it is a corner and is inside."""
+
+    size = polygons.shape[1]
+    index = np.arange(size)
+    following = np.where(index + 1 < count[:, None], index + 1, 0)
+    there = np.take_along_axis(here, following, axis=1)
+    across = (index < count[:, None]) & ((here >= 0.0) != (there >= 0.0))
+    share = np.divide(here, here - there, out=np.zeros_like(here), where=across)
+    step = np.take_along_axis(polygons, following[..., None], axis=1) - polygons
+    # after each corner, the point where the side that leaves it crosses the plane; then those that stay
+    both = np.stack([polygons, polygons + share[..., None] * step], axis=2).reshape(len(polygons), 2 * size, -1)
+    stay = np.stack([inside, across], axis=2).reshape(len(polygons), 2 * size)
+    left = stay.sum(axis=1)
+    order = np.argsort(~stay, axis=1, kind="stable")[:, :int(left.max())]
+    return np.take_along_axis(both, order[..., None], axis=1), left
 
 
 def lines_outwards(widest: float) -> float:
@@ -164,21 +184,27 @@ def cut_lines(points, lines, planes: tuple) -> Optional[tuple]:
     points, lines = np.asarray(points, dtype=float).reshape(-1, 3), np.asarray(lines, dtype=np.int64).reshape(-1, 2)
     normals, distances = planes
     side = points @ normals.T - distances
-    start, end = side[lines[:, 0]], side[lines[:, 1]]
-    if not ((start < 0.0) | (end < 0.0)).any():
+    code = _out_of(side < 0.0)
+    out = code[lines]
+    if not out.any():
         return None
+    # both ends out of the same plane, and the line is out of the view; the others may be too, by a corner
+    source = np.nonzero((out[:, 0] & out[:, 1]) == 0)[0]
+    ends = points[lines[source]]
+    crossing = np.nonzero(out[source].any(axis=1))[0]
+    start, end = side[lines[source[crossing], 0]], side[lines[source[crossing], 1]]
     enters, leaves = (start < 0.0) & (end >= 0.0), (start >= 0.0) & (end < 0.0)
     # where the line crosses each plane, as a share of it: it is inside from its last way in to its first way out
     share = np.divide(start, start - end, out=np.zeros_like(start), where=enters | leaves)
-    first = np.where(enters, share, 0.0).max(axis=1)
-    last = np.where(leaves, share, 1.0).min(axis=1)
-    source = np.nonzero(~((start < 0.0) & (end < 0.0)).any(axis=1) & (first < last))[0]
-    a, b = points[lines[source, 0]], points[lines[source, 1]]
-    first, last = first[source, None], last[source, None]
+    first = np.where(enters, share, 0.0).max(axis=1)[:, None]
+    last = np.where(leaves, share, 1.0).min(axis=1)[:, None]
+    a, b = ends[crossing, 0], ends[crossing, 1]
     # an end that is not cut stays to the last bit: the lines that share it go on meeting there
-    ends = np.stack([np.where(first > 0.0, a + first * (b - a), a),
-                     np.where(last < 1.0, a + last * (b - a), b)], axis=1)
-    return ends.reshape(-1, 3), source
+    ends[crossing] = np.stack([np.where(first > 0.0, a + first * (b - a), a),
+                               np.where(last < 1.0, a + last * (b - a), b)], axis=1)
+    seen = np.ones(len(source), dtype=bool)
+    seen[crossing] = (first < last)[:, 0]
+    return ends[seen].reshape(-1, 3), source[seen]
 
 
 def face_edges(offsets, corners) -> np.ndarray:

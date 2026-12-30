@@ -461,6 +461,7 @@ class Scene:
         self._context_lines: list = []  # the actors of the lines of the context
         self._wholes: dict = {}
         self._parts: dict = {}
+        self._cut_for: dict = {}  # for each renderer, the planes its parts are cut by and the actors they are of
         # change of 2026-12-25 (RF-45): the outline of each surface, kept while the program keeps the surface
         self._outlines: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
         self.builds = 0  # how many times every actor was built (the tests see a handle does not)
@@ -728,14 +729,20 @@ class Scene:
             renderer.AddActor(actor)
 
     def _cut(self, renderer, camera: Camera, width: float, height: float) -> None:
-        """Leave in ``renderer`` what ``camera`` sees of the scene in its panel (RF-49)."""
+        """Leave in ``renderer`` what ``camera`` sees of the scene in its panel (RF-49). What is already cut for
+        that camera is left as it is: of the four views, only the one that turns is cut again."""
 
         near = renderer.GetActiveCamera().GetClippingRange()[0]
         parts = self._parts.get(renderer, {})
         widest = max((self._wholes[actor].width for actor in parts), default=0.0)
         faces = view_planes(camera, width, height, near, FACES_OUTWARDS)
         lines = view_planes(camera, width, height, near, lines_outwards(widest))
+        planes = np.concatenate([a.ravel() for a in (*faces, *lines)]).tobytes()
+        before, done = self._cut_for.get(renderer, (None, ()))
+        self._cut_for[renderer] = planes, set(parts)
         for actor, part in parts.items():
+            if planes == before and actor in done:
+                continue
             mesh = self._wholes[actor].cut(faces, lines)
             part.GetMapper().SetInputData(mesh)
             part.SetVisibility(mesh.GetNumberOfCells() > 0)
@@ -757,7 +764,7 @@ class Scene:
         window = self._ensure_window()
         if self._dirty:
             self._build()
-            self._wholes, self._parts = {}, {}
+            self._wholes, self._parts, self._cut_for = {}, {}, {}
             for renderer in self._renderers:
                 renderer.RemoveAllViewProps()
                 self._show(renderer, [actor for actor, _ in self._actors])
@@ -785,6 +792,7 @@ class Scene:
             renderer = self._renderers.pop()
             window.RemoveRenderer(renderer)
             self._parts.pop(renderer, None)
+            self._cut_for.pop(renderer, None)
         window.SetSize(width, height)
         background = _unit_rgb(self._look.background)
         for renderer, viewport in zip(self._renderers, viewports):
@@ -815,7 +823,7 @@ class Scene:
         for renderer in self._renderers:
             renderer.RemoveAllViewProps()
         self._renderers = []
-        self._parts = {}
+        self._parts, self._cut_for = {}, {}
         if self._window is not None:
             self._window.Finalize()
             self._window = None

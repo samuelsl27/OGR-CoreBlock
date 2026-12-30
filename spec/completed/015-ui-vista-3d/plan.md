@@ -301,7 +301,7 @@ cortado por un lado, por una esquina y con el ojo encima; una cara que tapa la v
 sin él. En Mac, la medida que hoy falla.
 
 Riesgos: que el recorte no quite el fallo en Mac (T57 lo dice antes de escribir nada); que GitHub no dé máquina, como en las
-tres medidas (se repite, con el sí de la propietaria); y el tiempo con cuatro vistas y 2000 bloques, sin medir (T61).
+tres medidas (se repite, con el sí de la propietaria); y el tiempo con cuatro vistas y 2000 bloques (medido en T61).
 
 Tests: `test_ui_view3d_clip.py` (nuevo) y los tiempos en `test_ui_view3d_output.py`.
 
@@ -329,6 +329,6 @@ Validación: casos cerrados del recorte de un segmento (cruza la vista, un extre
 borde), a 1e-9; en Windows, la imagen con el recorte y sin él; en Mac, la línea proyectada sin VTK contra lo pintado.
 
 Riesgos: que cortar por fuera no baste en Mac, porque la línea aún cruza el borde (T63); que en el borde se vea la punta de una
-línea gruesa que llega inclinada (se mira en T63 y T59); y el tiempo con muchos segmentos, sin medir (T61).
+línea gruesa que llega inclinada (se mira en T63 y T59); y el tiempo con muchos segmentos (medido en T61).
 
 Tests: los mismos archivos.

@@ -10,6 +10,7 @@ PC, with a graphics card: with OpenGL in software (the integration machines) the
 
 from __future__ import annotations
 
+import contextlib
 import unittest
 
 #: words of the names of OpenGL renderers that paint in software or in a virtual machine
@@ -64,3 +65,17 @@ def require_graphics_card() -> None:
     name = renderer_name()
     if any(word in name.lower() for word in SOFTWARE):
         raise unittest.SkipTest(f"OpenGL in software here ({name}): the times of spec 015 are for a graphics card")
+
+
+@contextlib.contextmanager
+def cutting(cuts=True):
+    """The scenes made here cut to the view, or not, in any system."""
+
+    from ogr_coreblock.ui.view3d import scene
+
+    before = scene.cuts_to_view
+    scene.cuts_to_view = lambda window: cuts
+    try:
+        yield
+    finally:
+        scene.cuts_to_view = before

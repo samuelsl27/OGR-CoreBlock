@@ -7,12 +7,11 @@ against those of the one that does not: skipped where VTK cannot paint off scree
 
 from __future__ import annotations
 
-import contextlib
 import math
 import unittest
 
 import numpy as np
-from _view3d import require_opengl, translucency_drawn
+from _view3d import cutting, require_opengl, translucency_drawn
 
 WIDTH, HEIGHT = 640.0, 480.0
 #: near enough to the eye to cut nothing but what goes on behind it
@@ -404,20 +403,6 @@ SLOPE = ([[-30, -2, -1], [40, -2, -1], [40, 0, 1], [-30, 0, 1], [40, 40, 1], [-3
           [40, -40, -1]], ((0, 1, 2, 3), (3, 2, 4, 5), (6, 7, 1, 0)))
 
 
-@contextlib.contextmanager
-def _cutting(cuts=True):
-    """The scenes made here cut to the view, or not, in any system."""
-
-    from ogr_coreblock.ui.view3d import scene
-
-    before = scene.cuts_to_view
-    scene.cuts_to_view = lambda window: cuts
-    try:
-        yield
-    finally:
-        scene.cuts_to_view = before
-
-
 def _require_whole_pictures():
     """Skip where the picture without the cut is not to be trusted: it is what this change mends."""
 
@@ -469,7 +454,7 @@ def _pictures(cameras, *args, transparent=False, **kwargs):
 
     both = []
     for cuts in (False, True):
-        with _cutting(cuts):
+        with cutting(cuts):
             scene = _scene(*args, **kwargs)
             try:
                 both.append([scene.render(W, H, [Viewport(c, (0, 0, W, H))], transparent).copy() for c in cameras])
@@ -508,7 +493,7 @@ def test_only_the_window_of_macos_cuts_and_the_others_are_handed_the_same_as_eve
     assert not any(cuts_to_view(Window(name)) for name in ("vtkWin32OpenGLRenderWindow", "vtkXOpenGLRenderWindow",
                                                             "vtkEGLRenderWindow", "vtkOSOpenGLRenderWindow"))
     require_opengl()
-    with _cutting(False):
+    with cutting(False):
         scene = _scene(_state())
         try:
             scene.render(W, H, [Viewport(_view("perspective"), (0, 0, W, H))])
@@ -536,7 +521,7 @@ def test_what_is_handed_to_vtk_is_inside_the_view_and_its_depth_is_that_of_the_w
     for name in VIEWS:
         camera, ranges, far = _view(name, 2.5), [], []
         for cuts in (False, True):
-            with _cutting(cuts):
+            with cutting(cuts):
                 scene = _scene(_state(), selection="b")
                 try:
                     scene.render(W, H, [Viewport(camera, (0, 0, W, H))])
@@ -589,7 +574,7 @@ def test_each_panel_of_a_picture_has_its_own_part():
                  for k, (name, zoom) in enumerate(zip(VIEWS, (1.0, 2.5, 1.0, 1.6)))]
     both = []
     for cuts in (False, True):
-        with _cutting(cuts):
+        with cutting(cuts):
             scene = _scene(_state(), selection="b")
             try:
                 scene.render(W, H, viewports[:1])  # one panel first, then four, then one again
@@ -599,6 +584,43 @@ def test_each_panel_of_a_picture_has_its_own_part():
                 scene.close()
     for before, after in zip(*both):
         assert _changed(before, after) < 5e-4, _changed(before, after)
+
+
+def test_only_the_view_that_moves_is_cut_again():
+    """RF-50, its times: turning one of the four views does not cut the other three, and the picture is that of a scene
+    that cuts them all."""
+
+    require_opengl()
+    from ogr_coreblock.ui.view3d.scene import Viewport, _Whole
+
+    w, h, cut, whole_cut = W // 2, H // 2, [], _Whole.cut
+
+    def panels(closer):
+        return [Viewport(_view(name, closer if name == "front" else 2.5, w, h), (w * (k % 2), h * (k // 2), w, h))
+                for k, name in enumerate(VIEWS)]
+
+    _Whole.cut = lambda self, *planes: cut.append(self) or whole_cut(self, *planes)
+    try:
+        with cutting():
+            scene, fresh = _scene(_state()), _scene(_state())
+            try:
+                counts = []
+                for closer in (2.5, 2.5, 1.6):
+                    cut.clear()
+                    picture = scene.render(W, H, panels(closer)).copy()
+                    counts.append(len(cut))
+                each = counts[0] // 4
+                assert each > 0 and counts == [4 * each, 0, each], counts
+                assert np.array_equal(picture, fresh.render(W, H, panels(1.6)))
+                scene.set_state(scene.data, scene.mesh, scene.options, scene._offsets, "b", scene._look)
+                cut.clear()
+                scene.render(W, H, panels(1.6))
+                assert len(cut) >= 4 * each  # another scene is cut in every view, with the cameras still
+            finally:
+                scene.close()
+                fresh.close()
+    finally:
+        _Whole.cut = whole_cut
 
 
 def test_a_view_that_holds_the_whole_scene_gives_the_very_picture_of_before_also_after_cutting():
@@ -616,7 +638,7 @@ def test_moving_a_segment_where_the_scene_cuts_builds_only_the_segments():
 
     bolts = Segments3D("bolts", "Bolts", [[-90.0, -1.0, 0.5]], [[90.0, -1.0, 0.5]], ("#00a000",), width=4.0)
     panel, rows = [Viewport(_view("front"), (0, 0, W, H))], []
-    with _cutting():
+    with cutting():
         scene = _scene(_state(slope=False, segments=(bolts,)))
         try:
             for z in (0.5, 0.9, 0.5):
@@ -833,7 +855,7 @@ def test_the_edge_a_block_shares_with_the_slope_is_all_of_the_colour_of_the_bloc
     from ogr_coreblock.ui.view3d.scene import Viewport
 
     looks = [_view(name, zoom) for name in ("perspective", "front", "plan") for zoom in (0.7, 1.0, 1.6, 2.5)]
-    with _cutting():
+    with cutting():
         for name, case, _ in _painted_as_lines():
             scene, read, beside = _scene(**case), 0, 0
             try:

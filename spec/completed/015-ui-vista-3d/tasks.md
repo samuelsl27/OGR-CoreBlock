@@ -785,16 +785,41 @@ Comprobación (regla 10): C-004 sigue hecha; nada nuevo de OGR-GUI.
     de VTK la cambia, falla `test_a_field_on_faces_of_any_shape_gives_the_picture_of_before`.
   - Con seis fallos puestos a propósito, cada uno lo caza al menos una prueba. Suite entera: 1404 pasados, 1 omitido y 4 fallos
     ajenos: la versión de los metadatos y tres tiempos (geometría, regla 9 y estereográfica), que repetidos a solas pasan.
-  - **Dos precisiones a los límites** (por confirmar por la propietaria): las flechas, largas y finas, llevan el de las líneas
+  - **Dos precisiones a los límites** (confirmadas por la propietaria, 2026-12-30): las flechas, largas y finas, llevan el de las líneas
     (0,05 %; llegan al 0,024 %); y con contornos suaves no cuenta un paso de su paleta, de 3 niveles de 255 como mucho.
   - Junto a la arista que comparten un bloque y el talud puede quedar algún píxel suelto del color del talud (en una de 60
     imágenes); la arista sale siempre del color del bloque.
-- [ ] **T61** Los tiempos de «Rendimiento», con el recorte activado; y, para saberlo, con cuatro vistas y con 2000 segmentos. —
+- [x] **T61** Los tiempos de «Rendimiento», con el recorte activado; y, para saberlo, con cuatro vistas y con 2000 segmentos. —
   RF-50
   - Hecho cuando: 200 bloques en menos de 33 ms y 2000 en menos de 67, a solas en el PC de desarrollo.
+  - Hecha el 2026-12-30: 16 ms con 200 bloques y 41 con 2000 (sin recorte, 14 y 32). Tres pruebas nuevas: dos de tiempos en
+    `test_ui_view3d_output.py` y `test_only_the_view_that_moves_is_cut_again`. Tabla abajo, «Medida de T61».
+  - **La primera medida, de cerca, pasaba del límite** (hasta 71 ms con 2000 bloques). Ahora el recorte solo trabaja con lo que
+    cruza cada plano, y una vista que no se mueve no se recorta otra vez. Da lo mismo que antes, bit a bit, en 288 recortes
+    de caras y 96 de líneas.
+  - Suite entera: 1410 pasados, 1 omitido y 1 fallo ajeno, la versión de los metadatos. Con el recorte a la fuerza pasan también
+    las demás pruebas de la vista. Los tiempos en un Mac no se han medido.
 - [ ] **T62** La medida en Mac con el cambio, y las pruebas que hoy no miran el talud en Mac vuelven a mirarlo. — RF-49
   - Con el sí de la propietaria para lanzarla. Hecho cuando: ninguna cara ni línea incompleta en macOS 26 y 15, la suite entera
     pasa en macOS, y `CHANGELOG.md` dice qué cambia y que en un Mac con tarjeta gráfica no se ha probado.
+
+### Medida de T61 (2026-12-30)
+
+Un paso de giro con su dibujo, a 1366×768, en el PC de desarrollo y a solas, con unos 5000 triángulos de contexto: la mediana de 30
+pasos, la mejor de dos veces. En ms, sin recorte y con él. «De cerca» es acercar la cámara 1,5, 2, 3 o 5 veces: el peor caso.
+
+| Escena | Encuadrada | De cerca, el peor |
+|---|---|---|
+| 200 bloques (límite 33) | 14 y 16 | 15 y 19 (5 veces) |
+| 2000 bloques (límite 67) | 32 y 41 | 39 y 59 (1,5 veces) |
+| 2000 bloques y 2000 segmentos | 40 y 44 | 41 y 48 (3 veces) |
+| Cuatro vistas, 200 bloques | 25 y 25 | 24 y 27 (3 veces) |
+| Cuatro vistas, 2000 bloques | 84 y 105 | 112 y 117 (3 veces) |
+
+- Las cuatro vistas y los 2000 segmentos no tienen límite en la spec. Con 2000 bloques, las cuatro vistas ya pasaban de 67 ms
+  sin el recorte.
+- Con segmentos y con cuatro vistas, de cerca solo se ha medido a 3 veces.
+- En las mismas condiciones los tiempos cambian de una vez a otra hasta un 30 %.
 
 ### Medida de T57 (2026-12-29)
 
